@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// Every voice of every engine in one list, yours first. Pressing a row chooses the voice if its engine is on this
-/// Mac, or selects it, with its download in the row, if not. A row's play button speaks a sample line with an
-/// installed voice, so you hear how Berang says numbers and names, or plays a recorded clip of one you don't have.
+/// Mac, or selects it, with its download in the row, if not. A row's play button speaks a sample line with your
+/// voice, so you hear how Berang says numbers and names, or plays the recorded clip of any other voice.
 struct VoicesPage: View {
     let player: Player
     let back: () -> Void
@@ -12,7 +12,7 @@ struct VoicesPage: View {
     @State private var installed = Self.installedVoices()
     /// A voice of an engine not yet downloaded, last selected.
     @State private var considered: Voice?
-    /// The installed voice whose sample was last started.
+    /// Your voice, while it speaks the sample line.
     @State private var sampled: Voice?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -148,7 +148,7 @@ struct VoicesPage: View {
     }
 
     private func isHearing(_ voice: Voice) -> Bool {
-        if voice.engine.isInstalled { return sampled == voice && (sampleSpoken || player.state == .loading) }
+        if sampled == voice { return sampleSpoken || player.state == .loading }
         return player.previewing == Player.PreviewVoice(engine: voice.engine, name: voice.name)
     }
 
@@ -186,7 +186,7 @@ struct VoicesPage: View {
                 .accessibilityAddTraits(on ? .isSelected : [])
             }
             .padding(.leading, 5).padding(.trailing, 10).padding(.vertical, 4)
-            if hearing, voice.engine.isInstalled {
+            if hearing, sampled == voice {
                 Text(Self.sample).font(Otter.font(12.5, .bold)).foregroundStyle(Otter.ink)
                     .padding(.leading, 40).padding(.trailing, 12).padding(.bottom, 11)
                     .transition(.opacity)
@@ -213,18 +213,18 @@ struct VoicesPage: View {
         if !voice.engine.isInstalled { player.preview(voice.engine, voice.name) }
     }
 
-    /// An installed voice speaks the sample, and becomes the voice, since reading starts from the chosen one.
+    /// Speaks the sample line only with your voice, because the player reads with the chosen voice and hearing
+    /// another must not choose it.
     private func hear(_ voice: Voice) {
         if isHearing(voice) {
-            if voice.engine.isInstalled { player.stop() } else { player.stopPreview() }
+            if sampled == voice { player.stop() } else { player.stopPreview() }
             sampled = nil
-        } else if voice.engine.isInstalled {
-            considered = nil
+        } else if isCurrent(voice) {
             sampled = voice
-            player.choose(voice.engine, voice.name)
             player.readText(Self.sample)
         } else {
-            select(voice)
+            sampled = nil
+            player.preview(voice.engine, voice.name)
         }
     }
 
