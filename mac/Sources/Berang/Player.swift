@@ -92,6 +92,8 @@ import UniformTypeIdentifiers
     private(set) var voice: String
     /// The engine downloading, while `download` counts.
     private(set) var downloading: Engine?
+    /// The voice to choose once `downloading` finishes.
+    private(set) var downloadingVoice: String?
     private(set) var previewing: PreviewVoice?
     /// Whether Berang has read anything yet, which ends setup's last step.
     private(set) var hasRead = UserDefaults.standard.bool(forKey: "hasRead") {
@@ -515,6 +517,7 @@ import UniformTypeIdentifiers
         guard !engine.isInstalled, state == .idle || state.isFailed else { return }
         cancel()
         if downloadError?.engine == engine { downloadError = nil }
+        downloadingVoice = voice
         let g = generation
         task = Task {
             do {

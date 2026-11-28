@@ -177,7 +177,6 @@ struct HomePage: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    // First open: setup is two steps.
     private var welcome: some View {
         VStack(spacing: 14) {
             Spacer(minLength: 0)
@@ -211,7 +210,7 @@ struct HomePage: View {
                 }
             }
             .pageCard(padding: 22)
-            .overlay(alignment: .topLeading) { PeekingOtter().offset(x: 28, y: -64) }
+            .overlay(alignment: .topLeading) { PeekingOtter().offset(x: 28, y: -PeekingOtter.height) }
             // Files need a voice, not Accessibility, so a dropped file stays usable even during setup.
             if let staged = player.staged {
                 stagedFileCard(staged, canRead: voice)
@@ -250,6 +249,7 @@ struct HomePage: View {
                 }
             }
             .frame(width: 22, height: 22)
+            .accessibilityElement(children: .ignore)
             .accessibilityLabel(done ? "Done" : "Step \(number)")
             Text(title).font(Otter.rowFont).foregroundStyle(done ? Otter.soft : Otter.ink)
             Spacer(minLength: 8)
@@ -295,6 +295,7 @@ struct HomePage: View {
                     Text("in any app to hear it.")
                 }
                 .foregroundStyle(Otter.soft)
+                .accessibilityElement(children: .combine)
             }
         }
         .font(Otter.font(13.5, .bold))
@@ -366,9 +367,9 @@ struct HomePage: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .pageCard(padding: 22)
+            .overlay(alignment: .topLeading) { PeekingOtter().offset(x: 28, y: -PeekingOtter.height) }
         }
         .buttonStyle(KeyButtonStyle(radius: 22))
-        .overlay(alignment: .topLeading) { PeekingOtter().offset(x: 28, y: -64) }
         .accessibilityLabel("Voice: \(Engine.title(player.voice)). Change")
     }
 
@@ -441,11 +442,10 @@ struct SettingsPage: View {
     }
 
     private func toggleRow(_ title: String, isOn: Binding<Bool>) -> some View {
-        HStack {
-            Text(title).font(Otter.rowFont).foregroundStyle(Otter.ink)
-            Spacer(minLength: 8)
-            Toggle(title, isOn: isOn).labelsHidden().toggleStyle(.switch)
+        Toggle(isOn: isOn) {
+            Text(title).font(Otter.rowFont).foregroundStyle(Otter.ink).frame(maxWidth: .infinity, alignment: .leading)
         }
+        .toggleStyle(.switch)
     }
 
     private func setLaunchAtLogin(_ enabled: Bool) {

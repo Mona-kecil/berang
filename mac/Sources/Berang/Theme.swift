@@ -107,7 +107,6 @@ extension View {
 
     func card(padding: CGFloat = 12) -> some View { self.padding(padding).raised(16, depth: 3) }
 
-    /// The one white card of a window page, on its deep ledge.
     func pageCard(padding: CGFloat = 20) -> some View { self.padding(padding).raised(22, depth: 6) }
 }
 
@@ -211,12 +210,10 @@ struct SectionLabel: View {
 }
 
 extension Otter {
-    /// A row's label in a window page.
     static let rowFont = font(15, .heavy)
 }
 
 extension Text {
-    /// The big heavy title of a window page.
     func pageTitle() -> some View { font(Otter.font(34, .heavy)).tracking(-0.85).foregroundStyle(Otter.ink) }
 }
 
@@ -237,7 +234,6 @@ struct ChunkyButtonStyle: ButtonStyle {
     }
 }
 
-/// Plain teal text for a quiet action.
 struct LinkButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         PlainButtonBody(configuration: configuration, radius: 6)
@@ -266,7 +262,7 @@ struct SoftButtonStyle: ButtonStyle {
 struct KeyCap: View {
     let text: String
     var tint: Color? = nil
-    /// Sits in a line of text instead of standing alone.
+    /// Drops the minimum width so the cap can sit in a sentence.
     var inline = false
     var body: some View {
         Text(text)
@@ -279,14 +275,15 @@ struct KeyCap: View {
     }
 }
 
-/// The otter's head and paws over the top edge of a card.
+/// The otter's head and paws over the top edge of a card. The crop leaves out the sheet the paws hold, which would
+/// show as a light line on a dark card.
 struct PeekingOtter: View {
+    static let height: CGFloat = 64
     var body: some View {
-        OtterImage(pose: .peeking, size: 120).frame(height: 66, alignment: .top).clipped().allowsHitTesting(false)
+        OtterImage(pose: .peeking, size: 120).frame(height: Self.height, alignment: .top).clipped().allowsHitTesting(false)
     }
 }
 
-/// A page's title, with a link back to Berang above it on pages below Home.
 struct PageHeader: View {
     let title: String
     var back: (() -> Void)? = nil

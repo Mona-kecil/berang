@@ -1,8 +1,5 @@
 import SwiftUI
 
-/// Every voice of every engine in one list, yours first. Pressing a row chooses the voice if its engine is on this
-/// Mac, or selects it, with its download in the row, if not. A row's play button speaks a sample line with your
-/// voice, so you hear how Berang says numbers and names, or plays the recorded clip of any other voice.
 struct VoicesPage: View {
     let player: Player
     let back: () -> Void
@@ -25,8 +22,6 @@ struct VoicesPage: View {
 
     /// A line that tests what voices often get wrong, which Berang cleans up before speaking it.
     static let sample = "Dr. Rivera's flight leaves at 7:45 on March 3rd, from gate B12."
-
-    private var hasInstalledEngine: Bool { Engine.allCases.contains(where: \.isInstalled) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -51,14 +46,14 @@ struct VoicesPage: View {
                 }
                 .scrollIndicators(.hidden)
                 .mask(fade)
-                .onAppear { scroller.scrollTo(considered ?? Voice(engine: player.engine, name: player.voice), anchor: .center) }
+                .onAppear { scroller.scrollTo(downloadingVoice ?? Voice(engine: player.engine, name: player.voice), anchor: .center) }
             }
         }
         .onDisappear {
             player.stopPreview()
-            if sampleSpoken { player.stop() }
+            if let sampled, isHearing(sampled) { player.stop() }
         }
-        .onChange(of: sampleSpoken) { was, now in if was && !now { sampled = nil } }
+        .onChange(of: sampled.map(isHearing) ?? false) { was, now in if was && !now { sampled = nil } }
         .task {
             // An engine's voices appear once it finishes downloading.
             while !Task.isCancelled {
@@ -71,28 +66,28 @@ struct VoicesPage: View {
     }
 
     private var searchField: some View {
-        TextField("", text: $search)
-            .textFieldStyle(.plain)
-            .font(Otter.font(14, .bold))
-            .padding(.horizontal, 14).padding(.vertical, 10)
-            .raised(12, depth: 3)
-            .accessibilityLabel("Search voices")
-            .overlay(alignment: .leading) {
-                if search.isEmpty {
-                    Text("Search: deep, british, female…").font(Otter.font(14, .bold)).foregroundStyle(Otter.soft.opacity(0.7))
-                        .padding(.leading, 14).allowsHitTesting(false).accessibilityHidden(true)
-                }
-            }
-            .overlay(alignment: .trailing) {
-                if !search.isEmpty {
-                    Button { search = "" } label: {
-                        Image(systemName: "xmark.circle.fill").font(.system(size: 13)).foregroundStyle(Otter.soft)
-                            .padding(.trailing, 10)
+        HStack(spacing: 6) {
+            TextField("", text: $search)
+                .textFieldStyle(.plain)
+                .font(Otter.font(14, .bold))
+                .accessibilityLabel("Search voices")
+                .overlay(alignment: .leading) {
+                    if search.isEmpty {
+                        Text("Search: deep, british, female…").font(Otter.font(14, .bold)).foregroundStyle(Otter.soft)
+                            .allowsHitTesting(false).accessibilityHidden(true)
                     }
-                    .buttonStyle(PlainButtonStyle(radius: 6))
-                    .accessibilityLabel("Clear search")
                 }
+            if !search.isEmpty {
+                Button { search = "" } label: {
+                    Image(systemName: "xmark.circle.fill").font(.system(size: 13)).foregroundStyle(Otter.soft)
+                        .frame(width: 22, height: 22)
+                }
+                .buttonStyle(PlainButtonStyle(radius: 6))
+                .accessibilityLabel("Clear search")
             }
+        }
+        .padding(.leading, 14).padding(.trailing, 8).padding(.vertical, 8)
+        .raised(12, depth: 3)
     }
 
     /// Lets the list fade out under the search box and at the window's foot instead of cutting off.
@@ -125,7 +120,6 @@ struct VoicesPage: View {
 
     private static let order = ["American", "British", "Scottish", "Canadian", "Characters"]
 
-    /// The voices on this Mac, then the rest by accent; those with no known accent come last.
     private var groups: [(title: String, voices: [Voice])] {
         let mine = matching.filter { $0.engine.isInstalled }.sorted { $0.title < $1.title }
         let byGroup = Dictionary(grouping: matching.filter { !$0.engine.isInstalled }) { $0.profile?.group ?? "More voices" }
@@ -140,7 +134,13 @@ struct VoicesPage: View {
     }
 
     private func isSelected(_ voice: Voice) -> Bool {
-        considered.map { $0 == voice } ?? (voice.engine == player.engine && voice.name == player.voice)
+        considered.map { $0 == voice } ?? downloadingVoice.map { $0 == voice }
+            ?? (voice.engine == player.engine && voice.name == player.voice)
+    }
+
+    private var downloadingVoice: Voice? {
+        guard let engine = player.downloading, let name = player.downloadingVoice else { return nil }
+        return Voice(engine: engine, name: name)
     }
 
     private var sampleSpoken: Bool {
@@ -182,15 +182,14 @@ struct VoicesPage: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(PlainButtonStyle(radius: 8))
-                .accessibilityLabel("\(voice.title), \(summary.nonEmpty ?? voice.engine.title)")
+                .accessibilityLabel("\(voice.title), \(summary.nonEmpty ?? voice.engine.title)\(isCurrent(voice) ? ", your voice" : "")")
                 .accessibilityAddTraits(on ? .isSelected : [])
             }
             .padding(.leading, 5).padding(.trailing, 10).padding(.vertical, 4)
             if hearing, sampled == voice {
                 Text(Self.sample).font(Otter.font(12.5, .bold)).foregroundStyle(Otter.ink)
                     .padding(.leading, 40).padding(.trailing, 12).padding(.bottom, 11)
-                    .transition(.opacity)
-            } else if on, !voice.engine.isInstalled {
+            } else if !voice.engine.isInstalled, on || downloadingVoice == voice {
                 download(voice).padding(.leading, 40).padding(.trailing, 12).padding(.bottom, 12)
                     .transition(.opacity)
             }
@@ -204,6 +203,10 @@ struct VoicesPage: View {
     private func select(_ voice: Voice) {
         withAnimation(reduceMotion ? .easeOut(duration: 0.15) : .snappy(duration: 0.2)) {
             if voice.engine.isInstalled {
+                if sampled != nil {
+                    player.stop()
+                    sampled = nil
+                }
                 considered = nil
                 player.choose(voice.engine, voice.name)
             } else {
@@ -219,7 +222,7 @@ struct VoicesPage: View {
         if isHearing(voice) {
             if sampled == voice { player.stop() } else { player.stopPreview() }
             sampled = nil
-        } else if isCurrent(voice) {
+        } else if isCurrent(voice), player.state != .downloading {
             sampled = voice
             player.readText(Self.sample)
         } else {
@@ -230,31 +233,41 @@ struct VoicesPage: View {
 
     private func download(_ voice: Voice) -> some View {
         let more = all.filter { $0.engine == voice.engine }.count - 1
+        let size = Text(more > 0 ? "\(megabytes(voice.engine.size)) MB, with \(more) more \(more == 1 ? "voice" : "voices")" : "\(megabytes(voice.engine.size)) MB")
+            .font(Otter.font(12.5, .bold)).foregroundStyle(Otter.soft)
         return VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 10) {
-                Text(more > 0 ? "\(megabytes(voice.engine.size)) MB, with \(more) more voices" : "\(megabytes(voice.engine.size)) MB")
-                    .font(Otter.font(12.5, .bold)).foregroundStyle(Otter.soft)
-                    .lineLimit(2).fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 0)
-                if player.downloading == voice.engine, let fraction = player.download {
-                    HStack(spacing: 8) {
-                        ProgressView(value: fraction).tint(Otter.orange).frame(width: 68)
-                        Text("\(Int((fraction * 100).rounded()))%")
-                            .font(Otter.font(12, .heavy)).monospacedDigit().foregroundStyle(Otter.orange)
-                    }
-                } else {
-                    let failed = player.downloadError?.engine == voice.engine
-                    Button(failed ? "Retry" : "Download") {
-                        player.downloadVoice(voice.engine, then: voice.name)
-                    }
-                    .buttonStyle(ChunkyButtonStyle(compact: true))
-                    .disabled(player.state == .downloading || player.state == .loading)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 10) {
+                    size.fixedSize()
+                    Spacer(minLength: 0)
+                    downloadControl(voice)
+                }
+                VStack(alignment: .leading, spacing: 6) {
+                    size.fixedSize(horizontal: false, vertical: true)
+                    downloadControl(voice)
                 }
             }
             if let failure = player.downloadError, failure.engine == voice.engine, player.downloading == nil {
                 Text(failure.message).font(Otter.font(12, .medium)).foregroundStyle(Otter.alert)
                     .fixedSize(horizontal: false, vertical: true)
             }
+        }
+    }
+
+    @ViewBuilder private func downloadControl(_ voice: Voice) -> some View {
+        if player.downloading == voice.engine, let fraction = player.download {
+            HStack(spacing: 8) {
+                ProgressView(value: fraction).tint(Otter.orange).frame(width: 68)
+                Text("\(Int((fraction * 100).rounded()))%")
+                    .font(Otter.font(12, .heavy)).monospacedDigit().foregroundStyle(Otter.orange)
+            }
+        } else {
+            let failed = player.downloadError?.engine == voice.engine
+            Button(failed ? "Retry" : "Download") {
+                player.downloadVoice(voice.engine, then: voice.name)
+            }
+            .buttonStyle(ChunkyButtonStyle(compact: true))
+            .disabled(player.state == .downloading || player.state == .loading)
         }
     }
 }
