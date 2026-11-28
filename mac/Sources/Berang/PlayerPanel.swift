@@ -230,7 +230,7 @@ struct PlayerView: View {
     static let springDuration: TimeInterval = 0.2
     /// The spring, and time for it to settle.
     static let motionTime = Duration.seconds(springDuration + 0.05)
-    private var motion: Animation { reduceMotion ? .easeOut(duration: 0.15) : .snappy(duration: Self.springDuration) }
+    private var motion: Animation? { reduceMotion ? nil : .snappy(duration: Self.springDuration) }
     private var expanded: Bool { dock.open || showsSpeed }
 
     var body: some View {
@@ -309,30 +309,30 @@ struct PlayerView: View {
             : RectangleCornerRadii(topLeading: 0, bottomLeading: 0, bottomTrailing: r, topTrailing: r)
     }
 
-    /// One surface beside the bar. What the reading needs shows as sections inside it, so the surface resizes and
-    /// casts one shadow however many sections there are.
     @ViewBuilder private var panel: some View {
         let failure: Player.Failure? = if case .failed(let failure) = player.state { failure } else { nil }
         let file: Player.ReadingInfo? = if dock.open, reading, let info = player.reading, info.isFile { info } else { nil }
         let recognizing = player.state == .recognizing
-        let startOver = file == nil && player.resumedAt != nil
+        let startOver = player.resumedAt != nil
         let wide = showsSpeed || file != nil || failure != nil || tips.showing != nil
         if wide || recognizing || startOver {
             VStack(alignment: .leading, spacing: 12) {
-                if recognizing {
-                    Text("Reading screen…").font(Otter.font(12, .semibold)).foregroundStyle(Otter.ink).section(reduceMotion)
-                }
-                if let failure { self.failure(failure).section(reduceMotion) }
-                if let file { fileHeader(file).section(reduceMotion) }
+                // First and on the bar's side, so opening the panel on the way to it leaves it where it was.
                 if startOver {
                     Button("Start over", systemImage: "arrow.counterclockwise", action: player.startOver)
                         .buttonStyle(PlainButtonStyle(radius: 6))
                         .font(Otter.font(12, .semibold))
                         .foregroundStyle(Otter.teal)
-                        .section(reduceMotion)
+                        .frame(maxWidth: wide ? .infinity : nil, alignment: dock.side == .right ? .trailing : .leading)
+                        .transition(.opacity)
                 }
-                if showsSpeed { SpeedControls(player: player, shortcuts: shortcuts).section(reduceMotion) }
-                if let tip = tips.showing { tipRow(tip).section(reduceMotion) }
+                if recognizing {
+                    Text("Reading screen…").font(Otter.font(12, .semibold)).foregroundStyle(Otter.ink)
+                }
+                if let failure { self.failure(failure) }
+                if let file { fileHeader(file).transition(.opacity) }
+                if showsSpeed { SpeedControls(player: player, shortcuts: shortcuts).transition(.opacity) }
+                if let tip = tips.showing { tipRow(tip).transition(.opacity) }
             }
             .frame(width: wide ? Self.panelWidth : nil, alignment: .leading)
             .padding(12)
@@ -349,14 +349,16 @@ struct PlayerView: View {
                 Text("\(info.percent)%").font(Otter.font(11, .semibold)).monospacedDigit().foregroundStyle(Otter.teal)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            Button(action: player.startOver) {
-                Image(systemName: "arrow.counterclockwise")
-                    .font(.system(size: 11, weight: .bold)).foregroundStyle(Otter.teal)
-                    .frame(width: 26, height: 26)
+            if player.resumedAt == nil {
+                Button(action: player.startOver) {
+                    Image(systemName: "arrow.counterclockwise")
+                        .font(.system(size: 11, weight: .bold)).foregroundStyle(Otter.teal)
+                        .frame(width: 26, height: 26)
+                }
+                .buttonStyle(PlainButtonStyle(radius: 7))
+                .help("Start over")
+                .accessibilityLabel("Start over")
             }
-            .buttonStyle(PlainButtonStyle(radius: 7))
-            .help("Start over")
-            .accessibilityLabel("Start over")
         }
     }
 
@@ -407,17 +409,13 @@ struct PlayerView: View {
                 .accessibilityLabel("Dismiss")
             }
             if let permission = failure.permission {
-                Button("Open \(permission.name) Settings") { player.openSettings(for: permission) }
-                    .buttonStyle(SoftButtonStyle())
+                ViewThatFits(in: .horizontal) {
+                    Button("Open \(permission.name) Settings") { player.openSettings(for: permission) }
+                    Button("Open Settings") { player.openSettings(for: permission) }
+                }
+                .buttonStyle(SoftButtonStyle())
             }
         }
-    }
-}
-
-private extension View {
-    /// A section of the panel: it fades in from a little above, and with Reduce Motion only fades.
-    func section(_ reduceMotion: Bool) -> some View {
-        transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(y: -6)))
     }
 }
 
