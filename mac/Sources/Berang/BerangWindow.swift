@@ -18,6 +18,7 @@ final class BerangWindow: NSWindow {
         isMovableByWindowBackground = true
         isReleasedWhenClosed = false
         backgroundColor = NSColor(Otter.mint)
+        model.titlebar = frame.height - contentLayoutRect.height
         contentView = NSHostingView(rootView: RootView(player: player, shortcuts: shortcuts, updater: updater, model: model))
         center()
     }
@@ -53,9 +54,20 @@ final class BerangWindow: NSWindow {
     /// Stays false while the user finishes first-time setup, so the checklist doesn't snap away mid-click.
     var setupDismissed = !BerangWindow.setupNeeded
     @ObservationIgnored weak var shortcuts: Shortcuts?
+    /// The height of the window's title bar, which the pages sit below.
+    @ObservationIgnored var titlebar: CGFloat = 0
+    /// Whether Berang opens at login, as macOS last said. Asking takes a quarter second, so Settings shows this while
+    /// `refreshLoginItem` asks again in the background.
+    var loginItem = SMAppService.Status.notRegistered
+
+    func refreshLoginItem() async {
+        loginItem = await Task.detached { SMAppService.mainApp.status }.value
+    }
 }
 
 struct RootView: View {
+    /// The space between the title bar and a page.
+    static let top: CGFloat = 38
     let player: Player
     let shortcuts: Shortcuts
     let updater: Updater
@@ -68,17 +80,18 @@ struct RootView: View {
             switch model.page {
             case .home: HomePage(player: player, shortcuts: shortcuts, model: model, go: go)
             case .voices: VoicesPage(player: player) { go(.home) }
-            case .settings: SettingsPage(shortcuts: shortcuts, updater: updater) { go(.home) }
+            case .settings: SettingsPage(shortcuts: shortcuts, updater: updater, model: model) { go(.home) }
             }
         }
         .padding(.horizontal, 20)
-        .padding(.top, 38)
+        .padding(.top, Self.top)
         .padding(.bottom, 16)
         .frame(width: 380, height: 640, alignment: .top)
         .background(Otter.mint)
         .fontDesign(.rounded)
         .tint(Otter.teal)
         .onAppear { model.shortcuts = shortcuts }
+        .task { await model.refreshLoginItem() }
         .overlay {
             if dropping {
                 ZStack {
@@ -165,14 +178,14 @@ struct HomePage: View {
 
     private var settingsButton: some View {
         Button { go(.settings) } label: {
-            Image(systemName: "gearshape").font(.system(size: 13, weight: .bold))
-                .overlay(alignment: .topTrailing) {
-                    if shortcuts.needsAttention {
-                        Circle().fill(Otter.orange).frame(width: 8, height: 8).offset(x: 8, y: -6)
-                    }
-                }
+            Image(systemName: "gearshape")
         }
-        .buttonStyle(SoftButtonStyle())
+        .buttonStyle(IconButtonStyle())
+        .overlay(alignment: .topTrailing) {
+            if shortcuts.needsAttention {
+                Circle().fill(Otter.orange).frame(width: 8, height: 8).offset(x: 3, y: -3).allowsHitTesting(false)
+            }
+        }
         .help("Settings")
         .accessibilityLabel(shortcuts.needsAttention ? "Settings, a shortcut needs attention" : "Settings")
         .keyboardShortcut(",", modifiers: .command)
@@ -279,7 +292,10 @@ struct HomePage: View {
             Spacer(minLength: 0)
             voiceCard.padding(.top, 66).padding(.bottom, 14)
         }
-        .overlay(alignment: .topTrailing) { settingsButton }
+        .overlay(alignment: .topTrailing) {
+            // In the title bar, level with the window's close button.
+            settingsButton.frame(height: model.titlebar).offset(y: -(RootView.top + model.titlebar))
+        }
     }
 
     private var readLine: some View {
@@ -395,10 +411,10 @@ extension String {
 struct SettingsPage: View {
     let shortcuts: Shortcuts
     let updater: Updater
+    let model: WindowModel
     let back: () -> Void
     @State private var daily = true
-    @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
-    @State private var loginNote: String?
+    @State private var loginError: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -415,8 +431,9 @@ struct SettingsPage: View {
             }
             VStack(spacing: 0) {
                 VStack(alignment: .leading, spacing: 4) {
-                    toggleRow("Open at login", isOn: Binding(get: { launchAtLogin }, set: { setLaunchAtLogin($0) }))
-                    if let loginNote {
+                    toggleRow("Open at login", isOn: Binding(get: { model.loginItem == .enabled }, set: { setLaunchAtLogin($0) }))
+                    if let loginNote = loginError
+                        ?? (model.loginItem == .requiresApproval ? "Allow Berang in Login Items." : nil) {
                         Text(loginNote).font(Otter.font(12, .medium)).foregroundStyle(Otter.alert)
                     }
                 }
@@ -437,11 +454,8 @@ struct SettingsPage: View {
         }
         .contentShape(Rectangle())
         .onTapGesture { if shortcuts.recording != nil { shortcuts.cancelRecording() } }
-        .onAppear {
-            daily = updater.checksDaily
-            launchAtLogin = SMAppService.mainApp.status == .enabled
-            loginNote = SMAppService.mainApp.status == .requiresApproval ? "Allow Berang in Login Items." : nil
-        }
+        .onAppear { daily = updater.checksDaily }
+        .task { await model.refreshLoginItem() }
     }
 
     private func toggleRow(_ title: String, isOn: Binding<Bool>) -> some View {
@@ -452,21 +466,23 @@ struct SettingsPage: View {
     }
 
     private func setLaunchAtLogin(_ enabled: Bool) {
-        loginNote = nil
-        do {
-            if enabled {
-                try SMAppService.mainApp.register()
-            } else {
-                try SMAppService.mainApp.unregister()
-            }
-        } catch {
-            loginNote = error.localizedDescription
-        }
-        let status = SMAppService.mainApp.status
-        launchAtLogin = status == .enabled
-        if status == .requiresApproval {
-            loginNote = "Allow Berang in Login Items."
-            SMAppService.openSystemSettingsLoginItems()
+        loginError = nil
+        model.loginItem = enabled ? .enabled : .notRegistered
+        Task {
+            loginError = await Task.detached { () -> String? in
+                do {
+                    if enabled {
+                        try SMAppService.mainApp.register()
+                    } else {
+                        try SMAppService.mainApp.unregister()
+                    }
+                    return nil
+                } catch {
+                    return error.localizedDescription
+                }
+            }.value
+            await model.refreshLoginItem()
+            if model.loginItem == .requiresApproval { SMAppService.openSystemSettingsLoginItems() }
         }
     }
 }
