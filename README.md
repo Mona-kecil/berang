@@ -43,6 +43,8 @@ Berang lives in the menu bar, as an otter peeking over the waterline. Its menu h
 
 Reading starts at the text you selected, at the paragraph you clicked, or at the first paragraph on screen. On a page you read before, Berang continues where you stopped; Start over goes back to the top. Berang remembers the speed you choose, from 0.5× to 3×. Under the speed, the player shows about how many words a minute you hear, measured from what the voice has read. Click the speed there to go back to 1×.
 
+After a reading, Berang keeps the voice ready for 5 minutes, then lets it go so it uses little memory; the next reading then starts about half a second later. To change how long, or to keep the voice until you quit, open Settings and choose under Keep voice ready.
+
 While you read, the player shows one short tip at a time: reading from somewhere else, changing the speed, moving the player, and pointing at it for more controls. A tip goes away once you use what it shows or dismiss it, and after three readings anyway.
 
 ### Shortcuts
@@ -152,6 +154,15 @@ The check runs with read the page, read an area, and one speed shortcut, as the 
 - only the shortcut moves reading; a click or a selection alone never does.
 
 With `Remember = FALSE`, Berang forgets the selection it moved to, and TLC finds a press meant to pause moving reading back to it. With `AskReadPage = FALSE`, Berang asks the window in front, and TLC finds it moving reading to a selection made in another page.
+
+### Keep-ready model
+
+`mac/Model/Warm.tla` models how long the player keeps its voice loaded: readings, samples, and loads come and go while the timer from Keep voice ready runs and you change the setting. TLC checks that:
+
+- a reading or a sample always has its voice loaded;
+- with Always, Berang never lets the voice go.
+
+With `Recheck = FALSE`, the timer lets the voice go without checking that nothing has happened since it was set, and TLC finds a reading losing its voice and Always letting it go.
 
 ### Placement model
 

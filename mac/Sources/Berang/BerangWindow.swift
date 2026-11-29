@@ -80,7 +80,7 @@ struct RootView: View {
             switch model.page {
             case .home: HomePage(player: player, shortcuts: shortcuts, model: model, go: go)
             case .voices: VoicesPage(player: player) { go(.home) }
-            case .settings: SettingsPage(shortcuts: shortcuts, updater: updater, model: model) { go(.home) }
+            case .settings: SettingsPage(player: player, shortcuts: shortcuts, updater: updater, model: model) { go(.home) }
             }
         }
         .padding(.horizontal, 20)
@@ -410,6 +410,7 @@ extension String {
 // MARK: - Settings
 
 struct SettingsPage: View {
+    @Bindable var player: Player
     let shortcuts: Shortcuts
     let updater: Updater
     let model: WindowModel
@@ -437,6 +438,16 @@ struct SettingsPage: View {
                         ?? (model.loginItem == .requiresApproval ? "Allow Berang in Login Items." : nil) {
                         Text(loginNote).font(Otter.font(12, .medium)).foregroundStyle(Otter.alert)
                     }
+                }
+                .padding(.vertical, 9)
+                HStack {
+                    Text("Keep voice ready").font(Otter.rowFont).foregroundStyle(Otter.ink)
+                    Spacer()
+                    Picker("Keep voice ready", selection: $player.keepReady) {
+                        ForEach(Player.KeepReady.allCases, id: \.self) { Text($0.title).tag($0) }
+                    }
+                    .labelsHidden()
+                    .fixedSize()
                 }
                 .padding(.vertical, 9)
                 toggleRow("Check for updates daily", isOn: Binding(get: { daily }, set: { daily = $0; updater.checksDaily = $0 }))

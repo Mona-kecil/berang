@@ -59,13 +59,33 @@ import UniformTypeIdentifiers
         let name: String
     }
 
+    /// How long the voice stays loaded once the player is idle, chosen in Settings (Model/Warm.tla).
+    enum KeepReady: Int, CaseIterable {
+        case halfMinute = 30, minute = 60, fiveMinutes = 300, tenMinutes = 600, quarterHour = 900, always = 0
+
+        var title: String {
+            switch self {
+            case .halfMinute: "30 sec"
+            case .minute: "1 min"
+            case .fiveMinutes: "5 min"
+            case .tenMinutes: "10 min"
+            case .quarterHour: "15 min"
+            case .always: "Always"
+            }
+        }
+    }
+
     struct DownloadFailure: Equatable {
         let engine: Engine
         let message: String
     }
 
     private(set) var state = State.idle {
-        didSet { if (oldValue == .idle) != (state == .idle) { showing?(state != .idle) } }
+        didSet {
+            guard (oldValue == .idle) != (state == .idle) else { return }
+            showing?(state != .idle)
+            keepVoice()
+        }
     }
     /// Told whether the player shows, as the state leaves or returns to idle.
     @ObservationIgnored var showing: ((Bool) -> Void)?
@@ -95,6 +115,13 @@ import UniformTypeIdentifiers
     /// The voice to choose once `downloading` finishes.
     private(set) var downloadingVoice: String?
     private(set) var previewing: PreviewVoice?
+    /// Kept across launches.
+    var keepReady = KeepReady(rawValue: UserDefaults.standard.object(forKey: "keepReady") as? Int ?? -1) ?? .fiveMinutes {
+        didSet {
+            UserDefaults.standard.set(keepReady.rawValue, forKey: "keepReady")
+            keepVoice()
+        }
+    }
     /// Whether Berang has read anything yet, which ends setup's last step.
     private(set) var hasRead = UserDefaults.standard.bool(forKey: "hasRead") {
         didSet { UserDefaults.standard.set(hasRead, forKey: "hasRead") }
@@ -112,7 +139,12 @@ import UniformTypeIdentifiers
     @ObservationIgnored private var clip: AVAudioPlayer?
     @ObservationIgnored private var clipDelegate: ClipDelegate?
     @ObservationIgnored private var clipGeneration = 0
-    @ObservationIgnored private var speakingSample = false
+    @ObservationIgnored private var speakingSample = false {
+        didSet { if oldValue, !speakingSample { keepVoice() } }
+    }
+    /// The timer that lets the voice go, and what it was armed at, which `keepVoice` changes each time it runs.
+    @ObservationIgnored private var letGo: Task<Void, Never>?
+    @ObservationIgnored private var letGoArmed = 0
     @ObservationIgnored private var tts: (any Speech)?
     /// The engine `tts` runs, which differs from `engine` after a voice of another engine is chosen.
     @ObservationIgnored private var ttsEngine: Engine?
@@ -263,6 +295,26 @@ import UniformTypeIdentifiers
         clock?.invalidate()
         clock = nil
         highlight.hide()
+    }
+
+    /// Restarts the time the voice stays loaded, if the player is idle with a voice. The timer can wake before a
+    /// request cancels it, so it lets the voice go only if nothing has changed since (Model/Warm.tla, Recheck).
+    private func keepVoice() {
+        letGoArmed += 1
+        letGo?.cancel()
+        letGo = nil
+        guard tts != nil, state == .idle, !speakingSample, keepReady != .always else { return }
+        let armed = letGoArmed
+        letGo = Task { [weak self] in
+            guard let seconds = self?.keepReady.rawValue else { return }
+            try? await Task.sleep(for: .seconds(seconds))
+            guard let self, armed == letGoArmed, state == .idle, !speakingSample, keepReady != .always else { return }
+            tts = nil
+            ttsEngine = nil
+            letGo = nil
+            // Hands back the pages the voice's memory leaves free, so Berang shrinks to what it uses at launch.
+            malloc_zone_pressure_relief(nil, 0)
+        }
     }
 
     func stopPreview() {
