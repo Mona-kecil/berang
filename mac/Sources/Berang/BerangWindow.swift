@@ -178,14 +178,15 @@ struct HomePage: View {
 
     private var settingsButton: some View {
         Button { go(.settings) } label: {
-            Image(systemName: "gearshape")
+            Image(systemName: "gearshape").font(.system(size: 17, weight: .semibold)).foregroundStyle(Otter.soft)
+                .overlay(alignment: .topTrailing) {
+                    if shortcuts.needsAttention {
+                        Circle().fill(Otter.orange).frame(width: 8, height: 8).offset(x: 3, y: -3)
+                    }
+                }
+                .frame(width: 30, height: 30, alignment: .trailing)
         }
-        .buttonStyle(IconButtonStyle())
-        .overlay(alignment: .topTrailing) {
-            if shortcuts.needsAttention {
-                Circle().fill(Otter.orange).frame(width: 8, height: 8).offset(x: 3, y: -3).allowsHitTesting(false)
-            }
-        }
+        .buttonStyle(PlainButtonStyle(radius: 6))
         .help("Settings")
         .accessibilityLabel(shortcuts.needsAttention ? "Settings, a shortcut needs attention" : "Settings")
         .keyboardShortcut(",", modifiers: .command)

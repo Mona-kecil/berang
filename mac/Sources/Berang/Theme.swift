@@ -242,21 +242,6 @@ struct LinkButtonStyle: ButtonStyle {
     }
 }
 
-/// A small white square on its edge holding one symbol, for a control that needs no words.
-struct IconButtonStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.system(size: 13, weight: .bold))
-            .foregroundStyle(Otter.teal)
-            .frame(width: 26, height: 24)
-            .raised(8)
-            .environment(\.keyPressed, configuration.isPressed)
-            .contentShape(Rectangle())
-            .focusRing(8)
-            .dimmedWhenDisabled()
-    }
-}
-
 /// A quiet white button on its edge, for secondary actions.
 struct SoftButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
