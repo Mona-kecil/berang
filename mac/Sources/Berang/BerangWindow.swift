@@ -163,18 +163,19 @@ struct HomePage: View {
         }
     }
 
-    private var settingsLink: some View {
+    private var settingsButton: some View {
         Button { go(.settings) } label: {
-            HStack(spacing: 6) {
-                Text("Settings").font(Otter.font(14, .bold)).foregroundStyle(Otter.soft)
-                if shortcuts.needsAttention { Circle().fill(Otter.orange).frame(width: 8, height: 8) }
-            }
-            .padding(.vertical, 4).padding(.trailing, 8)
+            Image(systemName: "gearshape").font(.system(size: 13, weight: .bold))
+                .overlay(alignment: .topTrailing) {
+                    if shortcuts.needsAttention {
+                        Circle().fill(Otter.orange).frame(width: 8, height: 8).offset(x: 8, y: -6)
+                    }
+                }
         }
-        .buttonStyle(PlainButtonStyle(radius: 6))
+        .buttonStyle(SoftButtonStyle())
+        .help("Settings")
         .accessibilityLabel(shortcuts.needsAttention ? "Settings, a shortcut needs attention" : "Settings")
         .keyboardShortcut(",", modifiers: .command)
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var welcome: some View {
@@ -276,9 +277,9 @@ struct HomePage: View {
                 readLine
             }
             Spacer(minLength: 0)
-            voiceCard.padding(.top, 66)
-            settingsLink.padding(.top, 14)
+            voiceCard.padding(.top, 66).padding(.bottom, 14)
         }
+        .overlay(alignment: .topTrailing) { settingsButton }
     }
 
     private var readLine: some View {
@@ -359,13 +360,15 @@ struct HomePage: View {
 
     private var voiceCard: some View {
         Button { go(.voices) } label: {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(Engine.title(player.voice)).font(Otter.font(24, .heavy)).tracking(-0.36).foregroundStyle(Otter.ink)
-                Text(player.engine.profile(player.voice)?.summary.nonEmpty ?? player.engine.title)
-                    .font(Otter.font(14, .bold)).foregroundStyle(Otter.soft).lineLimit(1)
-                Text("Change voice").font(Otter.font(14, .heavy)).foregroundStyle(Otter.teal).padding(.top, 10)
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(Engine.title(player.voice)).font(Otter.font(24, .heavy)).tracking(-0.36).foregroundStyle(Otter.ink)
+                    Text(player.engine.profile(player.voice)?.summary.nonEmpty ?? player.engine.title)
+                        .font(Otter.font(14, .bold)).foregroundStyle(Otter.soft).lineLimit(1)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: "chevron.right").font(.system(size: 15, weight: .heavy)).foregroundStyle(Otter.soft)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
             .pageCard(padding: 22)
             .overlay(alignment: .topLeading) { PeekingOtter().offset(x: 28, y: -PeekingOtter.height) }
         }
