@@ -412,19 +412,15 @@ private func segments(_ src: NSString, urls: URLStyle) -> [Segment] {
 }
 
 private let sentenceEnd = try! NSRegularExpression(pattern: #"(?:(?<=[.!?])|(?<=[.!?]["')\]”’])|(?<=[.!?]["')\]”’]{2}))\s+(?=["'(\[“‘]?[A-Z0-9])|\n\n"#)
-private let clause = try! NSRegularExpression(pattern: #"[,;:—–](?=\s)"#)
 private let spaces = try! NSRegularExpression(pattern: #"\s{2,}"#)
 private let wordChar = try! NSRegularExpression(pattern: #"\w"#)
 
-private func wordCount(_ s: String) -> Int { s.split(whereSeparator: \.isWhitespace).count }
-
-/// Splits spoken text into sentences. A long first sentence is cut at a clause so the voice starts sooner.
-private func chunks(_ segs: [Segment], firstMaxWords: Int = 12) -> [Chunk] {
-    // Positions in the spoken text that are plain source text, where a clause cut maps back exactly.
-    var cuttable = Set<Int>(), spoken = "", spans: [(spoken: Range<Int>, source: Range<Int>, verbatim: Bool)] = []
+/// Splits spoken text into sentences. A sentence is never cut at a comma, which the voice would end like a
+/// sentence, even though the first one would start a little sooner.
+private func chunks(_ segs: [Segment]) -> [Chunk] {
+    var spoken = "", spans: [(spoken: Range<Int>, source: Range<Int>, verbatim: Bool)] = []
     for s in segs {
         let start = spoken.utf16.count, end = start + s.spoken.utf16.count
-        if s.rule == nil { cuttable.formUnion(start..<end) }
         spans.append((start..<end, s.source, s.rule == nil))
         spoken += s.spoken
     }
@@ -478,22 +474,10 @@ private func chunks(_ segs: [Segment], firstMaxWords: Int = 12) -> [Chunk] {
     var out: [Chunk] = []
     for piece in pieces {
         let raw = text.substring(with: NSRange(piece))
-        var a = piece.lowerBound + raw.utf16.prefix { isSpace($0) }.count
+        let a = piece.lowerBound + raw.utf16.prefix { isSpace($0) }.count
         var s = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         s = spaces.stringByReplacingMatches(in: s, range: NSRange(location: 0, length: s.utf16.count), withTemplate: " ")
         if wordChar.firstMatch(in: s, range: NSRange(location: 0, length: s.utf16.count)) == nil { continue }
-        if out.isEmpty, wordCount(s) > firstMaxWords {
-            for c in clause.matches(in: s, range: NSRange(location: 0, length: s.utf16.count)) {
-                let cut = NSMaxRange(c.range), head = (s as NSString).substring(to: cut)
-                if cuttable.contains(a + c.range.location), (4...firstMaxWords).contains(wordCount(head)) {
-                    out.append(Chunk(text: head, source: toSource(a, isEnd: false)..<toSource(a + cut, isEnd: true),
-                                     words: sources(a..<a + cut)))
-                    s = (s as NSString).substring(from: cut).trimmingCharacters(in: .whitespacesAndNewlines)
-                    a += cut + 1
-                    break
-                }
-            }
-        }
         out.append(Chunk(text: s, source: toSource(a, isEnd: false)..<toSource(piece.upperBound, isEnd: true),
                          words: sources(a..<piece.upperBound)))
     }

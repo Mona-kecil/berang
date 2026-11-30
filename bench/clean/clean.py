@@ -396,16 +396,14 @@ def segments(src):
 
 
 SENTENCE_END = re.compile(r"(?:(?<=[.!?])|(?<=[.!?][\"')\]”’])|(?<=[.!?][\"')\]”’]{2}))\s+(?=[\"'(\[“‘]?[A-Z0-9])|\n\n")
-CLAUSE = re.compile(r"[,;:—–](?=\s)")
 
 
-def chunks(segs, first_max_words=12):
-    cuttable = set()
+def chunks(segs):
+    """Splits spoken text into sentences. A sentence is never cut at a comma, which the voice would end like a
+    sentence, even though the first one would start a little sooner."""
     spoken, spans = "", []  # spans: (spoken_start, spoken_end, src_start, src_end, verbatim)
     for s in segs:
         verbatim = s.kind == "text"
-        if verbatim:
-            cuttable.update(range(len(spoken), len(spoken) + len(s.spoken)))
         spans.append((len(spoken), len(spoken) + len(s.spoken), s.src_start, s.src_end, verbatim))
         spoken += s.spoken
 
@@ -434,13 +432,6 @@ def chunks(segs, first_max_words=12):
         text = re.sub(r"\s{2,}", " ", text)
         if not re.search(r"\w", text):
             continue
-        if not out and len(text.split()) > first_max_words:
-            for cm in CLAUSE.finditer(text):
-                if a + cm.start() in cuttable and 4 <= len(text[:cm.end()].split()) <= first_max_words:
-                    cut = cm.end()
-                    out.append(Chunk(text[:cut], *src_span(a, a + cut)))
-                    text, a = text[cut:].strip(), a + cut + 1
-                    break
         out.append(Chunk(text, *src_span(a, b)))
     return spoken, out
 
