@@ -82,9 +82,10 @@ import UniformTypeIdentifiers
 
     private(set) var state = State.idle {
         didSet {
+            guard oldValue != state else { return }
+            keepVoice()
             guard (oldValue == .idle) != (state == .idle) else { return }
             showing?(state != .idle)
-            keepVoice()
         }
     }
     /// Told whether the player shows, as the state leaves or returns to idle.
@@ -223,6 +224,7 @@ import UniformTypeIdentifiers
     func playPause() {
         switch state {
         case .playing: audio.pause(); state = .paused
+        case .paused where tts == nil: move(to: index)
         case .paused: audio.resume(); state = .playing
         case .idle, .failed, .recognizing: open(.window)
         case .downloading, .loading: pending = .window
@@ -252,8 +254,29 @@ import UniformTypeIdentifiers
         resumedAt = nil
         cancel()
         if state == .paused { audio.resume() }
+        playOn()
+    }
+
+    /// Reads on from `index`, first loading the voice if a long pause let it go (Model/Warm.tla, YouResume).
+    private func playOn() {
         let g = generation
-        task = Task { await read(g) }
+        task = Task {
+            if needsLoad {
+                state = .loading
+                do {
+                    guard try await loadVoice(g) else { return }
+                } catch {
+                    if g == generation, !(error is CancellationError) { state = .failed(Failure(error)) }
+                    return
+                }
+                if let latest = pending {
+                    pending = nil
+                    start(latest)
+                    return
+                }
+            }
+            await read(g)
+        }
     }
 
     /// Accessibility turned on, so a failure for lacking it no longer holds (Model/Permission.tla, ClearOnGrant).
@@ -282,8 +305,7 @@ import UniformTypeIdentifiers
         resumedAt = nil
         cancel()
         if state == .paused { audio.resume() }
-        let g = generation
-        task = Task { await read(g) }
+        playOn()
     }
 
     private func cancel() {
@@ -297,24 +319,40 @@ import UniformTypeIdentifiers
         highlight.hide()
     }
 
-    /// Restarts the time the voice stays loaded, if the player is idle with a voice. The timer can wake before a
-    /// request cancels it, so it lets the voice go only if nothing has changed since (Model/Warm.tla, Recheck).
+    /// Restarts the time the voice stays loaded, if the player is idle or paused with a voice. The timer can wake
+    /// before a request cancels it, so it lets the voice go only if nothing has changed since (Model/Warm.tla,
+    /// Recheck).
     private func keepVoice() {
         letGoArmed += 1
         letGo?.cancel()
         letGo = nil
-        guard tts != nil, state == .idle, !speakingSample, keepReady != .always else { return }
+        guard tts != nil, canLetGo else { return }
         let armed = letGoArmed
         letGo = Task { [weak self] in
             guard let seconds = self?.keepReady.rawValue else { return }
             try? await Task.sleep(for: .seconds(seconds))
-            guard let self, armed == letGoArmed, state == .idle, !speakingSample, keepReady != .always else { return }
+            guard let self, armed == letGoArmed, canLetGo else { return }
             tts = nil
             ttsEngine = nil
             letGo = nil
-            // Hands back the pages the voice's memory leaves free, so Berang shrinks to what it uses at launch.
-            malloc_zone_pressure_relief(nil, 0)
+            // A paused reading holds the voice and the audio it made ahead. Ending it lets both go, and play reads
+            // on from the sentence's block once the voice loads again. The highlight stays where it was.
+            let reading = state == .paused ? task : nil
+            if let reading {
+                generation += 1
+                task = nil
+                reading.cancel()
+                audio.stop()
+                clock?.invalidate()
+                clock = nil
+                await reading.value
+            }
+            Engine.releaseMemory()
         }
+    }
+
+    private var canLetGo: Bool {
+        (state == .idle || state == .paused) && !speakingSample && keepReady != .always
     }
 
     func stopPreview() {
@@ -662,8 +700,11 @@ import UniformTypeIdentifiers
     /// replaced `g` meanwhile, such as a voice of another engine.
     private func loadVoice(_ g: Int) async throws -> Bool {
         let engine = self.engine
-        tts = nil
-        ttsEngine = nil
+        if tts != nil {
+            tts = nil
+            ttsEngine = nil
+            Engine.releaseMemory()
+        }
         let speech = try await engine.load()
         guard g == generation else { return false }
         let voices = engine.voices

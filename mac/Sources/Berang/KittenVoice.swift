@@ -86,9 +86,6 @@ final class KittenSpeech: Speech, @unchecked Sendable {
         self.misaki = misaki
     }
 
-    /// Returns MLX's cached buffers once Kitten is let go, as when another engine is chosen.
-    deinit { Memory.clearCache() }
-
     func setVoice(_ name: String) async throws {
         lock.withLock { voice = name }
     }

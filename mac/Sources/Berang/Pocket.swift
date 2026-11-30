@@ -70,9 +70,6 @@ final class PocketSpeech: Speech, @unchecked Sendable {
 
     init(_ model: SpeechGenerationModel) { self.model = model }
 
-    /// Returns the GPU buffers MLX keeps for reuse once Pocket is let go, as when another engine is chosen.
-    deinit { Memory.clearCache() }
-
     func setVoice(_ name: String) async throws {
         lock.withLock { voice = name }
     }
