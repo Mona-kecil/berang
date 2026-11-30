@@ -252,8 +252,7 @@
   {
    "in": "Most people read faster than they can listen, but listening has one advantage reading never will. Short.",
    "out": [
-    "Most people read faster than they can listen,",
-    "but listening has one advantage reading never will.",
+    "Most people read faster than they can listen, but listening has one advantage reading never will.",
     "Short."
    ]
   },
@@ -297,8 +296,7 @@
   {
    "in": "We shipped it on Nov. 22, 2026, and the whole team celebrated with a long dinner downtown.",
    "out": [
-    "We shipped it on November twenty-second, twenty twenty-six,",
-    "and the whole team celebrated with a long dinner downtown."
+    "We shipped it on November twenty-second, twenty twenty-six, and the whole team celebrated with a long dinner downtown."
    ]
   }
  ],
