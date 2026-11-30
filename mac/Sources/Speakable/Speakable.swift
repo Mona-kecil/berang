@@ -134,6 +134,14 @@ private let references = ["p.": "page", "pp.": "pages", "ch.": "chapter", "Ch.":
                           "Vol.": "volume", "§": "section", "§§": "sections"]
 private let fractions: [String: (Int, Int)] = ["½": (1, 2), "⅓": (1, 3), "⅔": (2, 3), "¼": (1, 4), "¾": (3, 4),
                                                 "⅕": (1, 5), "⅛": (1, 8), "⅜": (3, 8), "⅝": (5, 8), "⅞": (7, 8)]
+/// Roman numerals: kings and popes say "the eighth", these words and any other name say "four".
+private let regnal = Set(("Henry Edward George William Louis Charles Elizabeth James Richard John Paul Pius Leo Benedict "
+    + "Gregory Innocent Clement Alexander Frederick Philip Ferdinand Napoleon Peter Catherine Mary Nicholas Constantine "
+    + "Ramesses Ivan Wilhelm Ludwig Gustav Carlos Juan Pedro Victor Umberto Alfonso Rama Mehmed Suleiman Selim Anne "
+    + "Stephen David Robert Urban Boniface Sixtus Felix Martin Julius Adrian Celestine Honorius").split(separator: " ").map(String.init))
+private let romanWords = Set(("Chapter Part Book Volume Act Scene Section Article Phase Stage Type Class Level Title "
+    + "Appendix Annex Psalm Grade Category Tier Round Season Episode War Unit Lesson Canto Movement").split(separator: " ").map(String.init))
+private let romanValues: [Character: Int] = ["I": 1, "V": 5, "X": 10]
 private let symbols = ["±": "plus or minus ", "≈": "about ", "−": "minus ", "-": "minus ", "©": "copyright ", "™": "",
                        "®": "", "@": "at ", "#": "hashtag "]
 private let rupiahScales = ["rb": "thousand", "ribu": "thousand", "k": "thousand", "K": "thousand", "jt": "million",
@@ -284,11 +292,13 @@ private let rules: [Rule] = [
         return out
     },
     Rule("percent", #"(?<approx>~)?(?<n>"# + num + #")\s?%"#) { ($0.group("approx") == nil ? "" : "about ") + numWords($0.group("n")!) + " percent" },
-    Rule("fraction", #"(?:\b(?<w>\d+)(?:\s(?=[1-9]/)|(?="# + fractionGlyphs + #")))?(?:(?<![\w/])(?<n>[1-9])/(?<d>[2-9]|1[0-6])(?![\w/])|(?<v>"# + fractionGlyphs + #"))"#) { m in
+    Rule("fraction", #"(?:\b(?<w>\d+)(?:\s(?=[1-9]/)|(?="# + fractionGlyphs + #")))?(?:(?<![\w/])(?<n>[1-9])/(?<d>[2-9]|1[0-6])(?![\w/])|(?<v>"# + fractionGlyphs + #"))(?:\s?(?<u>"# + unitSymbols + #")(?![\w/]))?"#) { m in
         let whole = m.group("w").map { intWords(int($0)) + " and " } ?? ""
         let (n, d) = m.group("v").map { fractions[$0]! } ?? (int(m.group("n")!), int(m.group("d")!))
-        if !whole.isEmpty, n == 1, d == 2 || d == 4 { return whole + (d == 2 ? "a half" : "a quarter") }
-        return whole + fractionWords(n, d)
+        let unit = m.group("u").map { units[$0]! }
+        if let unit, whole.isEmpty { return n == 1 && d == 2 ? "half a \(unit.0)" : "\(fractionWords(n, d)) of a \(unit.0)" }
+        let said = !whole.isEmpty && n == 1 && (d == 2 || d == 4) ? whole + (d == 2 ? "a half" : "a quarter") : whole + fractionWords(n, d)
+        return said + (unit.map { " \($0.1)" } ?? "")
     },
     Rule("all_week", #"\b24/7\b"#) { _ in "twenty-four seven" },
     Rule("decade", #"\b(1[1-9]\d|20[0-9])0s\b|['’]([2-9])0s\b|\b([2-9])0s\b"#) { m in
@@ -342,6 +352,17 @@ private let rules: [Rule] = [
         + #")(?=[\s,;:)]|$)"#) { m in
         let next = m.end < m.src.length ? m.src.substring(with: NSRange(location: m.end, length: 1)) : ""
         return abbreviations[m.whole]! + (["e.g.", "i.e."].contains(m.whole) && next != "," ? ", " : "")
+    },
+    Rule("roman", #"\b(?<w>[A-Z][a-z]+)\s(?<r>(?=[IVX])X{0,3}(?:IX|IV|V?I{0,3}))\b(?!['’-]\w)"#) { m in
+        let word = m.group("w")!, numeral = m.group("r")!
+        let values = numeral.map { romanValues[$0]! }
+        let n = values.indices.reduce(0) { $0 + (values[$1] < (values.indices.contains($1 + 1) ? values[$1 + 1] : 0) ? -values[$1] : values[$1]) }
+        if regnal.contains(word) { return "\(word) the \(ordinalWords(n))" }
+        if romanWords.contains(word) || numeral.count > 1 { return "\(word) \(intWords(n))" }
+        return m.whole
+    },
+    Rule("initials_and", #"\b([A-Z]{1,3})&([A-Z]{1,3})\b"#) {
+        "\($0.group(1).map(String.init).joined(separator: " ")) and \($0.group(2).map(String.init).joined(separator: " "))"
     },
     Rule("acronym", #"\b(?:[A-Z]\.){2,}"#) { $0.whole.replacingOccurrences(of: ".", with: "").map(String.init).joined(separator: " ") },
     Rule("approx", #"~(?=\d)"#) { _ in "about " },

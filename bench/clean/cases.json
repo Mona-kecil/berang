@@ -223,6 +223,22 @@
   {
    "in": "Read the revs. list.",
    "out": "Read the revs. list."
+  },
+  {
+   "in": "World War II ended, and Henry VIII, Elizabeth II, and Louis XIV ruled.",
+   "out": "World War two ended, and Henry the eighth, Elizabeth the second, and Louis the fourteenth ruled."
+  },
+  {
+   "in": "Read Chapter IV, Part I, and Final Fantasy VII, but not Malcolm X or OS X.",
+   "out": "Read Chapter four, Part one, and Final Fantasy seven, but not Malcolm X or OS X."
+  },
+  {
+   "in": "Add 3/4 tsp, 1/2 tsp, and 1 1/2 tbsp of salt.",
+   "out": "Add three quarters of a teaspoon, half a teaspoon, and one and a half tablespoons of salt."
+  },
+  {
+   "in": "R&D at AT&T and H&M.",
+   "out": "R and D at A T and T and H and M."
   }
  ],
  "chunks": [

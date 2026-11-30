@@ -108,6 +108,14 @@ REF = {"p.": "page", "pp.": "pages", "ch.": "chapter", "Ch.": "chapter", "vol.":
        "§": "section", "§§": "sections"}
 FRACTION = {"½": (1, 2), "⅓": (1, 3), "⅔": (2, 3), "¼": (1, 4), "¾": (3, 4), "⅕": (1, 5), "⅛": (1, 8), "⅜": (3, 8),
             "⅝": (5, 8), "⅞": (7, 8)}
+# Roman numerals: kings and popes say "the eighth", these words and any other name say "four".
+REGNAL = set(("Henry Edward George William Louis Charles Elizabeth James Richard John Paul Pius Leo Benedict Gregory "
+              "Innocent Clement Alexander Frederick Philip Ferdinand Napoleon Peter Catherine Mary Nicholas Constantine "
+              "Ramesses Ivan Wilhelm Ludwig Gustav Carlos Juan Pedro Victor Umberto Alfonso Rama Mehmed Suleiman Selim "
+              "Anne Stephen David Robert Urban Boniface Sixtus Felix Martin Julius Adrian Celestine Honorius").split())
+ROMAN_WORDS = set(("Chapter Part Book Volume Act Scene Section Article Phase Stage Type Class Level Title Appendix "
+                   "Annex Psalm Grade Category Tier Round Season Episode War Unit Lesson Canto Movement").split())
+ROMAN = {"I": 1, "V": 5, "X": 10}
 SYMBOLS = {"±": "plus or minus ", "≈": "about ", "−": "minus ", "-": "minus ", "©": "copyright ", "™": "", "®": "",
            "@": "at ", "#": "hashtag "}
 TLD = r"(?:com|org|net|io|dev|ai|app|co|edu|gov|me|xyz|sh|so|gg)"
@@ -201,9 +209,14 @@ def _fraction(m, src):
         n, d = FRACTION[m.group("v")]
     else:
         n, d = int(m.group("n")), int(m.group("d"))
+    unit = m.group("u")
+    if unit and not whole:
+        return "half a " + UNITS[unit][0] if (n, d) == (1, 2) else f"{_fraction_words(n, d)} of a {UNITS[unit][0]}"
     if whole and n == 1 and d in (2, 4):
-        return whole + ("a half" if d == 2 else "a quarter")
-    return whole + _fraction_words(n, d)
+        said = whole + ("a half" if d == 2 else "a quarter")
+    else:
+        said = whole + _fraction_words(n, d)
+    return said + (f" {UNITS[unit][1]}" if unit else "")
 
 
 def _decade(m, src):
@@ -236,6 +249,17 @@ def _symbol(m, src):
     if sym == "©" and _prev_word(src, m.start()).lower() == "copyright":
         return ""
     return SYMBOLS[sym]
+
+
+def _roman(m, src):
+    word, numeral = m.group("w"), m.group("r")
+    values = [ROMAN[c] for c in numeral]
+    n = sum(-v if i + 1 < len(values) and v < values[i + 1] else v for i, v in enumerate(values))
+    if word in REGNAL:
+        return f"{word} the {ordinal_words(n)}"
+    if word in ROMAN_WORDS or len(numeral) > 1:
+        return f"{word} {int_words(n)}"
+    return m.group(0)
 
 
 def _abbr_dr(m, src):
@@ -297,7 +321,7 @@ RULES = [
     ("num_range", rf"(?<![\w.,:/-])(\d{{1,4}})-(\d{{1,4}})(?:\s?(?P<u>%|{UNIT_SYMBOLS})(?![\w/])|(?![\w:/-]|[.,]\d))", _num_range),
     ("time", r"\b(?P<h>[01]?\d|2[0-3]):(?P<m>[0-5]\d)(?:\s?(?P<ap>[AaPp]\.?[Mm]\.?))?(?![\w:])", _time),
     ("percent", rf"(?P<approx>~)?(?P<n>{NUM})\s?%", _percent),
-    ("fraction", r"(?:\b(?P<w>\d+)(?:\s(?=[1-9]/)|(?=[½⅓⅔¼¾⅕⅛⅜⅝⅞])))?(?:(?<![\w/])(?P<n>[1-9])/(?P<d>[2-9]|1[0-6])(?![\w/])|(?P<v>[½⅓⅔¼¾⅕⅛⅜⅝⅞]))", _fraction),
+    ("fraction", rf"(?:\b(?P<w>\d+)(?:\s(?=[1-9]/)|(?=[½⅓⅔¼¾⅕⅛⅜⅝⅞])))?(?:(?<![\w/])(?P<n>[1-9])/(?P<d>[2-9]|1[0-6])(?![\w/])|(?P<v>[½⅓⅔¼¾⅕⅛⅜⅝⅞]))(?:\s?(?P<u>{UNIT_SYMBOLS})(?![\w/]))?", _fraction),
     ("all_week", r"\b24/7\b", lambda m, s: "twenty-four seven"),
     ("decade", r"\b(1[1-9]\d|20[0-9])0s\b|['’]([2-9])0s\b|\b([2-9])0s\b",
      _decade),
@@ -319,6 +343,8 @@ RULES = [
     ("st", r"\bSt\.", _abbr_st),
     ("abbr", r"(?<!\w)(?:" + "|".join(re.escape(a) for a in sorted(ABBR, key=len, reverse=True)) + r")(?=[\s,;:)]|$)",
      lambda m, s: ABBR[m.group(0)] + (", " if m.group(0) in ("e.g.", "i.e.") and s[m.end():m.end() + 1] != "," else "")),
+    ("roman", r"\b(?P<w>[A-Z][a-z]+)\s(?P<r>(?=[IVX])X{0,3}(?:IX|IV|V?I{0,3}))\b(?![\'’-]\w)", _roman),
+    ("initials_and", r"\b([A-Z]{1,3})&([A-Z]{1,3})\b", lambda m, s: f"{' '.join(m.group(1))} and {' '.join(m.group(2))}"),
     ("acronym", r"\b(?:[A-Z]\.){2,}", lambda m, s: " ".join(m.group(0).replace(".", ""))),
     ("approx", r"~(?=\d)", lambda m, s: "about "),
     ("range", r"(?:(?<=\d)|(?<=\d[a-z]{2}))\s?[–—]\s?(?=\d)", lambda m, s: " to "),
