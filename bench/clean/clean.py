@@ -91,15 +91,28 @@ UNITS = {"ms": ("millisecond", "milliseconds"), "km": ("kilometer", "kilometers"
          "Hz": ("hertz", "hertz"), "kHz": ("kilohertz", "kilohertz"), "MHz": ("megahertz", "megahertz"),
          "GHz": ("gigahertz", "gigahertz"), "mph": ("mile per hour", "miles per hour"),
          "km/h": ("kilometer per hour", "kilometers per hour"), "m": ("meter", "meters"), "°C": ("degree Celsius", "degrees Celsius"),
-         "°F": ("degree Fahrenheit", "degrees Fahrenheit")}
+         "°F": ("degree Fahrenheit", "degrees Fahrenheit"), "°": ("degree", "degrees"), "ft": ("foot", "feet"),
+         "in.": ("inch", "inches"), "oz": ("ounce", "ounces"), "tsp": ("teaspoon", "teaspoons"),
+         "tbsp": ("tablespoon", "tablespoons"), "ml": ("milliliter", "milliliters"), "mL": ("milliliter", "milliliters")}
 ABBR = {"Mr.": "Mister", "Mrs.": "Missus", "Ms.": "Miz", "Prof.": "Professor", "Jr.": "Junior", "Sr.": "Senior",
         "vs.": "versus", "etc.": "et cetera", "e.g.": "for example", "i.e.": "that is", "approx.": "approximately",
         "Inc.": "Inc", "Ltd.": "Limited", "Co.": "Co", "Corp.": "Corp", "Fig.": "figure", "Ave.": "Avenue",
         "Blvd.": "Boulevard", "Jan.": "January", "Feb.": "February", "Aug.": "August", "Sept.": "September",
-        "Oct.": "October", "Nov.": "November", "Dec.": "December"}
+        "Oct.": "October", "Nov.": "November", "Dec.": "December", "Gov.": "Governor", "Sen.": "Senator",
+        "Rep.": "Representative", "Pres.": "President", "Gen.": "General", "Col.": "Colonel", "Maj.": "Major",
+        "Capt.": "Captain", "Lt.": "Lieutenant", "Sgt.": "Sergeant", "Adm.": "Admiral", "Rev.": "Reverend",
+        "Fr.": "Father", "Hon.": "Honorable", "Mt.": "Mount", "Rd.": "Road", "Ph.D.": "P H D", "Dept.": "Department",
+        "Univ.": "University", "w/o": "without", "w/": "with", "and/or": "and or"}
+# Before a number: "pp. 12" is "pages twelve".
+REF = {"p.": "page", "pp.": "pages", "ch.": "chapter", "Ch.": "chapter", "vol.": "volume", "Vol.": "volume",
+       "§": "section", "§§": "sections"}
+FRACTION = {"½": (1, 2), "⅓": (1, 3), "⅔": (2, 3), "¼": (1, 4), "¾": (3, 4), "⅕": (1, 5), "⅛": (1, 8), "⅜": (3, 8),
+            "⅝": (5, 8), "⅞": (7, 8)}
+SYMBOLS = {"±": "plus or minus ", "≈": "about ", "−": "minus ", "-": "minus ", "©": "copyright ", "™": "", "®": "",
+           "@": "at ", "#": "hashtag "}
 TLD = r"(?:com|org|net|io|dev|ai|app|co|edu|gov|me|xyz|sh|so|gg)"
 NUM = r"\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?"
-UNIT_SYMBOLS = r"km/h|°[CF]|kHz|MHz|GHz|mph|lbs|ms|km|cm|mm|kg|mg|lb|GB|MB|KB|TB|Hz|m(?=\s+[a-z])"
+UNIT_SYMBOLS = r"km/h|°[CF]|°|kHz|MHz|GHz|mph|lbs|tbsp|tsp|ms|km|cm|mm|kg|mg|ml|mL|lb|GB|MB|KB|TB|Hz|ft|oz|in\.|m(?=\s+[a-z])"
 
 EMOJI_WORDS = {"❤": "love", "♥": "love", "👍": "thumbs up"}
 
@@ -130,6 +143,8 @@ def _currency(m, src):
     one, many, sub1, subn = CURRENCY[sym]
     if scale:
         return f"{num_words(amount)} {SCALE[scale]} {many}"
+    if re.fullmatch(r"\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?", amount) and ("," in amount or amount.count(".") > 1 or sym == "€"):
+        amount = amount.replace(".", "").replace(",", ".")  # European: 1.250,50
     whole, _, cents = amount.replace(",", "").partition(".")
     out = f"{int_words(int(whole))} {one if whole == '1' else many}"
     if cents and int(cents) and sub1:
@@ -172,6 +187,57 @@ def _unit(m, src):
     return f"{num_words(n)} {one if n == '1' else many}"
 
 
+def _fraction_words(n, d):
+    if d == 2:
+        return f"{int_words(n)} {'half' if n == 1 else 'halves'}"
+    if d == 4:
+        return f"{int_words(n)} {'quarter' if n == 1 else 'quarters'}"
+    return f"{int_words(n)} {ordinal_words(d)}{'' if n == 1 else 's'}"
+
+
+def _fraction(m, src):
+    whole = int_words(int(m.group("w"))) + " and " if m.group("w") else ""
+    if m.group("v"):
+        n, d = FRACTION[m.group("v")]
+    else:
+        n, d = int(m.group("n")), int(m.group("d"))
+    if whole and n == 1 and d in (2, 4):
+        return whole + ("a half" if d == 2 else "a quarter")
+    return whole + _fraction_words(n, d)
+
+
+def _decade(m, src):
+    w = year_words(int(m.group(1) + "0")) if m.group(1) else TENS[int(m.group(2) or m.group(3))]
+    return w[:-1] + "ies" if w.endswith("y") else w + "s"
+
+
+def _phone(m, src):
+    groups = re.findall(r"\+?\d+", m.group(0))
+    return ", ".join(("plus " if g.startswith("+") else "") + digits_words(g.lstrip("+")) for g in groups)
+
+
+def _dot_grouped(m, src):
+    parts = m.group(0).split(".")
+    if len(parts) == 4 and all(p.isdigit() and int(p) <= 255 for p in parts):  # an IP address
+        return " point ".join(int_words(int(p)) for p in parts)
+    whole, _, frac = m.group(0).partition(",")
+    return num_words(whole.replace(".", "") + ("." + frac if frac else ""))
+
+
+def _rupiah(m, src):
+    amount = int(m.group("amt").replace(".", ""))
+    scale = {"rb": "thousand", "ribu": "thousand", "k": "thousand", "K": "thousand", "jt": "million",
+             "juta": "million", "M": "billion", "miliar": "billion", "T": "trillion", "triliun": "trillion"}
+    return int_words(amount) + (f" {scale[m.group('scale')]}" if m.group("scale") else "") + " rupiah"
+
+
+def _symbol(m, src):
+    sym = m.group(0).strip()
+    if sym == "©" and _prev_word(src, m.start()).lower() == "copyright":
+        return ""
+    return SYMBOLS[sym]
+
+
 def _abbr_dr(m, src):
     nxt = _next_word(src, m.end())
     return "Doctor" if nxt[:1].isupper() else "Drive"
@@ -185,13 +251,22 @@ def _abbr_st(m, src):
 
 
 def _int(m, src):
-    s = m.group(0).replace(",", "")
-    if len(s) >= 7 and "," not in m.group(0):
+    return _int_say(m.group(0))
+
+
+def _int_say(word):
+    s = word.replace(",", "")
+    if len(s) >= 7 and "," not in word:
         return digits_words(s)
     n = int(s)
-    if 1100 <= n <= 2099 and "," not in m.group(0):
+    if 1100 <= n <= 2099 and "," not in word:
         return year_words(n)
     return int_words(n)
+
+
+def _num_range(m, src):
+    unit = " percent" if m.group("u") == "%" else f" {UNITS[m.group('u')][1]}" if m.group("u") else ""
+    return f"{_int_say(m.group(1))} to {_int_say(m.group(2))}{unit}"
 
 
 RULES = [
@@ -211,18 +286,27 @@ RULES = [
     ("dehyphen", r"(?<=[a-z])-\n(?=[a-z])", lambda m, s: ""),
     ("paragraph", r"\n[ \t]*\n\s*", lambda m, s: "\n\n"),
     ("newline", r"[ \t]*\n[ \t]*", lambda m, s: " "),
-    ("currency", rf"(?P<sym>[$€£¥])\s?(?P<amt>{NUM})(?:\s?(?P<scale>[kKMBT]\b|thousand|million|billion|trillion))?", _currency),
+    ("phone", r"(?:\+\d{1,3}[\s.-]?)?(?:\(\d{2,4}\)\s?|\b\d{3,4}[\s.-])\d{3,4}[\s.-]\d{4}\b|\b\d{3}-\d{4}\b", _phone),
+    ("rupiah", r"\b(?:Rp\.?|IDR)\s?(?P<amt>\d{1,3}(?:\.\d{3})+|\d+)(?:,\d{1,2})?(?:\s?(?P<scale>rb|ribu|jt|juta|miliar|triliun|[kKMT])\b)?", _rupiah),
+    ("currency", rf"(?P<sym>[$€£¥])\s?(?P<amt>\d{{1,3}}(?:\.\d{{3}})+,\d{{1,2}}|\d{{1,3}}(?:\.\d{{3}}){{2,}}|{NUM})(?:\s?(?P<scale>[kKMBT]\b|thousand|million|billion|trillion))?", _currency),
     ("month_day", rf"\b(?P<mon>(?:Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept?|Oct|Nov|Dec)\.?|January|February|March|April|May|June|July|August|September|October|November|December)\s(?P<d>[12]?\d|3[01])(?!\d|[.,]\d|:)\b(?:,\s(?P<y>1[1-9]\d\d|20\d\d)\b(?![-%:]|\.\d|\s?(?:{UNIT_SYMBOLS})(?![\w/])))?",
      # The year goes with the date, so the comma between them is never a place to split the sentence.
      lambda m, s: f"{_month(m.group('mon'))} {ordinal_words(int(m.group('d')))}"
      + (f", {year_words(int(m.group('y')))}" if m.group('y') else "")),
     ("iso_date", r"\b(\d{4})-(\d{2})-(\d{2})\b", _iso_date),
+    ("num_range", rf"(?<![\w.,:/-])(\d{{1,4}})-(\d{{1,4}})(?:\s?(?P<u>%|{UNIT_SYMBOLS})(?![\w/])|(?![\w:/-]|[.,]\d))", _num_range),
     ("time", r"\b(?P<h>[01]?\d|2[0-3]):(?P<m>[0-5]\d)(?:\s?(?P<ap>[AaPp]\.?[Mm]\.?))?(?![\w:])", _time),
     ("percent", rf"(?P<approx>~)?(?P<n>{NUM})\s?%", _percent),
+    ("fraction", r"(?:\b(?P<w>\d+)(?:\s(?=[1-9]/)|(?=[½⅓⅔¼¾⅕⅛⅜⅝⅞])))?(?:(?<![\w/])(?P<n>[1-9])/(?P<d>[2-9]|1[0-6])(?![\w/])|(?P<v>[½⅓⅔¼¾⅕⅛⅜⅝⅞]))", _fraction),
+    ("all_week", r"\b24/7\b", lambda m, s: "twenty-four seven"),
+    ("decade", r"\b(1[1-9]\d|20[0-9])0s\b|['’]([2-9])0s\b|\b([2-9])0s\b",
+     _decade),
     ("dims", r"\b(\d+)\s?[x×]\s?(\d+)\b", lambda m, s: f"{int_words(int(m.group(1)))} by {int_words(int(m.group(2)))}"),
     ("times", r"\b(\d+(?:\.\d+)?)x\b", lambda m, s: f"{num_words(m.group(1))} times"),
     ("unit", rf"(?P<n>{NUM})\s?(?P<u>{UNIT_SYMBOLS})(?![\w/])", _unit),
     ("ordinal", r"\b(\d+)(?:st|nd|rd|th)\b", lambda m, s: ordinal_words(int(m.group(1)))),
+    ("dot_grouped", r"(?<![\d.])\d{1,3}(?:\.\d{3}){2,}(?:,\d+)?(?![\d.]*\d)", _dot_grouped),
+    ("v_version", r"\b[vV](\d+(?:\.\d+)+)\b", lambda m, s: "version " + " point ".join(num_words(p) for p in m.group(1).split("."))),
     ("version", r"\b(?P<v>[vV])?(?P<n>\d+\.\d+\.\d+(?:\.\d+)*)\b",
      lambda m, s: ("version " if m.group("v") else "") + " point ".join(num_words(p) for p in m.group("n").split("."))),
     ("decimal", r"(?<![\d.])\d+\.\d+(?![\d.])", lambda m, s: num_words(m.group(0))),
@@ -230,12 +314,15 @@ RULES = [
     ("hashnum", r"#(\d+)\b", lambda m, s: "number " + (year_words(int(m.group(1))) if 1000 <= int(m.group(1)) <= 9999 else int_words(int(m.group(1))))),
     ("number_abbr", r"\bNo\.(?=\s?\d)", lambda m, s: "number"),
     ("int", r"\b\d{1,3}(?:,\d{3})+\b|\b\d+\b", _int),
+    ("ref", r"(?<!\w)(?:pp?|[cC]h|[vV]ol)\.(?=\s?\d)|§§?(?=\s?\d)", lambda m, s: REF[m.group(0)]),
     ("dr", r"\bDr\.", _abbr_dr),
     ("st", r"\bSt\.", _abbr_st),
-    ("abbr", "|".join(re.escape(a) for a in sorted(ABBR, key=len, reverse=True)) + r"(?=[\s,;:)]|$)",
+    ("abbr", r"(?<!\w)(?:" + "|".join(re.escape(a) for a in sorted(ABBR, key=len, reverse=True)) + r")(?=[\s,;:)]|$)",
      lambda m, s: ABBR[m.group(0)] + (", " if m.group(0) in ("e.g.", "i.e.") and s[m.end():m.end() + 1] != "," else "")),
     ("acronym", r"\b(?:[A-Z]\.){2,}", lambda m, s: " ".join(m.group(0).replace(".", ""))),
     ("approx", r"~(?=\d)", lambda m, s: "about "),
+    ("range", r"(?:(?<=\d)|(?<=\d[a-z]{2}))\s?[–—]\s?(?=\d)", lambda m, s: " to "),
+    ("symbol", r"[±≈™®]|©\s?|[−](?=\s?\d)|(?<![\w)-])-(?=\d+(?:\.\d+)?\s?[°%])|(?<![\w.])@(?=\w)|(?<![\S])#(?=[A-Za-z])(?![0-9a-fA-F]{3}(?:[0-9a-fA-F]{3})?\b)", _symbol),
     ("arrow", r"\s*(?:→|->|=>)\s*", lambda m, s: " to "),
     ("amp", r"\s&\s", lambda m, s: " and "),
     ("emoji", "[\U0001F000-\U0001FAFF☀-➿️‍]+", lambda m, s: EMOJI_WORDS.get(re.sub("[️‍]", "", m.group(0)), "")),

@@ -114,18 +114,35 @@ private let units = [
     "GHz": ("gigahertz", "gigahertz"), "mph": ("mile per hour", "miles per hour"),
     "km/h": ("kilometer per hour", "kilometers per hour"), "m": ("meter", "meters"),
     "°C": ("degree Celsius", "degrees Celsius"), "°F": ("degree Fahrenheit", "degrees Fahrenheit"),
+    "°": ("degree", "degrees"), "ft": ("foot", "feet"), "in.": ("inch", "inches"), "oz": ("ounce", "ounces"),
+    "tsp": ("teaspoon", "teaspoons"), "tbsp": ("tablespoon", "tablespoons"), "ml": ("milliliter", "milliliters"),
+    "mL": ("milliliter", "milliliters"),
 ]
 private let abbreviations = [
     "Mr.": "Mister", "Mrs.": "Missus", "Ms.": "Miz", "Prof.": "Professor", "Jr.": "Junior", "Sr.": "Senior",
     "vs.": "versus", "etc.": "et cetera", "e.g.": "for example", "i.e.": "that is", "approx.": "approximately",
     "Inc.": "Inc", "Ltd.": "Limited", "Co.": "Co", "Corp.": "Corp", "Fig.": "figure", "Ave.": "Avenue",
     "Blvd.": "Boulevard", "Jan.": "January", "Feb.": "February", "Aug.": "August", "Sept.": "September",
-    "Oct.": "October", "Nov.": "November", "Dec.": "December",
+    "Oct.": "October", "Nov.": "November", "Dec.": "December", "Gov.": "Governor", "Sen.": "Senator",
+    "Rep.": "Representative", "Pres.": "President", "Gen.": "General", "Col.": "Colonel", "Maj.": "Major",
+    "Capt.": "Captain", "Lt.": "Lieutenant", "Sgt.": "Sergeant", "Adm.": "Admiral", "Rev.": "Reverend",
+    "Fr.": "Father", "Hon.": "Honorable", "Mt.": "Mount", "Rd.": "Road", "Ph.D.": "P H D", "Dept.": "Department",
+    "Univ.": "University", "w/o": "without", "w/": "with", "and/or": "and or",
 ]
+/// Before a number: "pp. 12" is "pages twelve".
+private let references = ["p.": "page", "pp.": "pages", "ch.": "chapter", "Ch.": "chapter", "vol.": "volume",
+                          "Vol.": "volume", "§": "section", "§§": "sections"]
+private let fractions: [String: (Int, Int)] = ["½": (1, 2), "⅓": (1, 3), "⅔": (2, 3), "¼": (1, 4), "¾": (3, 4),
+                                                "⅕": (1, 5), "⅛": (1, 8), "⅜": (3, 8), "⅝": (5, 8), "⅞": (7, 8)]
+private let symbols = ["±": "plus or minus ", "≈": "about ", "−": "minus ", "-": "minus ", "©": "copyright ", "™": "",
+                       "®": "", "@": "at ", "#": "hashtag "]
+private let rupiahScales = ["rb": "thousand", "ribu": "thousand", "k": "thousand", "K": "thousand", "jt": "million",
+                            "juta": "million", "M": "billion", "miliar": "billion", "T": "trillion", "triliun": "trillion"]
 private let emojiWords = ["❤": "love", "♥": "love", "👍": "thumbs up"]
 private let tld = "(?:com|org|net|io|dev|ai|app|co|edu|gov|me|xyz|sh|so|gg)"
 private let num = #"\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?"#
-private let unitSymbols = #"km/h|°[CF]|kHz|MHz|GHz|mph|lbs|ms|km|cm|mm|kg|mg|lb|GB|MB|KB|TB|Hz|m(?=\s+[a-z])"#
+private let unitSymbols = #"km/h|°[CF]|°|kHz|MHz|GHz|mph|lbs|tbsp|tsp|ms|km|cm|mm|kg|mg|ml|mL|lb|GB|MB|KB|TB|Hz|ft|oz|in\.|m(?=\s+[a-z])"#
+private let fractionGlyphs = "[½⅓⅔¼¾⅕⅛⅜⅝⅞]"
 
 /// One rule's match: the rule matched alone, so its named groups resolve.
 private struct Match {
@@ -177,6 +194,27 @@ private func nextWord(_ src: NSString, _ i: Int) -> String {
     src.substring(with: NSRange(i..<min(src.length, i + 64))).split(whereSeparator: \.isWhitespace).first.map(String.init) ?? ""
 }
 
+/// "1,234" or "1999" as the int rule says it.
+private func intSay(_ word: String) -> String {
+    let s = word.replacingOccurrences(of: ",", with: "")
+    let grouped = word.contains(",")
+    if s.count >= 7, !grouped { return digitsWords(s) }
+    guard let n = Int(s) else { return digitsWords(s) }
+    if (1100...2099).contains(n), !grouped { return yearWords(n) }
+    return intWords(n)
+}
+
+private func fractionWords(_ n: Int, _ d: Int) -> String {
+    switch d {
+    case 2: "\(intWords(n)) \(n == 1 ? "half" : "halves")"
+    case 4: "\(intWords(n)) \(n == 1 ? "quarter" : "quarters")"
+    default: "\(intWords(n)) \(ordinalWords(d))\(n == 1 ? "" : "s")"
+    }
+}
+
+/// "1990" -> "nineteen nineties".
+private func plural(_ w: String) -> String { w.hasSuffix("y") ? w.dropLast() + "ies" : w + "s" }
+
 private let rules: [Rule] = [
     Rule("code_block", "(?ms:^```.*?^```[ \\t]*$)") { _ in "Code block." },
     Rule("md_image", #"!\[([^\]]*)\]\([^)]*\)"#) { $0.group(1).isEmpty ? "" : "image, \($0.group(1))" },
@@ -194,9 +232,24 @@ private let rules: [Rule] = [
     Rule("dehyphen", #"(?<=[a-z])-\n(?=[a-z])"#) { _ in "" },
     Rule("paragraph", #"\n[ \t]*\n\s*"#) { _ in "\n\n" },
     Rule("newline", #"[ \t]*\n[ \t]*"#) { _ in " " },
-    Rule("currency", #"(?<sym>[$€£¥])\s?(?<amt>"# + num + #")(?:\s?(?<scale>[kKMBT]\b|thousand|million|billion|trillion))?"#) { m in
-        let (one, many, sub1, subn) = currency[m.group("sym")!]!
-        let amount = m.group("amt")!
+    Rule("phone", #"(?:\+\d{1,3}[\s.-]?)?(?:\(\d{2,4}\)\s?|\b\d{3,4}[\s.-])\d{3,4}[\s.-]\d{4}\b|\b\d{3}-\d{4}\b"#) { m in
+        let groups = try! NSRegularExpression(pattern: #"\+?\d+"#).matches(in: m.whole, range: NSRange(location: 0, length: m.whole.utf16.count))
+            .map { (m.whole as NSString).substring(with: $0.range) }
+        return groups.map { ($0.hasPrefix("+") ? "plus " : "") + digitsWords(String($0.drop { $0 == "+" })) }.joined(separator: ", ")
+    },
+    Rule("rupiah", #"\b(?:Rp\.?|IDR)\s?(?<amt>\d{1,3}(?:\.\d{3})+|\d+)(?:,\d{1,2})?(?:\s?(?<scale>rb|ribu|jt|juta|miliar|triliun|[kKMT])\b)?"#) { m in
+        intWords(int(m.group("amt")!.replacingOccurrences(of: ".", with: "")))
+            + (m.group("scale").map { " \(rupiahScales[$0]!)" } ?? "") + " rupiah"
+    },
+    Rule("currency", #"(?<sym>[$€£¥])\s?(?<amt>\d{1,3}(?:\.\d{3})+,\d{1,2}|\d{1,3}(?:\.\d{3}){2,}|"# + num + #")(?:\s?(?<scale>[kKMBT]\b|thousand|million|billion|trillion))?"#) { m in
+        let sym = m.group("sym")!
+        let (one, many, sub1, subn) = currency[sym]!
+        var amount = m.group("amt")!
+        // European: 1.250,50
+        if amount.range(of: #"^\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?$"#, options: .regularExpression) != nil,
+           amount.contains(",") || amount.filter({ $0 == "." }).count > 1 || sym == "€" {
+            amount = amount.replacingOccurrences(of: ".", with: "").replacingOccurrences(of: ",", with: ".")
+        }
         if let scale = m.group("scale") { return "\(numWords(amount)) \(scaleWords[scale]!) \(many)" }
         let parts = amount.replacingOccurrences(of: ",", with: "").split(separator: ".", maxSplits: 1, omittingEmptySubsequences: false)
         var out = "\(intWords(int(String(parts[0])))) \(parts[0] == "1" ? one : many)"
@@ -215,6 +268,10 @@ private let rules: [Rule] = [
         guard (1...12).contains(mo), (1...31).contains(d) else { return m.whole }
         return "\(months[mo - 1]) \(ordinalWords(d)), \(yearWords(y))"
     },
+    Rule("num_range", #"(?<![\w.,:/-])(\d{1,4})-(\d{1,4})(?:\s?(?<u>%|"# + unitSymbols + #")(?![\w/])|(?![\w:/-]|[.,]\d))"#) { m in
+        let unit = m.group("u").map { $0 == "%" ? " percent" : " \(units[$0]!.1)" } ?? ""
+        return "\(intSay(m.group(1))) to \(intSay(m.group(2)))\(unit)"
+    },
     Rule("time", #"\b(?<h>[01]?\d|2[0-3]):(?<m>[0-5]\d)(?:\s?(?<ap>[AaPp]\.?[Mm]\.?))?(?![\w:])"#) { m in
         let minutes = m.group("m")!, ap = m.group("ap")
         var out = intWords(int(m.group("h")!))
@@ -227,6 +284,16 @@ private let rules: [Rule] = [
         return out
     },
     Rule("percent", #"(?<approx>~)?(?<n>"# + num + #")\s?%"#) { ($0.group("approx") == nil ? "" : "about ") + numWords($0.group("n")!) + " percent" },
+    Rule("fraction", #"(?:\b(?<w>\d+)(?:\s(?=[1-9]/)|(?="# + fractionGlyphs + #")))?(?:(?<![\w/])(?<n>[1-9])/(?<d>[2-9]|1[0-6])(?![\w/])|(?<v>"# + fractionGlyphs + #"))"#) { m in
+        let whole = m.group("w").map { intWords(int($0)) + " and " } ?? ""
+        let (n, d) = m.group("v").map { fractions[$0]! } ?? (int(m.group("n")!), int(m.group("d")!))
+        if !whole.isEmpty, n == 1, d == 2 || d == 4 { return whole + (d == 2 ? "a half" : "a quarter") }
+        return whole + fractionWords(n, d)
+    },
+    Rule("all_week", #"\b24/7\b"#) { _ in "twenty-four seven" },
+    Rule("decade", #"\b(1[1-9]\d|20[0-9])0s\b|['’]([2-9])0s\b|\b([2-9])0s\b"#) { m in
+        plural(m.group(1).isEmpty ? tens[int(m.group(2).isEmpty ? m.group(3) : m.group(2))] : yearWords(int(m.group(1) + "0")))
+    },
     Rule("dims", #"\b(\d+)\s?[x×]\s?(\d+)\b"#) { "\(intWords(int($0.group(1)))) by \(intWords(int($0.group(2))))" },
     Rule("times", #"\b(\d+(?:\.\d+)?)x\b"#) { "\(numWords($0.group(1))) times" },
     Rule("unit", #"(?<n>"# + num + #")\s?(?<u>"# + unitSymbols + #")(?![\w/])"#) { m in
@@ -235,6 +302,17 @@ private let rules: [Rule] = [
         return "\(numWords(n)) \(n == "1" ? one : many)"
     },
     Rule("ordinal", #"\b(\d+)(?:st|nd|rd|th)\b"#) { ordinalWords(int($0.group(1))) },
+    Rule("dot_grouped", #"(?<![\d.])\d{1,3}(?:\.\d{3}){2,}(?:,\d+)?(?![\d.]*\d)"#) { m in
+        let parts = m.whole.split(separator: ".").map(String.init)
+        if parts.count == 4, parts.allSatisfy({ Int($0).map { $0 <= 255 } ?? false }) {  // an IP address
+            return parts.map { intWords(int($0)) }.joined(separator: " point ")
+        }
+        let halves = m.whole.split(separator: ",", maxSplits: 1).map(String.init)
+        return numWords(halves[0].replacingOccurrences(of: ".", with: "") + (halves.count > 1 ? "." + halves[1] : ""))
+    },
+    Rule("v_version", #"\b[vV](\d+(?:\.\d+)+)\b"#) {
+        "version " + $0.group(1).split(separator: ".").map { numWords(String($0)) }.joined(separator: " point ")
+    },
     Rule("version", #"\b(?<v>[vV])?(?<n>\d+\.\d+\.\d+(?:\.\d+)*)\b"#) {
         ($0.group("v") == nil ? "" : "version ") + $0.group("n")!.split(separator: ".").map { numWords(String($0)) }.joined(separator: " point ")
     },
@@ -253,19 +331,26 @@ private let rules: [Rule] = [
         if (1100...2099).contains(n), !grouped { return yearWords(n) }
         return intWords(n)
     },
+    Rule("ref", #"(?<!\w)(?:pp?|[cC]h|[vV]ol)\.(?=\s?\d)|§§?(?=\s?\d)"#) { references[$0.whole]! },
     Rule("dr", #"\bDr\."#) { nextWord($0.src, $0.end).first?.isUppercase == true ? "Doctor" : "Drive" },
     Rule("st", #"\bSt\."#) { m in
         let prev = previousWord(m.src, m.result.range.location).first
         if prev?.isUppercase == true || prev?.isNumber == true { return "Street" }
         return nextWord(m.src, m.end).first?.isUppercase == true ? "Saint" : "Street"
     },
-    Rule("abbr", abbreviations.keys.sorted { $0.count > $1.count }.map(NSRegularExpression.escapedPattern(for:)).joined(separator: "|")
-        + #"(?=[\s,;:)]|$)"#) { m in
+    Rule("abbr", #"(?<!\w)(?:"# + abbreviations.keys.sorted { $0.count > $1.count }.map(NSRegularExpression.escapedPattern(for:)).joined(separator: "|")
+        + #")(?=[\s,;:)]|$)"#) { m in
         let next = m.end < m.src.length ? m.src.substring(with: NSRange(location: m.end, length: 1)) : ""
         return abbreviations[m.whole]! + (["e.g.", "i.e."].contains(m.whole) && next != "," ? ", " : "")
     },
     Rule("acronym", #"\b(?:[A-Z]\.){2,}"#) { $0.whole.replacingOccurrences(of: ".", with: "").map(String.init).joined(separator: " ") },
     Rule("approx", #"~(?=\d)"#) { _ in "about " },
+    Rule("range", #"(?:(?<=\d)|(?<=\d[a-z]{2}))\s?[–—]\s?(?=\d)"#) { _ in " to " },
+    Rule("symbol", #"[±≈™®]|©\s?|[−](?=\s?\d)|(?<![\w)-])-(?=\d+(?:\.\d+)?\s?[°%])|(?<![\w.])@(?=\w)|(?<![\S])#(?=[A-Za-z])(?![0-9a-fA-F]{3}(?:[0-9a-fA-F]{3})?\b)"#) { m in
+        let sym = m.whole.trimmingCharacters(in: .whitespaces)
+        if sym == "©", previousWord(m.src, m.result.range.location).lowercased() == "copyright" { return "" }
+        return symbols[sym]!
+    },
     Rule("arrow", #"\s*(?:→|->|=>)\s*"#) { _ in " to " },
     Rule("amp", #"\s&\s"#) { _ in " and " },
     Rule("emoji", #"[\x{1F000}-\x{1FAFF}\x{2600}-\x{27BF}\x{FE0F}\x{200D}]+"#) {
