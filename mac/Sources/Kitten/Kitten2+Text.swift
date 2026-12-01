@@ -22,15 +22,18 @@ extension Kitten2 {
     public func say(
         _ text: String, voice: String, misaki: MisakiTextProcessor, emit: ([Float]) throws -> Void
     ) throws {
-        // Misaki writes the hyphen in "per-project" or "twenty-one" as a dash, which Kitten pauses at, so a joined
-        // word is said as two words in a row instead.
-        let words = text.replacing(/(\w)-(?=\w)/) { "\($0.1) " }
-        let phonemes = try misaki.process(text: words, language: "en-us")
-        for (i, piece) in Self.pieces(phonemes).enumerated() {
+        for (i, piece) in Self.pieces(try Self.phonemes(text, misaki: misaki)).enumerated() {
             try Task.checkCancellation()
             try emit(speak(piece, voice: voice, keepStart: i == 0))
         }
         try emit([Float](repeating: 0, count: Int(Self.pause * Double(Self.sampleRate))))
+    }
+
+    /// The phonemes Kitten says for one chunk of text.
+    public static func phonemes(_ text: String, misaki: MisakiTextProcessor) throws -> String {
+        // Misaki writes the hyphen in "per-project" or "twenty-one" as a dash, which Kitten pauses at, so a joined
+        // word is said as two words in a row instead.
+        try misaki.process(text: text.replacing(/(\w)-(?=\w)/) { "\($0.1) " }, language: "en-us")
     }
 
     /// Phonemes cut at spaces into pieces Kitten was trained on.

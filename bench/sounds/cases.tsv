@@ -1,0 +1,51 @@
+word	sound	text	source
+lives	lˈɪvz	That's where the work lives, and it helps everyone stay aligned.	heard wrong on drips.network, 2026-12-01
+lives	lˈɪvz	The code lives in a separate repository.	like drips.network
+lives	lˈɪvz	This is where the magic lives.	like drips.network
+lives	lˈɪvz	She lives in Jakarta with her sister.	two-sound word
+lives	lˈIvz	Many lives were lost in the flood.	two-sound word
+lives	lˈIvz	Doctors save lives every day.	two-sound word
+lives	lˈIvz	Their work lives and home lives blur together.	two-sound word
+live	lˈɪv	Where do your files live?	two-sound word
+live	lˈɪv	We live near the river.	two-sound word
+live	lˈIv	They played a live concert.	two-sound word
+live	lˈIv	The show is broadcast live.	two-sound word
+read	ɹˈid	Please read the docs before asking.	two-sound word
+read	ɹˈɛd	Have you read the docs?	two-sound word
+read	ɹˈɛd	Yesterday I read the first chapter.	two-sound word
+read	ɹˈɛd	The letter was read aloud at the meeting.	two-sound word
+close	klˈOz	Please close the door.	two-sound word
+close	klˈOs	We are close to the end.	two-sound word
+wind	wˈInd	Wind the clock before bed.	two-sound word
+wind	wˈɪnd	The wind was cold.	two-sound word
+use	jˈuz	You can use the tool freely.	two-sound word
+use	jˈus	There is no use in waiting.	two-sound word
+record	ɹəkˈɔɹd	Record the meeting, please.	two-sound word
+record	ɹˈɛkəɹd	She broke the world record.	two-sound word
+object	əbʤˈɛkt	I object to that plan.	two-sound word
+object	ˈɑbʤəkt	Pass the object to the function.	two-sound word
+present	pɹizˈɛnt	We will present the results on Friday.	two-sound word
+present	pɹˈɛzᵊnt	She bought a present for her mother.	two-sound word
+content	kˈɑntɛnt	The page loads its content slowly.	two-sound word
+content	kəntˈɛnt	He seemed content with the answer.	two-sound word
+project	pɹəʤˈɛkt	They project strong growth next year.	two-sound word
+project	pɹˈɑʤˌɛkt	Open the project in Xcode.	two-sound word
+minute	mˈɪnət	Wait a minute before trying again.	two-sound word
+minute	mInˈut	The difference is minute.	two-sound word
+tear	tˈɛɹ	Tear the paper along the line.	two-sound word
+tear	tˈɪɹ	A tear rolled down her cheek.	two-sound word
+wound	wˈWnd	He wound the rope around the post.	two-sound word
+wound	wˈund	The wound healed in a week.	two-sound word
+increase	ɪnkɹˈis	Prices increase every year.	two-sound word
+increase	ˈɪnkɹˌis	There was a sharp increase in sales.	two-sound word
+estimate	ˈɛstəmˌAt	We estimate the cost at ten dollars.	two-sound word
+estimate	ˈɛstəmət	The estimate was too low.	two-sound word
+permit	pəɹmˈɪt	The rules permit two guests.	two-sound word
+permit	pˈɜɹmɪt	You need a permit to park here.	two-sound word
+house	hˈWz	The museum will house the collection.	two-sound word
+house	hˈWs	Their house is near the station.	two-sound word
+per-project	pɜɹ pɹˈɑʤˌɛkt	Settings are saved per-project.	hyphen heard as a pause, 8f98a5f
+twenty-one	twˈɛnti wˈʌn	She turned twenty-one in May.	hyphen heard as a pause, 8f98a5f
+AT&T	ˈA tˈi	AT&T raised its prices.	cleanup says A T and T, 068542c
+R&D	ˈɑɹ ænd dˈi	Most of the budget goes to R&D.	cleanup says R and D, 068542c
+Ph.D.	pˈi ˈAʧ dˈi	She earned a Ph.D. in biology.	cleanup says P H D, fd37d01

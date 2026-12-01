@@ -16,6 +16,9 @@
 //                                            <ref-dir>/ref.json: the same tokens and style, noise off.
 //        berang-say kitten-g2p <g2p-ref.json> <cache>  Compares Misaki's phonemes with kittenml's, sentence by
 //                                            sentence; <cache> holds Misaki's downloaded lexicons.
+//        berang-say sounds <cases.tsv> [<cache>]  Says each case's text the way Berang does for Kitten, up to its
+//                                            phonemes, and prints whether the word sounds as the case says, then
+//                                            how many do. <cache> defaults to the lexicons Berang installed.
 import Foundation
 import HuggingFace
 import Kitten
@@ -48,7 +51,15 @@ let usages = [
     "site": "site <text-file> [<dir> <voice> ...]",
     "kitten": "kitten <folder> <ref-dir>",
     "kitten-g2p": "kitten-g2p <g2p-ref.json> <cache>",
+    "sounds": "sounds <cases.tsv> [<cache>]",
 ]
+
+/// The words of a phoneme string without the punctuation around them. A dash inside a word stays, as Kitten
+/// pauses there.
+func phonemeWords(_ s: String) -> [Substring] {
+    s.split(whereSeparator: \.isWhitespace).map { $0.trimmingCharacters(in: CharacterSet(charactersIn: ",.!?;:—…\"“”()")) }
+        .filter { !$0.isEmpty }.map { Substring($0) }
+}
 
 /// Prints the command's usage line, or every command's when it has none, and exits.
 func usage(_ command: String) -> Never {
@@ -107,6 +118,24 @@ do {
             if mine == line.phonemes { same += 1 } else { print("- \(line.phonemes)\n+ \(mine)") }
         }
         print("\(same) of \(lines.count) sentences identical")
+    case "sounds":
+        guard (3 ... 4).contains(args.count) else { usage("sounds") }
+        let misaki = MisakiTextProcessor(cache: args.count == 4 ? HubCache(cacheDirectory: URL(filePath: args[3]))
+            : Kitten2.lexicons(in: Kitten2.defaultFolder))
+        try await misaki.prepare()
+        let rows = try String(contentsOf: URL(filePath: args[2]), encoding: .utf8).split(separator: "\n").dropFirst()
+        var right = 0
+        for row in rows {
+            let field = row.split(separator: "\t", omittingEmptySubsequences: false).map(String.init)
+            guard field.count == 4 else { throw SayError(description: "\(args[2]): want word, sound, text, source: \(row)") }
+            let (word, sound, text) = (field[0], field[1], field[2])
+            let said = try prepare(text).map { try Kitten2.phonemes($0.text, misaki: misaki) }.joined(separator: " ")
+            let (want, got) = (phonemeWords(sound), phonemeWords(said))
+            let ok = got.indices.contains { got[$0...].starts(with: want) }
+            if ok { right += 1 }
+            print(ok ? "ok    \(word)" : "WRONG \(word): want \(sound)\n      \(text)\n      \(said)")
+        }
+        print("\(right) of \(rows.count) right")
     case "kitten":
         guard args.count == 4 else { usage("kitten") }
         let dir = URL(filePath: args[3])
