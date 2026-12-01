@@ -14,29 +14,17 @@ Ada 13 spesies berang-berang yang diketahui, dengan berbagai ukuran dan preferen
 
 # Daur hidup
 
-sunting
-
-sunting sumber
-
 Masa kehamilan berang-berang adalah sekitar 60 hingga 86 hari. Anak berang-berang yang baru lahir dirawat oleh berang-berang betina, berang berang jantan, dan anak yang lebih tua. Berang-berang betina mencapai kematangan seksual pada usia sekitar dua tahun dan berang-berang jantan pada usia sekitar tiga tahun. Sarang berang-berang dibangun di bawah akar pohon atau piramida dari batu kasar, lebih umum di Skotlandia. Itu dilapisi dengan lumut dan rumput.
 
 Setelah satu bulan, anak berang-berang dapat meninggalkan sarangnya dan setelah dua bulan, ia dapat berenang. Anak berang-berang itu tinggal bersama keluarganya selama kurang lebih satu tahun. Berang-berang hidup hingga 16 tahun; mereka pada dasarnya suka bermain, dan bermain-main di air bersama anak-anaknya. Sumber makanannya yang biasa adalah ikan, dan di daerah hilir,belut, tetapi mungkin juga memakan katak dan burung.
 
 # Keterangan
 
-sunting
-
-sunting sumber
-
 Berang-berang memiliki tubuh yang panjang dan ramping serta anggota tubuh yang relatif pendek. Ciri anatomi mereka yang paling mencolok adalah kaki berselaput kuat yang digunakan untuk berenang, dan kemampuan mereka yang seperti anjing laut untuk menahan napas di bawah air. Sebagian besar mempunyai cakar yang tajam di kaki mereka dan semua kecuali berang-berang laut mempunyai ekor yang panjang dan berotot. Ke-13 spesies tersebut memiliki ukuran dewasa yang berkisar antara 0,6 hingga 1,8 m (2,0 hingga 5,9 kaki) dan berat 1 hingga 45 kg (2,2 hingga 99,2 lb). Sero ambrang adalah spesies berang-berang terkecil dan berang-berang raksasa serta berang-berang laut adalah yang terbesar. Mereka memiliki bulu bagian bawah yang sangat lembut dan terisolasi, yang dilindungi oleh lapisan luar bulu pelindung yang panjang. Ini memerangkap lapisan udara yang membuatnya tetap kering, hangat, dan agak mengapung di bawah air.
 
 Beberapa spesies berang-berang hidup di perairan dingin dan memiliki tingkat metabolisme yang tinggi untuk membantu menjaganya tetap hangat. Berang-berang Eurasia harus makan 15% dari berat tubuhnya setiap hari, dan berang-berang laut 20 hingga 25%, bergantung pada suhu. Di air bersuhu 10 °C (50 °F), berang-berang perlu menangkap 100 g (3,5 oz) ikan per jam untuk bertahan hidup. Sebagian besar spesies berburu selama tiga hingga lima jam setiap hari dan ibu menyusui hingga delapan jam setiap hari.
 
 # Makanan
-
-sunting
-
-sunting sumber
 
 Bagi kebanyakan berang-berang, ikan adalah makanan pokok mereka. Hal ini sering dilengkapi dengan katak, udang karang dan kepiting.[3] Beberapa berang-berang ahli dalam membuka kerang, dan lainnya akan memakan mamalia kecil atau burung yang tersedia. Ketergantungan pada mangsa membuat berang-berang sangat rentan terhadap berkurangnya mangsa. Berang-berang laut adalah pemburu kerang, bulu babi, dan makhluk bercangkang lainnya. Mereka terkenal karena kemampuannya menggunakan batu untuk memecahkan kerang di perutnya. Keterampilan ini harus dipelajari oleh generasi muda.[4]
 
@@ -46,10 +34,6 @@ Berang-berang adalah hewan yang lucu dan tampaknya melakukan berbagai perilaku h
 
 # Kebiasaan
 
-sunting
-
-sunting sumber
-
 Berang-berang adalah hewan yang senang bermain dan terkadang memperlihatkan berbagai perilaku yang dilakukan semata-mata untuk kesenangan semata, seperti membuat perosotan air dan meluncur di atasnya ke dalam air. Berang-berang juga biasanya melakukan aktivitas bermain dengan batu-batu kecil. [3]
 
 Pada tahun 1990, seekor berang-berang terlihat meluncur menggunakan perut di Singapura, yang dapat dianggap sebagai bentuk hiburan.[4]
@@ -58,21 +42,9 @@ Spesies berang-berang yang berbeda memiliki berbagai varian dalam struktur sosia
 
 # Spesies
 
-sunting
-
-sunting sumber
-
 # Spesies yang masih ada
 
-sunting
-
-sunting sumber
-
 # Referensi
-
-sunting
-
-sunting sumber
 
 Koepfli, Klaus-Peter; Deere, Kerry A.; Slater, Graham J.; Begg, Colleen; Begg, Keith; Grassman, Lon; Lucherini, Mauro; Veron, Geraldine; Wayne, Robert K. (2008). "Multigene phylogeny of the Mustelidae: Resolving relationships, tempo and biogeographic history of a mammalian adaptive radiation". BMC Biology. 6 10. doi:10.1186/1741-7007-6-10. PMC 2276185. PMID 18275614.
 
@@ -83,10 +55,6 @@ Paino, Christopel (26 September 2023). "Nasib Berang-berang, Minim Perhatian dan
 ^ aLompat ke:bSivasothi;Nor, N.;B. H. M. (1994). "A review of otters (Carnivora: Mustelidae: Lutrinae) in Malaysia and Singapore". https://link.springer.com/chapter/10.1007/978-94-011-0958-1_16. Springer. Diarsipkan dari [file:///C:/Users/user/Downloads/978-94-011-0958-1_16.pdf asli] (PDF)tanggal 6 Januari 1994. Diakses tanggal 1 Februari 2026.{{cite web}}: Periksa nilai |url=;Tautan eksternal dalam
 
 # Pranala luar
-
-sunting
-
-sunting sumber
 
 Lihat entri berang-berang di kamus bebas Wikikamus.
 

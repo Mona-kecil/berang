@@ -6,10 +6,6 @@ Der gefährdete und streng geschützte Fischotter lebt bereits seit rund 5 Milli
 
 # Merkmale
 
-Bearbeiten
-
-Quelltext bearbeiten
-
 Der Fischotter hat eine Kopf-Rumpf-Länge von bis zu 90 Zentimetern, hinzu kommen 40 Zentimeter Schwanz. Der im Querschnitt rundliche und muskulöse Schwanz dient dem Fischotter als Steuer- und Stabilisierungsorgan.
 
 Fischotter haben eine Schulterhöhe von etwa 25 bis 30 Zentimetern. Ausgewachsene Fischotter können ein Körpergewicht bis zu 12 Kilogramm erreichen. Im Schnitt wiegen die Weibchen etwa 7,4 und Männchen 10,5 Kilogramm. Der Körper ist gestreckt und walzenförmig und die Beine sind kurz, der Kopf ist rundlich und stumpfschnauzig, und an der Schnauze befinden sich lange Tasthaare, die ein wichtiges Sinnesorgan in trübem Wasser darstellen. Die Zehen sind mit Schwimmhäuten verbunden. Das Fell ist hellbraun. Mit zunehmendem Alter färben sich Kehle und Vorderhals weißlich.
@@ -18,19 +14,11 @@ Der Pelz des Fischotters bietet aufgrund der ungewöhnlichen Struktur seiner Haa
 
 # Verbreitung
 
-Bearbeiten
-
-Quelltext bearbeiten
-
 Den Fischotter findet man in fast ganz Europa. Er fehlt lediglich auf Island und auf den Inseln des Mittelmeers. In Asien ist er nördlich bis zum Polarkreis und noch einige Kilometer darüber hinaus verbreitet. Er meidet hier allerdings die zentralasiatischen Steppen und Wüsten. Er kommt außerdem auf Japan und bis zu den Sundainseln und im westlichen Nordafrika (Marokko und Algerien) vor. Im Gebirge kommt er in Höhen bis 2500 Meter vor. Innerhalb des Verbreitungsgebietes ist er jedoch in vielen Regionen bedroht. In Mitteleuropa gab es bis zum Jahr 2000 noch Bestände in Tschechien, in Mecklenburg und Brandenburg sowie kleine Restvorkommen im Bayerischen Wald und in Nordostniedersachsen[5], außerdem kleine Populationen in Österreich. In Deutschland nimmt die Population seit den 1990er Jahren wieder zu, so dass 2019 wieder größere Teile von Schleswig-Holstein, Niedersachsen, Mecklenburg, Brandenburg, Sachsen-Anhalt, Ostthüringen und Sachsen sowie das östliche Drittel von Bayern und der nördliche Teil von Nordrhein-Westfalen besiedelt sind.[6] In Frankreich stand er kurz vor der Ausrottung, seit der Unterschutzstellung 1973 nehmen die Bestände jedoch wieder zu.[7] In der Schweiz galt er seit 1989 als ausgestorben – ab 2009 wurden wieder sporadisch einzelne Tiere nachgewiesen.[8][9]
 
 Innerhalb dieses großen Verbreitungsgebietes werden bis zu 13 Unterarten beschrieben. Die genaue taxonomische Gliederung ist immer noch nicht abschließend geklärt. In Mitteleuropa ist die Nominatform Lutra lutra lutra beheimatet, die 1758 von Carl von Linné beschrieben wurde.
 
 # Lebensraum
-
-Bearbeiten
-
-Quelltext bearbeiten
 
 Er bevorzugt flache Flüsse mit zugewachsenen Ufern und Überschwemmungsebenen. Der Rückgang solcher Habitate und die Bejagung haben dazu geführt, dass der Fischotter stellenweise verschwand und an vielen Stellen extrem selten geworden ist. Er kommt aber mit allen Arten von Süßwasser-Lebensräumen zurecht, solange die Gewässer klar und fischreich sind und ihm ausreichend Versteckmöglichkeiten entlang der Ufer bieten. Zudem kommt er auch im Salzwasser an Küsten vor.
 
@@ -38,27 +26,15 @@ Seine Anwesenheit verrät er durch gut getarnte Ausstiege am Ufer. Entlang der g
 
 # Lebensweise
 
-Bearbeiten
-
-Quelltext bearbeiten
-
 Eine einheitliche Lebensweise von Fischottern gibt es nicht: Je nach Umgebung (Landschaft, Störungen) und individuellen Neigungen passen Fischotter ihre Lebensweise an, um möglichst gut überleben zu können. Sie sind nacht- und tagaktiv. Während sie am Ufer ruhen, bewegen sie sich zur Zeit ihrer Aktivität im Wasser. Die Tiere sind gute Schwimmer und Taucher. Sie können bis zu acht Minuten unter Wasser bleiben, wenn sie nicht gestört werden. Beim Schwimmen ragen Kopf und Hals aus dem Wasser heraus, während der restliche Körper unter Wasser bleibt.
 
 Am Ufer gräbt der Fischotter einen Bau, dessen Eingang etwa 50 Zentimeter unter der Wasseroberfläche liegt; die Wohnkammer befindet sich über der Hochwassergrenze und bleibt trocken. Ein Luftschacht verbindet sie mit der Außenwelt.
 
 # Nahrung und Nahrungserwerb
 
-Bearbeiten
-
-Quelltext bearbeiten
-
 Der Fischotter frisst das, was er am leichtesten erbeuten kann. Meist jagt er im Wasser und bei Nachts. Einen großen Teil seines Beutespektrums stellen Fische dar, wobei er überwiegend kleine Fischarten erbeutet und darunter langsame und geschwächte Tiere. Ihm kommt daher eine Rolle bei der Gesunderhaltung der Fischbestände zu. Auch andere Tiere werden vom Fischotter gejagt: Blässhühner, Enten, Möwen, Bisamratten, Schermäuse, Kaninchen, Schnecken, Frösche, Flusskrebse und Insekten, gelegentlich nimmt er auch Aas und verzehrt Muscheln. Kleinere Beutetiere werden im Wasser gefressen, größere erst an Land gebracht.
 
 # Fortpflanzung
-
-Bearbeiten
-
-Quelltext bearbeiten
 
 Die Fischotter paaren sich nicht im Wasser, sondern an Land. Die Hauptpaarungszeit liegt im Februar und März. In dieser Zeit gesellen sich Männchen zu den Weibchen und halten sich stets in deren Nähe auf.
 
@@ -70,10 +46,6 @@ Fischotter können während der Jungenaufzucht, beim Spielen von Jungtieren und 
 
 # Feinde und Lebenserwartung
 
-Bearbeiten
-
-Quelltext bearbeiten
-
 In der Natur lebende Fischotter leben 8 bis 13 Jahre, etwa 15 Prozent der Jungtiere eines Jahres werden älter als drei Jahre.
 
 Zu den Feinden des Fischotters zählen der Wolf, der Luchs, der Seeadler sowie frei laufende Hunde. Es sind allerdings vor allem weniger erfahrene Jungtiere, die ihnen zum Opfer fallen.[11] Insbesondere in der Nähe der Wurfhöhle verteidigt der Fischotter sein Revier auch gegen Biber.[12]
@@ -82,19 +54,11 @@ Lebensraumzerstörung und die Verschmutzung der Gewässer, Nahrungsverknappung, 
 
 # Entwicklungsgeschichte
 
-Bearbeiten
-
-Quelltext bearbeiten
-
 Die Familie der Marder, zu denen auch die Fischotter gehören, begann sich vor etwa 38 Millionen Jahren in verschiedene Linien aufzuspalten. Aus einer dieser Linien entwickelten sich die kleinen und extrem wendigen Jäger, zu denen der Fischotter zählt. Fossilien der Gattung der Otter findet man das erste Mal im Mittelpleistozän, die damit etwa eine Million Jahre alt sind. Paläontologen sind allerdings davon überzeugt, dass die bisherigen Funde keine direkten Vorfahren der Fischotter darstellen.[13]
 
 Überreste, die eindeutig dem Eurasischen Fischotter zugeordnet werden, sind etwa 120.000 Jahre alt und stammen aus der Eem-Warmzeit. Weitere Fossilfunde unter anderem aus Österreich sind mit einem Alter zwischen 18.000 und 10.000 Jahren deutlich jünger. Sie zeigen, dass der Otter bereits in vorgeschichtlicher Zeit ein typisches Element der alpinen Fauna war.
 
 # Gefährdung und Bestandsentwicklung
-
-Bearbeiten
-
-Quelltext bearbeiten
 
 Von der IUCN wird der Fischotter insgesamt als „potenziell gefährdet“ (NT: near threatened) eingestuft, da die Population durch Verlust ihres Lebensraumes und die damit verbundene Verinselung des Lebensraumes beständig abnimmt, wie da sind die Ausbreitung von Siedlungs- und Agrarflächen oder die Nutzung geeigneter Gewässer durch menschliche Freizeitaktivitäten,[14] außerdem die Gefährdung durch den Straßenverkehr, unzureichende Wasserqualität und Überfischung.[15]
 
@@ -116,23 +80,11 @@ In Tschechien breitet sich der Fischotter seit Anfang der 1990er-Jahre wieder au
 
 # Schäden durch Fischotter
 
-Bearbeiten
-
-Quelltext bearbeiten
-
 Für Schäden, die der Fischotter in manchen Regionen in Teichwirtschaften verursacht, gibt es in einigen (Bundes)ländern (Bayern, Österreich) Möglichkeiten des finanziellen Ausgleichs.[31][32]
 
 # Rezeption in der Kultur
 
-Bearbeiten
-
-Quelltext bearbeiten
-
 # Wappenkunde und Philatelie
-
-Bearbeiten
-
-Quelltext bearbeiten
 
 Siehe Hauptartikel: Otter (Wappentier)
 
@@ -141,10 +93,6 @@ In der Heraldik taucht der Fischotter selten als Wappentier auf, so in der brand
 Innerhalb der Serie „Junge Wildtiere“ würdigte die Deutsche Post den Fischotter im September 2020 mit einer Sonderbriefmarke.[33]
 
 # Literatur
-
-Bearbeiten
-
-Quelltext bearbeiten
 
 Paul Chanin: Otters. 2. Auflage. The British Natural History Collection 2. Whittet Book, Stansted 2013, ISBN 978-1-873580-84-4
 
@@ -161,10 +109,6 @@ Kriegs, J.O. et al.: Aktuelle Vorkommen des Fischotters Lutra lutra (Linnaeus, 1
 Irene Weinberger, Hansjakob Baumgartner: Der Fischotter: Ein heimlicher Jäger kehrt zurück. Haupt, Bern 2018, ISBN 978-3-258-08084-0
 
 # Weblinks
-
-Bearbeiten
-
-Quelltext bearbeiten
 
 Commons: Fischotter (Lutra lutra) – Sammlung von Bildern, Videos und Audiodateien
 
@@ -193,10 +137,6 @@ Verbreitung des Fischotters in Sachsen-Anhalt
 Die Säugetierarten der Fauna-Flora-Habitat-Richtlinie im Land Sachsen-Anhalt: Fischotter 2015 - PDF - 12 MB, 236 Seiten
 
 # Einzelnachweise
-
-Bearbeiten
-
-Quelltext bearbeiten
 
 Fischotter: 10 Fakten über das Tier des Jahres 2021 WWF, aufgerufen am 9. Oktober 2021
 

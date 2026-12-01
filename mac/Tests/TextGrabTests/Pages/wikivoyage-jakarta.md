@@ -10,8 +10,6 @@ Indonesia's capital and largest city, with about 10 million inhabitants, and a t
 
 # Districts
 
-edit
-
 Administratively, Jakarta is a province called the Jakarta Special Capital Region (Daerah Khusus Ibukota Jakarta). It is administratively divided into 5 municipalities and 1 regency (the Thousand Islands in the Jakarta Bay):
 
 Central Jakarta (Jakarta Pusat)
@@ -48,8 +46,6 @@ A common abbreviation to describe the megalopolitan area is Jabodetabek (Jakarta
 
 # Orientation
 
-edit
-
 Finding places in Jakarta, especially smaller buildings not on the main arteries, is easier said than done. Sometimes, the same name is used for different streets in different parts of the city, and it's often difficult to find the correct street or address without the postal code/region. A sign with a street name facing you indicates the name of the street you are about to enter, not that of the cross street. Alleys off a main road are often simply notated by Roman numerals, hence a street address like "Jl. Mangga Besar VIII/21" means house number 21 on alley number 8 (VIII) off the main road of Jl. Mangga Besar.
 
 Fortunately, there is a logic to the name of the street. Outside of the corridors of high rise offices, you basically can find out on what branch of the street you're on by looking at the name of the streets without the Roman numerals. Most often the name of the area is the same as the name of the street, especially if it also bears the phrase Jalan Raya or avenues. Knowing this almost takes you there, but gated clusters of houses have their own main roads that do not follow the convention, even though they are branches of a specific street. In that case, knowing the name of the housing cluster would be the best option in addition to the above rules. Conveniently, most navigation apps such as Google Maps or Waze are useful for finding addresses and places throughout Jakarta due to regular updates from users.
@@ -58,15 +54,11 @@ If you don't want to waste time, ask for the description or name of nearby landm
 
 # Understand
 
-edit
-
 Jakarta's nickname among expats is the Big Durian, and like the fruit itself, it's a shock at first sight (and smell): a sweltering, steaming, heaving mass of some 30 million people packed into a vast urban sprawl. The metropolitan area is a magnet for Indonesians, both as a business and a government centre, and the most developed city in the country. But all of this comes at a cost: the city has been struggling very hard to keep up with the urban growth. Major roads are packed up during rush hours and weekends, sometimes all day during rainy season due to motorcyclists sheltering under the fly-over or the tunnel when it's raining heavily, thus causing additional congestion, while the growth of the public transportation system has been unable to keep up.
 
 All that said, while initially a bit overwhelming, if you can withstand the pollution and can afford to indulge in Jakarta's charms, you can discover what is also one of Asia's most exciting, most lively global cities. There is plenty to do in Jakarta, from green parks and historical centres, to cosmopolitan shopping, diverse gourmet choices, and some of the hippest nightlife in Southeast Asia!
 
 # History
-
-edit
 
 The port of 1 Sunda Kelapa dates to the 12th century, when it served the Sundanese kingdom of Pajajaran near present-day Bogor. The first Europeans to arrive were the Portuguese, who were given permission by the Hindu Kingdom of Pakuan Pajajaran to erect a godown (warehouse) in 1522. Control was still firmly in local hands, and in 1527 the city was conquered by Prince Fatahillah, a Muslim prince from Cirebon, who changed the name to Jayakarta.
 
@@ -84,23 +76,17 @@ Since independence, Jakarta's population has skyrocketed, thanks to migrants com
 
 # Climate
 
-edit
-
 Jakarta, like the rest of Indonesia, is under the tropical climate classification. It has two distinct seasons, rainy and dry. It is hot and usually humid with little fluctuation in temperature throughout the year. The average temperature is about 28°C (82°F), hot compared to other cities across Indonesia, especially because of the absence of trees in many areas.
 
 November to March is the peak of the rainy season, and floods and traffic chaos on many of the streets usually occur. At its worst, floods can result in a standstill in susceptible areas and take a few days to subside; canal-widening and cleanings have mitigated their effect substantially and for most major roads, a couple hours is all it takes for the standing water to be wiped out. Even in rainy seasons, the sun usually appears for hours each day. During the transition from rainy to dry season or vice versa (April-May & September-October), there is occasional rain. Sometimes it pours; other times it's not a washout. The good thing is that it cools down the air after a sweltering hot day. The rain is almost always absent from June through August.
 
 # Tourism information
 
-edit
-
 1 "Enjoy Jakarta" Tourism Information Centre, Jakarta Theater Building, Jl. MH. Thamrin No. 9, ☏ +62 21 314 2067. (updated Nov 2016 | edit)
 
 "Enjoy Jakarta" Tourism Information Service, Terminal 2D Arrival, Soekarno-Hatta International Airport, ☏ +62 21 550 7088. (updated Nov 2016 | edit)
 
 # Talk
-
-edit
 
 How to speak prokem like a Betawi
 
@@ -172,11 +158,7 @@ As the capital of Indonesia, it is unsurprising that nearly all residents of Jak
 
 # Get in
 
-edit
-
 # By plane
-
-edit
 
 Jakarta (JKT IATA) has two airports with scheduled flights:
 
@@ -187,8 +169,6 @@ Jakarta (JKT IATA) has two airports with scheduled flights:
 Previously, flying into Bandung (130 km away) was occasionally a reasonable alternative, but the relocation of Bandung's airport to distant Kertajati in 2023 makes this quite impractical now.
 
 # By train
-
-edit
 
 Jakarta is well-served by trains from all over Java. National operator Kereta Api runs multiple daily trains from other cities such as Bandung, Surabaya and Yogyakarta. A newly-built high-speed train called Whoosh serves Jakarta and Bandung, which runs every hour and takes 35-40 minutes. Commuter trains connects with outlying suburbs and cities in Greater Jakarta such as Bekasi, Depok, Tangerang as well as some more remote cities such as Bogor and Rangkasbitung.
 
@@ -208,13 +188,9 @@ Notice that commuter trains generally don't call at neither Gambir nor Pasar Sen
 
 # By boat
 
-edit
-
 The national ferry companies, ASDP Indonesia Ferry and Pelni, operate passenger services from a large number of destinations across the Indonesian archipelago. The main ferry terminal is 9 Tanjung Priok port in North Jakarta. Smaller speedboats, particularly to and from the Thousand Islands (Pulau Seribu), depart from Ancol and Muara Angke, also on Jakarta's north shore. There are no international passenger ferries besides a weekly 45-minute ferry ride across the strait from Singapore to Batam.
 
 # By bus
-
-edit
 
 When buying tickets for buses out of Jakarta, you're better off buying them at each bus company's booth. Do not buy from anywhere outside the booth as the prices are more expensive and the bus they will take you to is questionable. Jakarta has many bus terminals, but not all of them have inter-city services. Look for the sign AKAP (Antar Kota Antar Provinsi or Inter-city and Inter-Province).
 
@@ -244,13 +220,9 @@ Lebak Bulus Bus Terminal and then can use TransJakarta Corridor 8
 
 # By van
 
-edit
-
 Vans with seats for 8-10 passengers have taken over short-distance intercity coach services. Most van companies such as CitiTrans and XTrans will take you from Bandung to Jakarta or Soekarno-Hatta International Airport. One-way fares from Bandung to Jakarta or Soekarno-Hatta International Airport are typically Rp150,000. The vans will most often drop you off at their own offices or other specific locations. You can bargain with the driver to drop you off at your desired location for an additional price.
 
 # By car
-
-edit
 
 While travelling by car may not be a good idea, it remains perhaps the most convenient way to enter Jakarta. Congestion can extend well past rush hours and a hesitation at any ring road tollway in Jakarta can have a domino effect on other tolls. There are four tollways that terminate in Jakarta:
 
@@ -266,13 +238,9 @@ An odd-even license plate scheme is in effect for the first three tollways inbou
 
 # Get around
 
-edit
-
 Getting around Jakarta can be a challenge: traffic slows to a crawl for most of the day, the heat and chaotic streets make walking long distances impractical, and the public transport system has not kept up with the city's explosive growth.
 
 # Fares
-
-edit
 
 Jakarta's public transport network features integrated ticketing. This means you only need to use one payment method to travel on all trains and buses. Fares range from Rp2,000 to Rp20,000 depending on mode and distance.
 
@@ -288,19 +256,13 @@ Ensure you tap in at your origin and tap out at your destination to calculate th
 
 # By train
 
-edit
-
 # KAI Commuter
-
-edit
 
 KAI Commuter (colloquially called KRL Commuterline) connects the city centre with the suburbs and satellite cities, namely Tangerang, Bekasi, Depok, Bogor, South Tangerang, and Tanjung Priok in North Jakarta. It's worth trying as it is much faster than most motor vehicles on the road, but the late arrival of trains (usually by 10 to 15 minutes) might be bothersome. The trains can get very crowded, especially during rush hours. Trains do not stop at Gambir and Pasar Senen stations, the starting stations for long-distance trains in Jakarta; transfer at Jatinegara station in the east instead. Major stations are adjacent to TransJakarta stations, though you often have to walk or use a feeder bus service to transfer.
 
 Trains run between 04:30 and midnight. Trains operate every 15-30 minutes, depending on the line.
 
 # Jakarta MRT
-
-edit
 
 Jakarta MRT connects Lebak Bulus in South Jakarta with Bundaran HI in Central Jakarta. It follows the main business street of MH Thamrin, continuing south along the mixed-use areas of South Jakarta before ending near the southern city limits in Lebak Bulus. It primarily links a number of business centres in the city, as well as being pedestrian-accessible to several malls. It's less convenient to access other parts of the city, and passes through few tourist attractions. A northern extension to Kota is under construction and may open around 2027.
 
@@ -310,15 +272,11 @@ Trains run between 05:00 and midnight. Trains operate every 5 minutes during rus
 
 # Jabodebek LRT
 
-edit
-
 Jabodebek LRT connects Jatimulya in Bekasi, West Java and Harjamukti in Depok, West Java with Dukuh Atas (interchange with MRT and Commuter Line) in Central Jakarta. It follows the main business street of Sudirman-MH Thamrin, continuing south along the mixed-use areas of South Jakarta and Central Jakarta. It primarily links a number of business centres in the city, as well as being pedestrian-accessible to several malls. It's less convenient to access other parts of the city, and passes through few tourist attractions. The Whoosh high speed railway to Bandung is accessible via Halim station.
 
 Trains run between 06:00 and 22:00. Trains operate every 10 minutes during rush hour (06:00-09:00 and 16:00–20:00), and every 20 minutes during the rest of the day.
 
 # Jakarta LRT
-
-edit
 
 Jakarta LRT connects Pegangsaan Dua in North Jakarta to Manggarai in South Jakarta. It runs the main street of Velodrome, along Kayu Putih (Pulomas Equestrian Park), through Kelapa Gading's Boulevard Raya main road.
 
@@ -326,11 +284,7 @@ Trains run between 05:30 and 23:00. Trains operate every 10 minutes.
 
 # By bus
 
-edit
-
 # TransJakarta
-
-edit
 
 TransJakarta is a Bus Rapid Transit (BRT) network that runs on fully dedicated lanes. There are 14 mainlines in operation, in addition to a number of feeder routes that operate between them. Passengers use dedicated stations usually found in the middle of large thoroughfares connected to both sides by overhead bridges. The network is remarkably user-friendly by Jakarta standards, with comfortable amenities at stations and announcements inside the purpose-built vehicles. The buses can get very crowded, especially during rush hours.
 
@@ -343,8 +297,6 @@ TransJakarta Pengumpan is a feeder bus service between selected mainline station
 TransJakarta Cares is a feeder bus service for disabled people to reach the nearest TransJakarta station. They can be requested by calling 1500 102.
 
 # Public bus
-
-edit
 
 A multitude of public bus companies prowl the streets of Jakarta. However, buses do not run on schedule or even have one. Most maps bought outside Indonesia do not show bus routes, so Google Maps would be the best method to figure out what bus you should take. Most bus stops also post what route numbers and destinations stop there, but they do not always stop there! They make for a good adventure if you're not in a rush and don't mind being the centre of attention.
 
@@ -372,13 +324,9 @@ The city government provides tour buses. Dubbed the City Tour Jakarta , the buse
 
 # By van
 
-edit
-
 Mikrotrans, mikrolets and angkots are vans that serve fixed stops around the city. You can use the Moovit website or app to trace available stops. Make sure the prefix JAK (e.g. JAK-01, JAK-02) is displayed on the front of the van so you don't go wrong taking an older van with cash payments.
 
 # By taxi
-
-edit
 
 Beware the false Blue Bird
 
@@ -416,8 +364,6 @@ Blue Bird, Gojek and Grab apps can be downloaded for free to help you order taxi
 
 # By bajaj
 
-edit
-
 The Jakartan equivalent to Thailand's tuk-tuk is the bajaj (pronounced "bahdge-eye"), orange mutant scooters souped up in India into little three-wheeled vehicles that carry passengers in a small cabin at the back. Besides the usual orange bajaj, there is blue bajaj, which use gas as fuel.
 
 They're a popular way to get around town since they can weave through Jakarta's interminable traffic jams much like motorbikes can. Although slow, boneshaking (they have no suspension), hot and windy (locals joke about the "natural A/C"), and a great way to breathe in more exhaust fumes than you ever thought possible (maybe less if you ride the blue bajaj), riding around in these little motor-bugs can really grow on you. Blue gas-fueled bajaj are quieter than the orange 2-cycle bajaj.
@@ -430,8 +376,6 @@ There are Qute bajaj that have 4 wheels instead of 3. Qute are much quieter than
 
 # By ojek
 
-edit
-
 If you're poking around narrow back streets, or in such a hurry that you're willing to lose a limb or more to get there, then Jakarta's motorcycle taxis (ojek) might be the ticket for you. Jakarta's ojek services consist of guys with bikes lounging around street corners, who usually shuttle short distances down alleys and roads but will also do longer trips for a price. Agree on the fare before you set off. Insist on a helmet and wear it properly—no need to make it more insanely dangerous than it already is. The ojek drivers will insist you're safe with them and that they'll drive carefully—some are telling the truth, some lying. Before you choose a driver, pay attention to their motorcycle's appearance and their helmet; sometimes it shows their character. Locals normally pay Rp5,000 for a short ride (one kilometre) and Rp7,000-10,000 for a longer (roughly more than a kilometre or a 15-minute walk). Foreigners are likely to be asked for more, but generally, ojek drivers will accept the proper fare if you insist on it, unless they see you really need their service.
 
 On-demand (online) ojek services such as Go-Jek and Grab are ubiquitous can be booked through their respective smartphone apps and offer generally cheaper fares which are stated in advance, although for Jakarta, Bogor, Depok, Tangerang and Bekasi area are more expensive than other area Rp 2,250 to Rp 2,650 per kilometer with minimum payment Rp 9,000 to Rp 10,500. Payments can be made by cash or stored value (akin to prepaid mobile phone service). You may chat or call the driver for help with finding each other, although some knowledge of Indonesian would be helpful. Go-Jek as a pioneer has more widespread availability; those who travel here alongside other Southeast Asian countries may find it useful to keep using Grab. The other more expensive on-demand ojek service is Lady Jek with female drivers. Unlike conventional ojeks, which typically only operate dawn to dusk, they are available at all times and relatively safe for both passengers and drivers as they are monitored by GPS. While it seems cheap, those who travel in groups of at least three may be better off taking a taxi for convenience and the unnoticeable difference in fares.
@@ -439,8 +383,6 @@ On-demand (online) ojek services such as Go-Jek and Grab are ubiquitous can be b
 The aforementioned brands also offer taxi service that are either private cars akin to Uber elsewhere in the world or with taxi companies so that you can hail them from the same app. Other services include food or groceries delivery and shipping between residents or from online businesses.
 
 # By car
-
-edit
 
 Getting around Jakarta is, more often than not, problematic. The city layout is bewildering with horrendous traffic jams (macet "MAH-chet"), slowing the city to a crawl during rush hour. To make things worse, the traffic jams are worse during the rainy season despite no real flooding, mainly due to motorcyclists sheltering under tunnels. Various areas of the city have different levels of chaotic traffic. But while the better-organised traffic is mainly in the business districts (MH Thamrin, Jendral Sudirman, and H.R. Rasuna Said), they remain one of the most congested spots in Jakarta! It can even go beyond business hours because of the area's mixed-use as both office and commercial space, as well as the domino effect from other streets' stop-and-go traffic.
 
@@ -462,23 +404,17 @@ Golden Bird (A subsidiary service of Blue Bird Group), ☏ +62 21 794 4444. (upd
 
 # By scooter
 
-edit
-
 Grab (the online transport service provider stated in the 'Ojek' section) offers eScooter services with the 'GrabWheels' brand and a fare of Rp 5,000 per 30 minutes (Nov 2019). There are hundreds of parking lots for GrabWheels in Jakarta, mainly in the Sudirman Street area, so one can depart from a GrabWheels parking lot and deposit their eScooter in another. Despite the service's relative newness, many people rent it.
 
 However, after a car accident involving GrabWheels, in which 2 persons were killed and 4 others were injured, regulations were enacted: eScooters can be used only at bicycle lanes (no usage allowed along pavements, regular streets, or pedestrian overhead bridges).
 
 # By bicycle
 
-edit
-
 Cycling provisions are lacking in Jakarta, but the first signs of a cycling culture are emerging. Every Sunday from 06:00-11:00 during the Car Free Day (CFD) in Jalan Sudirman and Thamrin (and every month in other places in each city in Jakarta) are emptied of motorised vehicles, except TransJakarta. The atmosphere can be festive, as events are held in some places (especially in Hotel Indonesia Roundabout). As of late 2023, 314 km of new bicycle lanes have been opened, and are targeted to reach 535 km by 2026. The Pemuda Pramuka is the most used bicycle lane, mainly to commute between work and home. New rules mention that bicycle lanes can be used by bicycle, electric bicycle, otopet, electric scooter, hoverboard and unicycle. Whoever violates the rule will be penalised up to Rp500,000.
 
 Beyond that, there are dedicated mountain biking paths in Cihuni and along the Jalur Gas Pipa, both in Tangerang. Or you could head to Salak Mountain or other parts of the region beyond Bogor.
 
 # By foot
-
-edit
 
 Jakarta is hot and humid year-round, discouraging pedestrians, while what sidewalk is left is often quickly occupied by pushcart vendors. Crosswalks are not always available, and not always respected even when present. Many locals will simply walk across a busy street, holding up a palm to request vehicles slow down for them.
 
@@ -512,8 +448,6 @@ On Car-Free Day (CFD), every Sunday from 06:00 to 11:00 in the morning, the Sudi
 
 # See
 
-edit
-
 Individual listings can be found in Jakarta's district articles
 
 The heart of tourist attractions is to the north and centre of Jakarta. Visitors typically start exploring Jakarta from this part of the town, called the Kota Tua, where the old buildings of Jakarta are preserved within a dedicated walking area. Jakarta has 47 museums, which are spread across the city.
@@ -528,33 +462,23 @@ Statues and monuments are ubiquitous in Jakarta and many stand prominently in ma
 
 # Parks
 
-edit
-
 Green spaces are often overlooked in Jakarta. While the city has nearly 1,000 public parks big and small, very few are well maintained including even the National Monument Park (Monas). Menteng is large and perhaps the best and Taman Suropati hosts regular violin shows. Pantai Indah Kapuk, while inundated by housing projects, still leaves a space for mangrove swamps and monkeys' habitats in the two parks there. For parks with lakes, Pluit Park is one option, and a smaller one is Pulo Mas Park. Ragunan, the official zoo of Jakarta, is the second largest zoo in the world (140 hectares), offering diverse Indonesian and international flora & fauna, including a dedicated centre that houses primates, especially the endemic orangutans. Kalijodo Park is open 24 hours a day with green and child-friendly public space and an international skate park. For community park, look for Ruang Publik Terpadu Ramah Anak (RPTRA). Although smaller, it usually offers a small library with A/C and a futsal field. The newest is Lapangan Banteng Park which is also open 24 hours and has good illumination for playing football.
 
 Jakarta also hosts two amusement parks. Taman Impian Jaya Ancol at the North, that is for pure fun plus a sea world aquarium, and Taman Mini Indonesia Indah (Indonesia in miniature) in East Jakarta, which celebrates the culture of all 34 provinces of Indonesia, a bird park containing multiple endemic species, and multiple museums. Escape to Kepulauan Seribu to see wild birds and eagles, and island resorts not too far away from the city. The Setu Babakan down south is the centre of the indigenous Betawi culture. If you are looking for lake scene, go to Taman Waduk Pluit or Taman Waduk Ria Rio. For river scene, go to Taman Kanal Banjir Timur or RPTRA Mawar.
 
 # Do
 
-edit
-
 Individual listings can be found in Jakarta's district articles
 
 # Betawi culture
-
-edit
 
 Despite being the melting pot of Indonesia, Jakarta's indigenous tribe called the Betawi still stays proud of its culture. They are actually a unique assimilation of various domestic and international races from the Chinese to the Portuguese, which makes it distinct from other parts of Indonesia. The Lenong theatre performance is accompanied by the Gambang Kromong orchestra that consists of the Sundanese Gendang, the Javanese Gamelan, and the Chinese Kongahyan (its own version of violin). The Tanjidor trumpets are an influence from the Dutch, while the Portuguese bequeathed the Keroncong orchestra. At the anniversary of the city's founding every 22 June, a distinctive piece of culture can be seen in hotels, the infamous pair of Ondel-ondel puppets. The complete experience of the culture can be found at Setu Babakan, the village of Betawi culture (and fishing at its lake).
 
 # Cinema
 
-edit
-
 Cinemas are a more affordable escape at around Rp30,000 - 45,000 for a plush seat (Rp40,000 - 70,000 on the weekend, up to Rp150,000 if you watch in Premiere Class at XXI or Velvet Class at CGV ) in any of the capital's shopping malls. Beware of the heavy hand of the Indonesian censor though. The price of popcorn and drinks are exorbitant so you may wish to sneak your own coming in. CGV cinemas will typically show movies in any foreign language other than English and the lesser ones also exhibit Indonesian B-Movies with erotic themes (still heavily censored). The largest chain of cinemas in Indonesia are the 21 Cineplex (branded as XXI in premium shopping malls) and CGV . IMAX theaters are only available at Gandaria City's XXI theatre, Mal Kelapa Gading III's theatre and Keong Mas in TMII, although the latter more often shows documentary than blockbuster films.
 
 # Performing arts festivals
-
-edit
 
 With its many young music fans, Jakarta boasts some of the world's largest music events, running the genre gamut from rock concerts to Korean pop. Artists from around the world regularly perform in Jakarta as part of their world tours. Perhaps the best known event is the annual Jakarta International Java Jazz Festival that takes place each March for 3 days, filled with over 40 international and local artists performing jazz, R&B and reggae songs. The Hammersonic is an annual metal music concert, while We The Fest boasts some of the performances from indie/pop artists in August since its first inception in 2014, Road to Soundrenaline takes you to the popular local indie/major label bands showcases, before it ends up in Bali for the main event with some of international artists performing there and the Djakarta Warehouse Project hosts world famous DJs to jam the start of the year-end holiday. For a street performance, the Sudirman-Thamrin strip is closed at night on 22 June and New Year's Eve, when stages for musical performances are erected and cultural parades set up to usher in Jakarta's founding anniversary and the New Year, respectively.
 
@@ -562,27 +486,19 @@ For some traditional and classical stuff, there are performances at Gedung Kesen
 
 # Café hopping
 
-edit
-
 Coffee culture is prevalent in Jakarta and is often a pre- or post-work activity centered around the local term nongkrong (nohng-KROHNG), which means "hanging out" in Indonesian. As the number of coffee shops increases, so does the pool of aspiring baristas and coffee aficionados. This trend has established Jakarta as one of the key places in the world to experience a vibrant specialty coffee scene and local coffee drinks such as kopi susu gula aren, which is made with espresso, milk, and palm sugar, typically served cold with ice.
 
 The Jakarta Coffee Week (Jacoweek) is one of the most anticipated annual events, held since 2016, typically in October or November. It serves as a major gathering point for coffee enthusiasts, roasters, and competitive baristas, where many come to compete for a chance to represent Indonesia in the world championships. Visitors can try various coffee drinks, buy freshly roasted beans from local and international roasters (some of which offer special editions just for the event), and browse or try the latest coffee gadgets and equipment.
 
 # Sport
 
-edit
-
 The sport scene in Jakarta is perhaps one of the most vibrant you'll ever see in Asia. The Senayan sports complex still lives up to its name since the 1962 Asian Games, where archery and indoor shooting range are also publicly available to try. Soemantri-Brodjonegoro in Kuningan district also offers you many kinds of sport activities. If you like skateboarding, Kalijodo Skatepark is the best place to meet others.
 
 # Golf
 
-edit
-
 Jakarta is perhaps the best city to play golf in Asia, thanks to the abundance of courses close to or even in the middle of the city, and relatively cheap prices compared to Western standards. Green fees can go as low as Rp70,000 on weekdays, although the better courses are twice that, and weekend rates are considerably steeper at Rp300,000 and more. Many golf courses are at South and East within the immediate suburbs of the city, much better in quality and quantity at the satellite cities.
 
 # Football
-
-edit
 
 Indonesia is one of the few Asian countries where European soccer teams, including from the prestigious British Premier League or the Italian League, play friendlies against the national team when the game itself is at break in Europe. The supporters between the national team and the Europeans at the Gelora Bung Karno Stadium are even, yet even though for the most part Indonesia's national team post losses, clashes do not seem to occur. When the European leagues are in season, numerous cafés and bars around town put up gigantic TV screens to let the enthusiasm erupt while having a drink at dawn.
 
@@ -590,21 +506,15 @@ Futsal is the indoor version of football, which has 5 players per team and more 
 
 # Badminton
 
-edit
-
 As a badminton powerhouse, Jakarta has a multitude of badminton courts, ranging from the national venues at the Senayan Complex to the suburban halls which cater to both futsal and badminton. Most of them have wood-panel flooring and are maintained in reasonably good condition. Lighting is strictly functional and is below par in comparison with standard badminton halls. People play almost every evening - so, walk in, strike up a conversation with the group's captain, and expect to blend in with their group for the session. If the captain refuses payment (usually less than Rp20,000), it is polite to buy the players a round of soft-drinks (Teh-botol is a good choice). Be warned that it is common for Indonesians to eat, smoke, drink and nap by the side of the court: so watch your step.
 
 If you want to watch rather than to play, the Istora Senayan is packed in the middle of January for Indonesia Masters Super 500 and early June during the Indonesia Open Super 1000 (a Grand Slam equivalent in badminton), when the world's top badminton players compete. The deafening cheers are chanted even beyond when the players hit the shuttlecock, an enthusiasm unmatched elsewhere in the world. It is advised to buy tickets online (especially for the weekend matches), otherwise you may be relegated to watching it on the big screen outside the venue.
 
 # Karaoke
 
-edit
-
 You are in one of Asia's big cities—karaoke is the norm, so sing your heart out! Most chain brands such as Inul Vizta, NAV, or DIVA can be found at the upscale shopping malls where the youngsters play. You'll have your own lavish room with a wide span of libraries containing local, English, and East Asian songs, on a wide-screen TV while you can order a drink or food to be enjoyed while you wait your turn to sing. Rates can start from as low as Rp70,000 per room for a minimum of 6 people.
 
 # Books and Library
-
-edit
 
 The Jakarta Library is government-run libraries that were renovated in July 2022. The architecture is now more modern and Instagram-friendly. These libraries are located within the same complex as and can be accessed via the Cikini Commuter Line Station Jakarta - Bogor . Entrance is free.
 
@@ -620,23 +530,17 @@ Bursa Buku (Book Exchange) Blok M is a marketplace for both new and used books l
 
 # Learn
 
-edit
-
 There are a few locations for cooking classes along Jalan Kemang (South Jakarta) that specifically cater to expats. Most offer pastry cooking classes.
 
 Interestingly, you can learn about cultures from around the world in Jakarta. Many embassies have set up cultural centres where you can take world culture & language classes. Check these cultural centres for information: Korean Culture Centre, Institut Francais, Istituto Italiano di Cultura, Japan Foundation, Goethe Institut.
 
 # Work
 
-edit
-
 Casual work in Jakarta is difficult to come by and Indonesian bureaucracy does not readily facilitate foreigners undertaking employment in Indonesia. As in the rest of Asia, teaching English is the best option, although salaries are poor (US$700–3000/month is typical, although accommodation may be provided) and the government only allows citizens of the UK, Australia, New Zealand, Canada and the USA to work as teachers. Formal work visas, residency permits and registration with several government offices is necessary. Formal approval from the Department of Manpower and the provision of documentation and guarantees from an employing sponsor is required to engage in any form of employment in Jakarta or elsewhere in Indonesia. Business visas are available for the purposes of conducting business related activities in Jakarta or elsewhere in Indonesia, this class of visa has strict conditions and requires a local business to sponsor the applicant. A business visa does not permit the holder to undertake any form of employment.
 
 Jakarta caters to a growing class of remote workers and visitors on business trips with a large selection of coworking spaces. Mostly spread around Central and South Jakarta, day passes can be as low as Rp100,000, with hourly passes even lower. These spaces typically share buildings with offices and provide internet, drinks, and sometimes extra services like printing and meeting rooms. Some spaces are directly connected to shopping malls or public transit, making them very useful alternatives to spending hours in a cafe for work. Available desks may be limited in popular areas; call ahead to reserve a spot if necessary.
 
 # Buy
-
-edit
 
 Individual listings can be found in Jakarta's district articles
 
@@ -647,8 +551,6 @@ If you're stopping in Jakarta, consider buying an extra suitcase, because there 
 Every year, the Provincial Government of Jakarta holds an annual Festival Jakarta Great Sale that takes place from Mid-June to Mid-July. Most markets, shopping malls, and department stores attend it and will give discounts on selected items, although the event itself might be barely noticeable aside from some banners. Some stores also run Midnight Sales, usually in the weekend. And most of the malls are open from 10:00-20:00 every day, except on Ied Day when they're open 13:30-22:00.
 
 # Shopping malls
-
-edit
 
 An escape from Jakarta's sweltering heat, hundreds of shopping malls serve as social hotspots and are where the city congregate on weekends to shop, buy groceries, and hang out. They range from grand top-end luxury malls to smaller trade centers and shopping complexes, with new buildings constantly under construction, so you can probably find a suitably stocked mall (or three) for what you're looking for close to you. Genuinely imported goods from official retailers are priced to international standards, but Jakarta also offers local and lesser-known designer alternatives. A vast selection of cafes and social spots are also attached to malls, so if you're planning to meet up with an Indonesian acquaintance, brunch or dinner at a mall is a popular affair.
 
@@ -662,8 +564,6 @@ Every shopping mall has at least one department store, alongside brands that hav
 
 # Markets
 
-edit
-
 In addition to malls, there are also numerous extremely large shopping centres, most of them within a complex, so if you are unable to find what you need at one mall, you can try again at the mall next door. Mangga Dua, Tanah Abang, and Pasar Baru are the best places in Jakarta to shop for fashion. In Mangga Dua area there are at least 3 shopping centres connected by bridges: ITC is for middle and upper middle class fashion, while the lower class is served by Pasar Pagi Mangga Dua, and Mangga Dua Mall is for gadget enthuasiasts. Tanah Abang is a wholesale market and the biggest in Southeast Asia, with delivery to Africa and other parts of the world. Tanah Abang is overcrowded, so Thamrin city next to Grand Indonesia (500 m from Tanah Abang) can serve as an alternative, mainly for Muslim wear and batik. Pasar Baru is not a shopping centre, but more like a street with old retail shops; stamp collectors will be able to find Indonesian stamps at the front of many of these shops. Mangga Dua Square, as well as Glodok and Roxy, are places to find gadgets. WTC (Wholesale Trade Centre) Mangga Dua is now specialised in selling used cars, with more than 100 sold per day.
 
 If you are looking for antique products such as local handicrafts, Indonesian traditional batik or wayang golek (Sundanese puppets), you can go to Jalan Surabaya in Central Jakarta. If you are looking for rare maps, prints or paintings, you can go to Kemang Raya, where there are many galleries including Bartele gallery and Hadi Prana. Pasaraya Grande shopping mall at Blok M, South Jakarta has one dedicated floor for Indonesian antiques and handicrafts. Pasar Seni at Ancol is the centre of paintings and sculpture, including portrait pictures you can have done on the spot. Sarinah department store also has a vast section of traditional gifts.
@@ -673,8 +573,6 @@ Shopping at traditional markets may also be an exciting experience, where you ca
 Cash is still the most effective payment system for all transactions. A few established shops may accept payment with debit/credit card and electronic money.
 
 # Eat
-
-edit
 
 Individual listings can be found in Jakarta's district articles
 
@@ -724,8 +622,6 @@ Though tipping is not customary in restaurants, it has become more common. In fa
 
 # Budget
 
-edit
-
 Food courts at just about every shopping mall in Jakarta offer cheap but filling meals. Prices range from Rp35,000 to Rp60,000. While street vendors (kaki lima) are cheap with questionable hygiene standards, some items are unfortunately offered only by street vendors, so use good judgment when shopping around. Look for those that have lines at least a couple people long, as that means it's reputable and indisputably delicious. Steer clear from vendors that offer are pushy or suspiciously cheap, as their hygiene or food quality may be poor.
 
 For cleaner alternatives with decent price, you can look for Lokbin (lokasi binaan), Loksem (Lokasi sementara), or Lenggang Jakarta, which serve same affordable food but with better hygiene standards. Practically the sellers there are relocated street vendors. Price in Lenggang Jakarta and Lokbin will be around Rp10.000 to Rp30.000.
@@ -740,8 +636,6 @@ As some traditional Indonesian cuisine may be too hot and spicy for many foreign
 
 # Mid-range
 
-edit
-
 Fine dining restaurants offer main courses for a range of prices and can be found at just about every mall in Jakarta or better yet outside the malls.
 
 Some of the restaurants in this category include pizza franchises Pizza Hut and Domino's, or A&W, Wendy's, and Burger King for fast food chain. Mains in shopping mall restaurants typically range between Rp40,000 and Rp75,000; many even provide lunch set menus for just about Rp50,000 that entitles you to rice, one or two main platters and a glass of drink which can be an impressive deal. Seafood restaurants north of the city centre falls on the borderline between mid-range to expensive depending on your preference, with shrimp & fish on the cheaper side, followed by scallop, and lastly crab & lobster.
@@ -749,8 +643,6 @@ Some of the restaurants in this category include pizza franchises Pizza Hut and 
 For middle class traditional cuisine, go to the Menteng area and look for Gado-Gado Boplo, Daun Muda, Bumbu Desa, Dapur Sunda, Bungarampai or Sate Khas Senayan. Or try to look around Sabang area. Garuda, Natrabu, Sederhana, Penang Bistro, or Pagi Sore will offer you the best value over price.
 
 # Splurge
-
-edit
 
 The best gourmet splurges in Jakarta are the opulent buffet spreads in the 5-star hotels such as the JW Marriott, Hotel Mulia, Ritz-Carlton and Shangri-La, which offer amazing value by international standards. Expect to pay upwards of Rp150,000 per person.
 
@@ -761,8 +653,6 @@ Steakhouses also fall into this category, especially if the beef is imported fro
 For premium traditional cuisine, Plataran, Lara Djonggrang, Remboelan and Tugu Kunstkring Paleis will serve you the highest standard.
 
 # Drink
-
-edit
 
 Individual listings can be found in Jakarta's district articles
 
@@ -785,8 +675,6 @@ Plaza Senayan's Arcadia annex attempts to duplicate the concept, but with more o
 Coffee aficionados can rejoice as some of the best beans in the world hail from Indonesia, and they can easily be found from stands on the street to dedicated coffee shops and even the sachets at the supermarket. They are usually priced from Rp30,000 per cup while powdered coffee are sold from Rp15,000. Co-working spaces are also starting to expand their business into making a coffee shop which caters mostly for workers in the city.
 
 # Sleep
-
-edit
 
 Individual listings can be found in Jakarta's district articles
 
@@ -814,8 +702,6 @@ For apartments (one or more rooms + private kitchen + often balcony), prices are
 
 # Stay safe
 
-edit
-
 By and large, your stay in Jakarta should not be problematic as long as you use common sense. While theft and robbery are common, they are highly unlikely to happen in the crowded Sudirman streets, but much more likely at night in the less economically fortunate areas such as in the East, or in residential areas in the suburbs. It is generally better to use a car, or the Transjakarta and commuter trains if you opt for public transit. Women are even entitled to a dedicated seating area or car on these routes!
 
 The City that Definitely Sleeps
@@ -836,8 +722,6 @@ A number of high-profile terror attacks in 2003, 2004, and 2009 have led to the 
 
 # Protests
 
-edit
-
 As a dense metropolis representing one of the world's largest democracies, Jakarta sees regular protests of all sorts. Most protests are rowdy yet organised events, taking place around government offices. Visitors will see their impact from miles away as they cause congestion in the already congested traffic, but they're also decorated with large banners, flags and posters. Protesters generally don't interact with others around them, although given the tight streets and sidewalks, beware of getting swept away or separated in a march. During larger protests, entire roads or areas may be cordoned off by police.
 
 There is always a police presence of some sort at these events, so follow their directions. Transjakarta, rail and metro services will also know in advance and announcements may be displayed in stations. Taxi companies also broadcast this information to their drivers. When in doubt, do like an Indonesian and simply ask a nearby uniformed person and ask if there's a disruption going on.
@@ -845,8 +729,6 @@ There is always a police presence of some sort at these events, so follow their 
 Protests tend to take a turn for the chaotic once night falls and the bulk of protesters leave to return to their families. Most protests end right around nightfall (about 18:00), but if one extends into the night, it would be prudent to give it a wide berth.
 
 # Stay healthy
-
-edit
 
 Tap water in Jakarta is not drinkable, unless it's boiled or purified. It is generally fine for a bathing or brushing teeth. Bottled water is cheap, up to Rp5,000, but for safety reasons it is better to buy it from minimarts, rather than from street vendors who may refill empty bottles with tap water. If you're staying for extended periods, you can also obtain gallon-sized water containers. Ensure the tamper-proof seal is intact.
 
@@ -858,11 +740,7 @@ Diarrhea, food poisoning, and typhoid fever is common in Jakarta, so it's wise t
 
 # Connect
 
-edit
-
 # Telephone
-
-edit
 
 The area code for Jakarta and the metropolitan area is 021. You do not need to dial the area code if you are calling another number within the same area using a landline. Drop the 0 prefix when calling from elsewhere in Indonesia.
 
@@ -870,21 +748,15 @@ Wartel or telephone shops and public telephones were used to be ubiquitous on th
 
 # Internet
 
-edit
-
 If you have your own laptop you may be able to access Wi-Fi networks in shopping malls, parks, and government building. Ask at the information desk for access codes, be mindful sometimes the speed is unreliable. Free hotspots are also available at restaurants, coffee shops, and convenience stores. Most hotels also provide Wi-Fi hotspots in their public area or in their rooms, either free or paid—inquire before booking.
 
 All providers in Jakarta have 5G and 4G LTE coverage, the signals are generally good especially in business areas and city centers; However, in some areas, the signal may flips between 4G LTE, HSDPA, and 3G, or is mostly 3G. For more general information, see Internet in Indonesia. For alternative, try to find wifi.id for reliable connection in public space or big building. They will charge you Rp5.000 from your mobile phone credit for full day connectivity.
 
 # Post
 
-edit
-
 Post is provided by the state-owned Pos Indonesia, open during business hours only. They do not have mailboxes but have mobile counters in vans, or you can just go to the post office. Major freight companies such as FedEx, DHL, and UPS also offer drop by package delivery, albeit through a third-party service. Gojek and Grab also offer door-to-door delivery service within their app if you only need to send something light and quick (maximum 5 kg), for which the price depends on distance rather than weight. TIKI, JNE, or J&T are reliable for bulk or inter-city delivery.
 
 # Emergency
-
-edit
 
 Jakarta's emergency services are the best in Indonesia. Many hospitals have 24-hour emergency rooms, but equipment may not be as advanced as their international counterparts. The international emergency number ☏ 112 does work and will channel you to the respective services you need.
 
@@ -906,11 +778,7 @@ Hospitals with 24-hour emergency room UGD (ER): see the Jakarta district pages.
 
 # Cope
 
-edit
-
 # Media
-
-edit
 
 Jakarta is the centre of Indonesia's media. Most news is actually sourced from Jakarta. Foreign-language publications are starting to make their way into newsstands.
 
@@ -930,13 +798,9 @@ State-owned TV station TVRI has an English news broadcast every day at 17:00, an
 
 # Immigration office
 
-edit
-
 The General Directorate of Immigration (Jl. H. R. Rasuna Said Kav.X-6 Kuningan, Jakarta Selatan) provides visas, re-entry permits and many other immigration services.
 
 # Embassies and consulates
-
-edit
 
 The Kementerian Luar Negeri (Kemlu) or Ministry of Foreign Affairs maintains a complete searchable database of diplomatic institutions. The embassies are located in Jakarta; some consulates general and honorary consulates are located in other cities such as Surabaya and Denpasar. This list may not be complete.
 
@@ -1070,11 +934,7 @@ The Kementerian Luar Negeri (Kemlu) or Ministry of Foreign Affairs maintains a c
 
 # Go next
 
-edit
-
 # Within the metropolitan area:
-
-edit
 
 The fun does not end in Jakarta, but well beyond its satellite cities!
 
@@ -1091,8 +951,6 @@ Depok — a budget style city with adequate facilities because of the nearby Uni
 Bekasi — home to Jakarta's big companies and an increasingly bustling city.
 
 # A bit further off
-
-edit
 
 A 3-hour drive using the tollway leads into the Merak Port at the western end of Java, where you can continue your journey by ferry to Sumatra island for 1½ hours.
 

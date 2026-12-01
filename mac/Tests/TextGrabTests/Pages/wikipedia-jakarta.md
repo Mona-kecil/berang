@@ -18,8 +18,6 @@ Jakarta has no ethnic majority. The largest groups include Javanese, Betawi, Sun
 
 # Etymology
 
-editedit source
-
 The area now known as Jakarta has had several names. During the period of the Sunda Kingdom, its harbour was known as Kalapa or Sunda Kalapa and was one of the kingdom's principal ports on the north coast of western Java.[10] A 16th-century account by Portuguese apothecary Tomé Pires referred to the harbour as Calapa.[11]
 
 The name Jayakarta is traditionally linked to the conquest of Kalapa in 1527 by Islamic forces said to have been led by Fatahillah, but surviving records do not confirm that he renamed the settlement.[2] The name is of Sanskrit origin and translates to "victory" or "victorious deed". Early European sources recorded related forms including Iacarta, Xacatra, and Jacatra.[12][11][13]
@@ -28,15 +26,11 @@ After the Dutch East India Company (VOC) seized and destroyed Jayakarta in 1619,
 
 # History
 
-editedit source
-
 Main article: History of Jakarta
 
 For a chronological guide, see Timeline of Jakarta.
 
 # Early settlements and Sunda Kelapa
-
-editedit source
 
 Further information: Sunda Kelapa
 
@@ -47,8 +41,6 @@ By the 10th century, the Sunda Kingdom had emerged in western Java and ruled the
 In March 1513, the Portuguese captain at Malacca sent four ships to Java to obtain spices.[21] The Sunda Kingdom concluded a treaty with Portugal on 21 August 1522.[11] It allowed the Portuguese to build a fortress at Kalapa,[11] as Sunda sought Portuguese support amid pressure from the sultanates of Cirebon and Demak.[22][23] In 1527, Islamic forces captured Kalapa, but sources differ over whether Fatahillah or Sunan Gunung Jati led the conquest.[12][23] After the conquest, Kalapa became a dependency of the Banten Sultanate and was recorded in foreign sources as Iacarta, Xacatra or Jacatra. Banten later developed into a major maritime power in western Java.[12][23]
 
 # Batavia under Dutch rule
-
-editedit source
 
 Main article: Batavia, Dutch East Indies
 
@@ -62,8 +54,6 @@ By the early 19th century, residents were moving away from the unhealthy old tow
 
 # Jakarta in independent Indonesia
 
-editedit source
-
 Indonesia's independence was proclaimed in Jakarta on 17 August 1945.[37] During the first months of the Indonesian National Revolution, authority in Jakarta was contested among Indonesian, Japanese and Dutch officials. British forces intervened to restore order and a Dutch political takeover was initially blocked by the Allies.[38] As the British consolidated control of Jakarta, the Republican government moved to Yogyakarta, which became its capital in early 1946.[39] Jakarta was made the capital again in 1950 after the federal United States of Indonesia was replaced by the unitary republic of Indonesia.[40]
 
 Under first President Sukarno, Jakarta became the focus of major nation-building projects, some of which were part of preparations for the Asian Games in 1962. These projects included the National Monument, Hotel Indonesia, Sarinah, the Senayan sports complex, and the Thamrin–Sudirman axis.[41][42] In 1964, new legislation formally reaffirmed the Special Capital Region of Jakarta as Indonesia's capital.[43]
@@ -73,8 +63,6 @@ The violence and political upheaval of 1965–66 marked General Suharto's rise t
 The Asian financial crisis in 1997–98 intensified student protests and widespread violence in Jakarta. After mounting political pressure, President Suharto resigned on 21 May 1998.[48] In the Reformasi era, decentralisation changed Jakarta's local governance, and residents directly elected the governor for the first time in 2007.[49] In 2022, the central government laid the legal groundwork for moving the national capital to Nusantara. The capital's legal functions remain in Jakarta until a presidential decree formally transfers them to Nusantara.[50]
 
 # Geography
-
-editedit source
 
 Further information: Floods in Jakarta
 
@@ -86,15 +74,11 @@ Jakarta's flood-control policy has long favoured engineered measures, including 
 
 # Climate
 
-editedit source
-
 Jakarta has a tropical monsoon climate with distinct wet and dry seasons.[63] Rainfall is much heavier from December to March, while June to September is relatively dry.[64] Flooding is common during the rainy season. Heavy rain and upstream runoff can overwhelm rivers and drains, while high tides, land subsidence and urban development can further increase flood risk.[65][66][67]
 
 Jakarta is generally warm throughout the year. At Kemayoran, monthly mean temperatures during 1991–2020 ranged from 27.3 °C (81.1 °F) in February to 28.8 °C (83.8 °F) in October, with an annual mean of 28.2 °C (82.8 °F). The annual averages of daily maximum and minimum temperatures were 32.5 °C (90.5 °F) and 25.5 °C (77.9 °F), respectively.[68] Over the long term, Jakarta has also become warmer, with its annual mean temperature rising by about 1.6 °C (2.9 °F) per century between 1866 and 2012.[69]
 
 # Cityscape
-
-editedit source
 
 Panorama of Jakarta as seen from the Monas in a full 360-degree view (river flowing from south-west to north-east, left to right)
 
@@ -103,8 +87,6 @@ In the early 19th century, the Dutch colonial administration moved south from ol
 High-rise and luxury development in central Jakarta is often close to dense kampungs and slums, some of which are hidden behind buildings along the main roads.[73] Beyond Jakarta's provincial boundary, urban growth has spread through Bogor, Depok, Tangerang and Bekasi, with housing, new towns and industrial estates developing along major transport corridors.[74] Within Jakarta, high-rise development has also expanded from individual towers lining major roads to clustered, mixed-use developments such as the Mega Kuningan superblock.[75]
 
 # Architecture
-
-editedit source
 
 Further information: Colonial architecture in Jakarta
 
@@ -120,8 +102,6 @@ After independence, Indonesia's first President Sukarno used major public works 
 
 # Parks and public spaces
 
-editedit source
-
 Public parks and green open spaces occupy a limited share of Jakarta's land area. Green open space (ruang terbuka hijau, RTH) covered about 5.18% of Jakarta in 2023, well below the 30% minimum set by national spatial-planning law.[87] Since 2015, the city has also developed child-friendly integrated public spaces (ruang publik terpadu ramah anak, RPTRA), neighbourhood facilities intended for play, social activity, and community use.[88]
 
 Merdeka Square (Medan Merdeka) in Central Jakarta surrounds the National Monument (Monas). Formerly the colonial Koningsplein (King's Square) in Weltevreden, it is now a government-managed public green space used for leisure, sport, and political activities.[89] Nearby Lapangan Banteng, beside Istiqlal Mosque and Jakarta Cathedral, contains the West Irian Liberation Monument and is used for both commemorative and everyday activities.[90][91]
@@ -130,15 +110,11 @@ Other public spaces include Suropati Park and Menteng Park in Menteng,[92] while
 
 # Demographics
 
-editedit source
-
 Migration has been an important source of Jakarta's population growth.[101][102] Jakarta experienced substantial migration after Indonesian independence in 1945 and has drawn people from across the Indonesian archipelago, including many seeking work.[103][104] In 1961, 51% of Jakarta's population had been born in the city, while 46.7% had been born in other Indonesian provinces.[105]
 
 Population estimates for Jakarta vary according to the boundaries used. In the first half of 2025, Jakarta's civil-registration records counted 11,010,514 people registered at addresses within the province.[6] The United Nations, using its Degree of Urbanization definition, estimated the population of Jakarta's wider urban area at 41.9 million in 2025.[106] Urban growth has also spread into Jakarta's suburbs, including Bogor, Bekasi, and Tangerang.[107]
 
 # Ethnicity
-
-editedit source
 
 Further information: Betawi people
 
@@ -148,8 +124,6 @@ The Betawi people are regarded as Jakarta's indigenous ethnic group, but the com
 
 # Language
 
-editedit source
-
 Further information: Betawi language
 
 The Indonesian language is widely spoken across Jakarta, as it is the national and official language of Indonesia.[114] It is also a language of wider communication across ethnic groups.[115] The Betawi language embodies Jakarta's long history of contact among different cultural groups.[116] Betawi Malay and colloquial Jakartan Indonesian are distinct varieties. The latter has been strongly influenced by Betawi Malay and has spread beyond Jakarta.[117]
@@ -157,8 +131,6 @@ The Indonesian language is widely spoken across Jakarta, as it is the national a
 Some Jakarta communities continue to use regional languages in family and social settings, including Toba Batak and Minangkabau.[118][119] Among young Chinese Indonesians surveyed in West and North Jakarta, everyday family language use has shifted toward Indonesian, while Chinese heritage languages are maintained unevenly across households.[120]
 
 # Education
-
-editedit source
 
 Jakarta and its surrounding metropolitan area are home to several major public universities, including the University of Indonesia, the State University of Jakarta, and Syarif Hidayatullah State Islamic University Jakarta.[122] The city also has a large private higher-education sector,[123] and the provincial government's list of international schools includes Jakarta Intercultural School and Australian Independent School.[124]
 
@@ -168,8 +140,6 @@ Jakarta is one of Indonesia's largest higher-education centres. In 2025, 241 ins
 
 # Religion
 
-editedit source
-
 According to 2025 data from the Ministry of Religious Affairs, most of Jakarta's population were Muslims (83.85%), followed by Christians (12.51%). Smaller religious communities included Buddhists, Hindus and Confucians.[128]
 
 Several national Islamic organisations have offices in Jakarta. The Indonesian Ulema Council (MUI) and Nahdlatul Ulama's central board (PBNU) are based in Central Jakarta.[129][130] Muhammadiyah is formally based in Yogyakarta, but its central leadership operates from offices in both Yogyakarta and Jakarta.[131] The Roman Catholic Archdiocese of Jakarta is a metropolitan archdiocese with Bandung and Bogor as its suffragan dioceses.[132]
@@ -177,8 +147,6 @@ Several national Islamic organisations have offices in Jakarta. The Indonesian U
 Istiqlal Mosque, the largest mosque in Southeast Asia, stands opposite Jakarta Cathedral, and their proximity has long been presented as a symbol of interfaith tolerance.[133] During Friday prayers, large congregations sometimes extend beyond mosques into nearby areas.[134] In addition, during major religious holidays, shopping malls often display temporary Eid al-Fitr- and Christmas-themed decorations.[135]
 
 # Economy
-
-editedit source
 
 Under Jakarta's 2024 special-region law, the city's post-capital-transfer role is defined as a national economic centre and global city, with activities spanning trade, services, finance, and national, regional, and global business.[136] The economic significance of Jakarta developed over centuries, from Sunda Kelapa's role as a trading port to Batavia's commercial activities, and later to the place of the wider metropolitan area in national and global economic networks.[137]
 
@@ -188,8 +156,6 @@ Services dominate Jakarta's economy. The city is Indonesia's financial and trade
 
 # Shopping
 
-editedit source
-
 See also: List of shopping malls in Jakarta
 
 Jakarta has a large retail sector, with modern shopping centres operating alongside traditional markets. In late 2024, Jakarta had about 4.81 million square metres of shopping-centre retail space.[145] Grand Indonesia and Plaza Indonesia are among Jakarta's high-end shopping centres.[146] Beyond shopping, Jakarta's malls are also used as air-conditioned social and leisure spaces, partly substituting for scarce public space. However, access to these privately controlled spaces is unequal.[146][147]
@@ -198,29 +164,21 @@ Traditional markets (pasar) are also a part of the city's retail life.[148] Exam
 
 # Tourism
 
-editedit source
-
 Jakarta is one of Indonesia's busiest entry points for foreign tourists.[152] In 2024, it recorded about 2.5 million international tourist visits, representing 18.2% of Indonesia's total.[153] In the first quarter of 2025, Jakarta recorded about 23.2 million domestic tourist trips.[154] Input-output analysis found that tourism-related demand affects economic output, household income and employment, with transport and warehousing, accommodation and food services, and information and communication showing some of the largest multiplier effects.[155]
 
 Many foreign visitors arrive in Jakarta for business or transit.[152] Shopping centres are also part of Jakarta's urban tourism, with some combining retail with green space, galleries, events and other leisure facilities.[156] Tourist attractions include the National Monument (Monas), the Jakarta Old Town (Kota Tua), and Sunda Kelapa harbour. The 132-metre Monas in Merdeka Square commemorates Indonesia's struggle for independence and has an observation deck overlooking the city.[157] Kota Tua preserves elements of colonial Batavia, including canals, former VOC warehouses and the old Town Hall.[158] To the north, the historic Sunda Kelapa harbour is still used by traditional inter-island vessels.[157]
 
 # Culture
 
-editedit source
-
 Jakarta's cultural life showcases a population influenced by long-standing migration from across Indonesia.[104][160] Betawi traditions are part of local culture, along with cultural practices of communities from other parts of Indonesia.[161][162]
 
 # Arts and festivals
-
-editedit source
 
 Betawi performing arts include traditions such as the musical ensemble tanjidor, the traditional theatre of lenong, and ondel-ondel puppet figures.[163] Lebaran Betawi is held as a public celebration and educational event intended to introduce and preserve Betawi culture.[164] Condet in East Jakarta was designated a Betawi cultural heritage area in 1976, but the designation was revoked in 1988. More recent plans have again promoted Betawi cultural activities there.[165]
 
 Wayang orang Bharata stages regular performances at the Bharata Purwa theatre in Senen,[166] while Aula Simfonia Jakarta is a major venue for orchestral and Western classical music and is regularly used by professional ensembles.[167] Taman Ismail Marzuki in Menteng hosts art exhibitions, dance and music performances, cultural programmes, and astronomy activities linked to the Jakarta Planetarium.[168] Jakarta also hosts recurring cultural events, such as Jakarta Fashion Week and the Java Jazz Festival.[169][170] International cultural institutions in the city include the Japan Foundation's Jakarta centre and Erasmus Huis, the Netherlands' cultural centre.[171][172]
 
 # Cuisine
-
-editedit source
 
 Further information: Betawi cuisine
 
@@ -230,15 +188,11 @@ Wartegs are one prevalent example of a street-side eatery, as they serve simple,
 
 # Sports
 
-editedit source
-
 Jakarta hosted the fourth Asian Games in 1962 and co-hosted the 2018 edition with Palembang.[178][179] The Gelora Bung Karno Stadium was also one of the venues for the 2007 AFC Asian Cup.[180] The larger Gelora Bung Karno complex also contains an aquatic stadium, Istora indoor arena, tennis venues, football fields, and other sports facilities.[181] Other major venues include the Jakarta International Stadium, a retractable-roof football stadium inaugurated in 2022,[182] and the Jakarta International Velodrome in Rawamangun, which was used for the 2018 Asian Games.[183]
 
 Jakarta residents also use streets and public spaces for exercise and organised events. During Jakarta Car-Free Day, sections of Sudirman and Thamrin are closed to motor traffic and used for exercise and family activities,[184] and the Jakarta Marathon has been held since 2013.[185] The city has also hosted international motorsport, including the first Jakarta ePrix that was held in 2022 at the Jakarta International e-Prix Circuit at Ancol Beach.[186]
 
 # Media and entertainment
-
-editedit source
 
 See also: List of radio stations in Jakarta
 
@@ -247,8 +201,6 @@ Printed news in Jakarta dates back to colonial Batavia, where Bataviase Nouvelle
 Around 70% of Indonesia's cinema industry is concentrated in the metropolitan area, where much of the country's filmmaking and editing equipment is concentrated.[190] The local film ecosystem includes the Jakarta Film Week and Producer Lab, a government-supported programme for Indonesian film producers.[191] Jakarta is also a major publishing centre, with about 25% of Indonesia's publishers based in the city.[192] Concerts by Indonesian and international artists are held at venues across the metropolitan area, including the Gelora Bung Karno Stadium in Jakarta and the Indonesia Convention Exhibition (ICE) in Tangerang.[193][194]
 
 # Government and politics
-
-editedit source
 
 Jakarta is an autonomous region at the provincial level, governed under special legislation.[195] Formerly a municipality of the West Java province, Jakarta became a "first-level region" (Daerah Tingkat I) in 1957, and later acquired the status of a Special Capital Region (Daerah Khusus Ibukota, DKI) in 1961.[196] Under the city's 2024 special-region law, Jakarta remains the national capital until a presidential decree formalises the transfer to Nusantara.[197]
 
@@ -260,8 +212,6 @@ Jakarta derives most of its provincial revenue from local sources. In 2024, real
 
 # Administrative divisions
 
-editedit source
-
 For a more comprehensive list, see List of administrative regencies and administrative cities in Jakarta.
 
 See also: List of districts of Jakarta
@@ -272,19 +222,13 @@ Each administrative city is headed by a mayor, and the Thousand Islands by a reg
 
 # Public safety
 
-editedit source
-
 Policing in Jakarta is handled by Greater Jakarta Metropolitan Regional Police (Polda Metro Jaya), the regional police force of the Indonesian National Police. Its jurisdiction covers Jakarta and nearby areas including Depok, Tangerang city and regency, South Tangerang, and Bekasi city and regency. The force is led by a regional police chief with the rank of inspector general.[213]
 
 Jakarta Siaga 112 is a free, 24-hour emergency call service operated by Jakarta's Regional Disaster Management Agency (BPBD).[214][215] It integrates emergency-call services from provincial agencies, police and other organisations, forwarding reports on fires, medical emergencies, crime, disasters and other incidents to the relevant service.[216]
 
 # Infrastructure
 
-editedit source
-
 # Transportation
-
-editedit source
 
 Main article: Transport in Jakarta
 
@@ -298,15 +242,11 @@ The primary airport for the metropolitan area is the Soekarno–Hatta Internatio
 
 # Healthcare
 
-editedit source
-
 As in other Indonesian provinces, Jakarta's healthcare system includes public and private hospitals, clinics, and community health centres (puskesmas).[229][230] In late 2012, then governor Joko Widodo introduced the Kartu Jakarta Sehat (Healthy Jakarta Card, KJS), a provincial programme intended to expand access to medical care through public health facilities.[231] The programme merged into the national Jaminan Kesehatan Nasional (JKN) system in January 2014, administered by BPJS Kesehatan.[232] As of 2023, universal health coverage in the city had reached 98.5%.[233]
 
 A 2023 assessment estimated that air pollution in Jakarta contributes annually to more than 10,000 premature deaths and 5,000 hospital admissions, as well as over 7,000 cases of adverse health effects among children.[234] In the 2023 Indonesia Health Survey, 3.9% of residents aged 15 or over had doctor-diagnosed diabetes, the highest provincial rate in the country, while 31.8% of residents aged over 18 were obese.[235]
 
 # Water supply
-
-editedit source
 
 Further information: Water privatisation in Jakarta
 
@@ -316,21 +256,15 @@ Piped-water coverage had reached about 82% of Jakarta's population by 2026.[239]
 
 # Sanitation and waste management
 
-editedit source
-
 Jakarta's wastewater strategy combines expansion of the Jakarta Sewerage System with smaller-scale treatment. Other planned measures include modular facilities, additional faecal-sludge processing capacity and communal treatment systems to reduce pollution of surface water and groundwater.[244] Jakarta continues to rely on the Bantar Gebang landfill in Bekasi, which has a capacity of about 6,000 tonnes per day, while the city generates more than 7,000 tonnes of waste daily.[245] Jakarta's waste-reduction programmes include source separation, community waste banks, recycling and composting.[246] A Central Jakarta subdistrict study in 2024 found solid waste clogging drains and causing wastewater overflow, and a blocked drainage contributing to local flooding.[247]
 
 # International relations
-
-editedit source
 
 See also: List of diplomatic missions in Jakarta
 
 As Indonesia's capital, Jakarta hosts foreign embassies and the ASEAN Headquarters. Several non-ASEAN countries also maintain ambassadors accredited to ASEAN.[248] Jakarta has been a member of C40 Cities Climate Leadership Group since 2006 and is also a member of the ASEAN Smart Cities Network, a platform for cooperation on smart and sustainable urban development.[249][250]
 
 # Twin towns – sister cities
-
-editedit source
 
 See also: List of twin towns and sister cities in Indonesia
 
@@ -385,7 +319,5 @@ Tokyo, Japan[251]
 Jakarta also has cooperation arrangements with other cities. It has worked with Rotterdam on urban water management, including capacity-building and knowledge exchange.[254] Jakarta also has a business partnership with Osaka to promote private-sector economic exchanges and help Osaka SMEs explore overseas markets.[255]
 
 # Notable people
-
-editedit source
 
 Main category: People from Jakarta

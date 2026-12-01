@@ -204,6 +204,9 @@ private let skippedRoles: Set = [
 /// Class names of ad slots.
 private let adClasses: Set = ["ad", "ads", "advert", "advertisement", "adsbygoogle", "ad-slot", "ad-container", "ad-wrapper", "ad-unit", "sponsored"]
 
+/// The class of the group that MediaWiki puts a section heading in, along with the heading's "edit" links.
+private let sectionHeadingClass = "mw-heading"
+
 /// What browsers call a figure. The name is localized; WebKit's comes from WebCore's strings.
 private let figureNames: Set = {
     let webCore = Bundle(path: "/System/Library/Frameworks/WebKit.framework/Frameworks/WebCore.framework")
@@ -292,7 +295,7 @@ struct BlockBuilder {
     fileprivate mutating func collect(_ node: Node, into parts: inout [Part], depth: Int = 0) {
         if depth > maxDepth { return }
         if node.isSkipped {
-            if node.role == kAXGroupRole || node.role == "AXTable", let text = node.rendered { skip(text, from: node.element) }
+            if node.role == kAXGroupRole || node.role == "AXTable" || node.isSectionControl, let text = node.rendered { skip(text, from: node.element) }
             return
         }
         if node.role == "AXStaticText", let v = node.value { append(v, from: node.element, at: 0) }
@@ -453,9 +456,18 @@ final class Node {
         self.saved = saved
     }
 
-    private(set) lazy var children: [Node] = saved.map { ($0.children ?? []).map(Node.init(saved:)) } ?? childElements.map(Node.init)
+    private(set) lazy var children: [Node] = {
+        let nodes = saved.map { ($0.children ?? []).map(Node.init(saved:)) } ?? childElements.map(Node.init)
+        // A section heading's group also holds its "edit" links, in every language.
+        if group?.classes.contains(sectionHeadingClass) == true {
+            for node in nodes where node.role != "AXHeading" { node.isSectionControl = true }
+        }
+        return nodes
+    }()
+    /// A link beside a section heading, such as "edit".
+    fileprivate private(set) var isSectionControl = false
     var isSkipped: Bool {
-        skippedRoles.contains(role ?? "") || skippedSubroles.contains(subrole ?? "") || isCodeBlock || isFigure || isAd
+        skippedRoles.contains(role ?? "") || skippedSubroles.contains(subrole ?? "") || isCodeBlock || isFigure || isAd || isSectionControl
     }
     /// WebKit marks a `<pre>` as preformatted; Chrome shows it as a group holding only code.
     private var isCodeBlock: Bool {

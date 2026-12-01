@@ -6,19 +6,11 @@ Pancakes are a subcategory of flatbreads made by cooking a batter on a hot pan o
 
 # Characteristics
 
-edit
-
-edit source
-
 Pancakes vary widely in size, shape, and ingredients. Their main shared trait is that they are typically made from a relatively thin batter and cooked on a pan or griddle. A select few are made from a very thin dough instead of a batter, and a few exceptions are baked in the oven.
 
 Most pancakes are either filled or topped with other ingredients, both sweet and savory. Depending on the variety and the culture, they can be eaten at all meals.
 
 # Varieties
-
-edit
-
-edit source
 
 American pancakes: wheat-based and chemically leavened; fluffy, usually served with sweet toppings as breakfast or brunch
 
@@ -68,10 +60,6 @@ Swedish pancakes
 
 # Gallery
 
-edit
-
-edit source
-
 Injera
 
 Stacked American pancakes with chocolate sauce
@@ -94,19 +82,11 @@ Banh xeo
 
 # Recipes
 
-edit
-
-edit source
-
 Pancake recipes
 
 nothing found
 
 # External links and references
-
-edit
-
-edit source
 
 Davidson, A., Jaine, T. (2014). The Oxford Companion to Food. United Kingdom: OUP Oxford.
 
