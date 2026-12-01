@@ -211,7 +211,8 @@ private let adClasses: Set = ["ad", "ads", "advert", "advertisement", "adsbygoog
 private let unprintedClass = "noprint"
 
 /// The classes of the div that MediaWiki puts each page indicator in, such as a page's coordinates or its quality badge.
-/// The article's own wrapper has more classes than this one.
+/// Wikipedia's article wrapper has more classes, but some wikis wrap the article in this one alone, so a div that
+/// holds headings or paragraphs is read.
 private let pageIndicatorClasses = ["mw-parser-output"]
 
 /// The class of the group that MediaWiki puts a section heading in, along with the heading's "edit" links.
@@ -495,7 +496,9 @@ final class Node {
     private var isFigure: Bool { figureNames.contains(group?.roleDescription ?? "") }
     private var isAd: Bool { group?.classes.contains { adClasses.contains($0.lowercased()) } ?? false }
     private var isUnprinted: Bool { group?.classes.contains(unprintedClass) ?? false }
-    private var isPageIndicator: Bool { group?.classes == pageIndicatorClasses }
+    private var isPageIndicator: Bool {
+        group?.classes == pageIndicatorClasses && !children.contains { $0.role == "AXHeading" || $0.role == kAXGroupRole }
+    }
 
     /// A group's role description and class names, which mark figures, ad slots, and text a page leaves out of
     /// print. Only groups are asked: asking every element slows a whole-page read by a fifth. A group that holds
