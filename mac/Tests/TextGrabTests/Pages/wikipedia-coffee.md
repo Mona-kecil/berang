@@ -2,8 +2,6 @@
 
 From Wikipedia, the free encyclopedia
 
-This article is about the beverage. For other uses, see Coffee (disambiguation).
-
 Coffee is a beverage brewed from roasted, ground coffee beans. Dark-colored and bitter, coffee has a stimulating effect on humans due to its caffeine content; however decaffeinated coffee is also commercially available. There are also various coffee substitutes.
 
 Coffee production begins when the seeds from coffee cherries, the Coffea plant's fruits, are separated to produce unroasted green coffee beans. The "beans" are roasted and then ground into fine particles. Coffee is brewed from the ground roasted beans, which are typically steeped in hot water before being filtered out. It is usually served hot, although chilled or iced coffee is common. Coffee can be prepared and presented in a variety of ways, e.g., espresso, French press, caffè latte, or already-brewed canned coffee. Sugar, sugar substitutes, milk, and cream are often added and change the flavor.
@@ -21,8 +19,6 @@ qahwah is not the name of the bean, which are known in Arabic as bunn and in Cus
 The terms coffee pot and coffee break originated in 1705 and 1952, respectively.[12]
 
 # History
-
-Main article: History of coffee
 
 # Legendary accounts and myths
 
@@ -76,8 +72,6 @@ Coffee has become a vital cash crop for many developing countries. Over 100 mill
 
 # Biology
 
-Further information: List of coffee varieties
-
 Several species of shrub of the genus Coffea produce the berries from which coffee is extracted. The two main species commercially cultivated are C. canephora (predominantly a form known as 'robusta') and C. arabica.[60] C. arabica, the most highly regarded species, is native to the southwestern highlands of Ethiopia, the Boma Plateau in southeastern Sudan, and Mount Marsabit in northern Kenya.[61] C. canephora is native to western and central Subsaharan Africa, from Guinea to Uganda and southern Sudan.[62] Less popular species are C. liberica, C. stenophylla, C. mauritiana, and C. racemosa.
 
 All coffee plants are classified in the family Rubiaceae. They are evergreen shrubs or trees that may grow 5 m (15 ft) tall when unpruned. The leaves are dark green and glossy, usually 10–15 cm (4–6 in) long and 6 cm (2.4 in) wide, simple, entire, and opposite. Petioles of opposite leaves fuse at the base to form interpetiolar stipules, characteristic of Rubiaceae. The flowers are axillary, and clusters of fragrant white flowers bloom simultaneously. Gynoecium consists of an inferior ovary, also characteristic of Rubiaceae. The flowers are followed by oval berries of about 1.5 cm (0.6 in).[63] When immature, they are green, and they ripen to yellow, then crimson, before turning black on drying. Each berry usually contains two seeds, but 5–10% of the berries[64] have only one; these are called peaberries.[65] Arabica berries ripen in six to eight months, while robusta takes nine to eleven months.[66]
@@ -93,8 +87,6 @@ A flowering C. arabica tree
 C. arabica berries on the bush
 
 # Cultivation and production
-
-Further information: Coffee production and List of countries by coffee production
 
 The traditional method of planting coffee is to place 20 seeds in each hole at the beginning of the rainy season. This method loses about 50% of the seeds' potential, as about half fail to sprout. A more effective process of growing coffee, used in Brazil, is to raise seedlings in nurseries that are then planted outside after six to twelve months. Coffee is often intercropped with food crops, such as corn, beans, or rice during the first few years of cultivation as farmers become familiar with its requirements.[63] Coffee plants grow within a defined area between the tropics of Cancer and Capricorn, termed the bean belt or coffee belt.[69]
 
@@ -124,8 +116,6 @@ The 2-mm-long coffee borer beetle (Hypothenemus hampei) is the most damaging ins
 
 # Ecological effects
 
-See also: Sustainable coffee
-
 Originally, coffee was grown in the shade of trees that provided a habitat for many animals and insects.[91] Remnant forest trees were used for this purpose, but many species have been planted as well. These include leguminous trees of the genera Acacia, Albizia, Cassia, Erythrina, Gliricidia, Inga, and Leucaena, as well as the nitrogen-fixing non-legume sheoaks of the genus Casuarina, and the silky oak Grevillea robusta.[92] This method is commonly called "shade-grown coffee". Starting in the 1970s, many farmers switched their production methods to sun cultivation, in which coffee is grown in rows under full sun with little or no forest canopy. This causes berries to ripen more rapidly and bushes to produce higher yields, but the method requires the clearing of trees and increased use of fertilizer and pesticides, which damage the environment and cause health problems.[93] Unshaded coffee plants grown with fertilizer yield the most coffee, although unfertilized shaded crops generally yield more than unfertilized unshaded crops: the response to fertilizer is much greater in full sun.[94] While traditional coffee production causes berries to ripen more slowly and produce lower yields, the quality of the coffee is allegedly superior.[95] According to The International Coffee Organization factors such as drought, unfavourable temperature and climate change greatly affect coffee quality.[96] In addition, the traditional shaded method provides living space for many wildlife species. Proponents of shade cultivation say environmental problems such as deforestation, pesticide pollution, habitat destruction, and soil and water degradation are the side effects of the practices employed in sun cultivation.[91][97] The American Birding Association, Smithsonian Migratory Bird Center,[98] National Arbor Day Foundation,[99] and the Rainforest Alliance have led a campaign for 'shade-grown' and organic coffees, which can be sustainably harvested.[100] Shaded coffee cultivation systems show greater biodiversity than full-sun systems, and those more distant from continuous forest compare rather poorly to undisturbed native forest in terms of habitat value for some bird species.[101][102]
 
 Coffee production uses a large volume of water. On average it takes about 140 liters (37 U.S. gal) of water to grow the coffee beans needed to produce one cup of coffee. Growing the plants needed to produce 1 kg (2.2 lb) of roasted coffee in Africa, South America or Asia requires 26,400 liters (7,000 U.S. gal) of water.[103] As with many other forms of agriculture, often much of this is rainwater, much of which would otherwise run off into rivers or coastlines, while much water actually absorbed by the plants is transpired back into the local environment through the plants' leaves (especially for cooling effects); broad estimates aside, consequential margins vary considerably based on details of local geography and horticultural practice. Coffee is often grown in countries where there is a water shortage, such as Ethiopia.[104]
@@ -146,8 +136,6 @@ An Asian coffee known as kopi luwak undergoes a peculiar process made from coffe
 
 # Roasting
 
-Main article: Coffee roasting
-
 The next step in the process is the roasting of the green coffee. Coffee is usually sold in a roasted state, and with rare exceptions, such as infusions from green coffee beans,[115] coffee is roasted before it is consumed. It can be sold roasted by the supplier, or it can be home roasted.[116] The roasting process influences the taste by changing the coffee bean physically and chemically. The bean decreases in weight as moisture is lost and increases in volume, causing it to become less dense. The density of the bean also influences the strength of the coffee and the requirements for packaging.
 
 The actual roasting begins when the temperature inside the bean reaches approximately 200 °C (392 °F), though different varieties of seeds differ in moisture and density and therefore roast at different rates.[117] During roasting, caramelization occurs as intense heat breaks down starches, changing them to simple sugars that begin to brown, which darkens the color of the bean.[118]
@@ -155,8 +143,6 @@ The actual roasting begins when the temperature inside the bean reaches approxim
 Sucrose is rapidly lost during the roasting process and may disappear entirely in darker roasts. During roasting, aromatic oils and acids weaken, changing the flavor; at 205 °C (401 °F), other oils start to develop.[117] One of these oils, caffeol, is created at about 200 °C (392 °F), and is largely responsible for coffee's aroma and flavor.[38] The difference in caffeine content between a light roast and a dark roast is only about 0.1%.[119]
 
 # Grading roasted beans
-
-See also: Food grading
 
 Depending on the color of the roasted beans as perceived by the human eye, they will be labeled as light, medium light, medium, medium dark, dark, or very dark. Typical terms used commercially, from the lightest to the darkest, are light, medium, sometimes medium-dark, full, espresso, and high (or dark).[120]A more accurate method of discerning the degree of roast involves measuring the reflected light from roasted seeds illuminated with a light source in the near-infrared spectrum. This elaborate light meter uses a process known as spectroscopy to return a number that consistently indicates the roasted coffee's relative degree of roast or flavor development. Coffee has, in many countries, been graded by size longer than it has been graded by quality. Grading is generally done with sieves, numbered to indicate the size of the perforations.[121]
 
@@ -170,8 +156,6 @@ Decaffeination of coffee seeds is done while the seeds are still green. Many met
 
 # Storage
 
-Main article: Coffee bean storage
-
 Coffee is best stored in an airtight container made of ceramic, glass or non-reactive metal.[127] Higher quality prepackaged coffee usually has a one-way valve that prevents air from entering while allowing the coffee to release gases.[128] Coffee freshness and flavor is preserved when it is stored away from moisture, heat, and light.[129] The tendency of coffee to absorb strong smells from food means that it should be kept away from such smells. Storage of coffee in refrigerators is not recommended due to the presence of moisture which can cause deterioration. Exterior walls of buildings that face the sun may heat the interior of a home, and this heat may damage coffee stored near such a wall. Heat from nearby ovens also harms stored coffee.[127]
 
 In 1931, a method of packing coffee in a sealed vacuum in cans was introduced. The roasted coffee was packed and then 99% of the air was removed, allowing the coffee to be stored indefinitely until the can was opened. Today this method is widely used.[130]
@@ -179,8 +163,6 @@ In 1931, a method of packing coffee in a sealed vacuum in cans was introduced. T
 # Preparation
 
 # Brewing
-
-Main article: Coffee preparation
 
 Coffee beans must be ground and brewed to create a beverage. The criteria for choosing a method include flavor and economy. Almost all methods of preparing coffee require that the beans be ground and then mixed with hot water long enough to allow the flavor to emerge but not so long as to draw out bitter compounds. The liquid can be consumed after the spent grounds are removed. Brewing considerations include the fineness of the grind, how the water is used to extract the flavor, the ratio of coffee grounds to water (the brew ratio), additional flavorings such as sugar, milk, and spices, and the technique to be used to separate spent grounds. Optimal coffee extraction occurs between 91 and 96 °C (196 and 205 °F).[133] Ideal holding temperatures range from 85 to 88 °C (185 to 190 °F) to as high as 93 °C (199 °F), and the ideal serving temperature is 68 to 79 °C (154 to 174 °F).[134]
 
@@ -198,10 +180,6 @@ Cold brew coffee is made by steeping coarsely-ground beans in cold water for sev
 
 # Serving
 
-"Black coffee" redirects here. For other uses, see Black Coffee (disambiguation).
-
-See also: List of coffee drinks
-
 Once brewed, coffee may be served in a variety of ways. Drip-brewed, percolated, or French-pressed/cafetière coffee may be served as white coffee with a dairy product such as milk or cream, or dairy substitute, or as black coffee with no such addition. It may be sweetened with sugar or artificial sweetener. When served cold, it is called iced coffee. Popular iced coffee options include frappés, iced lattes, or stronger brewed coffee served with ice.[142]
 
 Espresso-based coffee has a variety of possible presentations. In its most basic form, an espresso is served alone as a shot or short black, or with hot water added, when it is known as caffè americano. A long black is made by pouring a double espresso into an equal portion of water, retaining the crema, unlike caffè americano.[143] Milk is added in various forms to an espresso: steamed milk makes a caffè latte,[144] equal parts steamed milk and milk froth make a cappuccino,[143] and a dollop of hot foamed milk on top creates a caffè macchiato.[145] A flat white is prepared by adding steamed hot milk (microfoam) to two espresso shots;[146] it has less milk than a latte, but both are varieties of coffee to which the milk can be added in such a way as to create a decorative surface pattern. Such effects are known as latte art.[147]
@@ -216,13 +194,9 @@ Coffee can also be blended with ingredients claimed to improve health in a form 
 
 # Instant coffee
 
-Main article: Instant coffee
-
 Many products are sold for the convenience of consumers who do not want to prepare their coffee or who do not have access to coffeemaking equipment. Instant coffee is dried into soluble powder or freeze-dried into granules that can be quickly dissolved in hot water.[154] A New Zealand invention and staple, instant coffee was originally invented in Invercargill in 1890 by food chemist David Strang.[155] It rapidly gained in popularity in many countries in the post-war period, with Nescafé being the most popular product.[156] Many consumers determined that the convenience of preparing a cup of instant coffee more than made up for a perceived inferior taste,[157] although, since the late 1970s, instant coffee has been produced differently in such a way that is similar to the taste of freshly brewed coffee.[158] Paralleling (and complementing) the rapid rise of instant coffee was the coffee vending machine invented in 1947 and widely distributed since the 1950s.[159]
 
 # Economics
-
-Main article: Economics of coffee
 
 # World production
 
@@ -270,8 +244,6 @@ An April 2024, National Coffee Association survey indicated that coffee consumpt
 
 # Economic impacts
 
-Further information: List of countries by coffee production
-
 In 1830, market volatility and thus increased returns, encouraged Brazilian entrepreneurs to shift their attention from gold to coffee, a crop hitherto reserved for local consumption. Concurrent with this shift was the commissioning of vital infrastructures, including approximately 7,000 km (4,300 mi) of railroads between 1860 and 1885. The creation of these railways enabled the importation of workers, to meet the enormous need for labor. This development primarily affected the State of Rio de Janeiro, as well as the southern states of Brazil, most notably São Paulo, due to its favorable climate, soils, and terrain.[175]
 
 Coffee production attracted immigrants in search of better economic opportunities in the early 20th century. Mainly, these were Portuguese, Italian, Spanish, German, and Japanese nationals. For instance, São Paulo received approximately 733,000 immigrants in the 1890s, while only receiving approximately 201,000 immigrants in the six years before 1890. The production yield of coffee increased. In 1880, São Paulo produced 1.2 million bags (25% of total production), in 1888 2.6 million (40%), and in 1902 8 million bags (60%).[176]
@@ -279,10 +251,6 @@ Coffee production attracted immigrants in search of better economic opportunitie
 Coffee is then 63% of Brazil's exports. The gains made by this trade allow sustained economic growth in the country. The four years between planting a coffee and the first harvest extend seasonal variations in the price of coffee. The Brazilian government is thus forced, to some extent, to keep strong price subsidies during production periods.
 
 # Fair trade
-
-Main article: Fair trade coffee
-
-See also: Fair trade debate
 
 The concept of fair trade labeling, which guarantees coffee growers a negotiated preharvest price, began in the late 1980s with the Max Havelaar Foundation's labeling program in the Netherlands. In 2004, 24,222 metric tons (of 7,050,000 produced worldwide) were fair trade; in 2005, 33,991 metric tons out of 6,685,000 were fair trade, an increase from 0.34% to 0.51%.[177][178] A number of fair trade impact studies have shown that fair trade coffee produces a mixed impact on the communities that grow it. Many studies are skeptical about fair trade, reporting that it often worsens the bargaining power of those who are not part of it. The first fair-trade coffee was an effort to import Guatemalan coffee into Europe as "Indio Solidarity Coffee".[179]
 
@@ -304,8 +272,6 @@ Although polyphenols, particularly chlorogenic acid, are present in coffee,[187]
 
 # Research
 
-Main articles: List of chemical compounds in coffee and Health effects of coffee
-
 In 2026, the American Heart Association stated that drinking as many as five cups of caffeinated coffee per day (intake of about 400 mg of caffeine per day) over adult life may benefit cardiovascular health in some people.[190] The statement was based on a scientific review of human research indicating that regular coffee consumption may be associated with a reduced risk of type 2 diabetes and stroke, although considerable heterogeneity exists in the studies to date.[191] Mechanisms for how habitual coffee consumption has cardiovascular effects are unknown.[191]
 
 Review of clinical trials found that drinking coffee is generally safe within usual levels of intake and is more likely to improve health outcomes than to cause harm at doses of 3–5 cups of coffee daily.[191][192] Exceptions include a possible increased risk in women having bone fractures, and a possible increased risk in pregnant women of fetal loss or decreased birth weight.[192] Results were complicated by poor study quality, and differences in age, gender, health status, and serving size.[191][192]
@@ -314,23 +280,15 @@ Coffee may have laxative effects, inducing defecation in some people within minu
 
 # Caffeine content
 
-See also: Low caffeine coffee
-
 A psychoactive chemical in coffee – caffeine – is an adenosine receptor antagonist known for its stimulant effects.[188][196] Depending on the type of coffee and method of preparation, the caffeine content of a single serving can vary greatly.[197][198][199] The caffeine content of a cup of coffee varies depending mainly on the brewing method, and also on the coffee variety, such as 40 mg per 100 ml in regular coffee and 212 mg per 100 ml in espresso.[185][186] According to a 1979 analysis, coffee has the following caffeine content, depending on how it is prepared:[197]
 
 Caffeine remains stable up to 200 °C (392 °F) and completely decomposes around 285 °C (545 °F).[200] Given that roasting temperatures do not exceed 200 °C (392 °F) for long and rarely if ever reach 285 °C (545 °F), the caffeine content of a coffee is not likely changed much by the roasting process.[201]
 
 # Society and culture
 
-Main article: Coffee culture
-
-See also: Coffee culture in Australia and Coffee culture in former Yugoslavia
-
 Coffee is often consumed alongside (or instead of) breakfast by many at home or when eating out at diners or cafeterias. It is often served at the end of a formal meal, normally with a dessert, and at times with an after-dinner mint, especially when consumed at a restaurant or dinner party.[202]
 
 # Coffeehouses
-
-Main article: Coffeehouse
 
 Widely known as coffeehouses or cafés, establishments serving prepared coffee or other hot beverages have existed for over 500 years. The first coffeehouse in Constantinople was opened in 1475 by traders arriving from Damascus and Aleppo.[203]
 
@@ -349,8 +307,6 @@ Historically, several religious groups have prohibited or condemned the consumpt
 Coffee has been prohibited for political and economic reasons. King Charles II of England briefly outlawed coffeehouses to quell perceived rebellion.[45] King Frederick the Great banned it in Prussia, concerned about the price of importing of coffee without production colonies.[216][217] Sweden prohibited coffee in the 18th century for the same reasons.[218] Coffee has seldom been prohibited based on its intoxicating effect.[219]
 
 # Folklore and culture
-
-"Cup of joe" redirects here. For other uses, see Cup of Joe (disambiguation).
 
 There are many stories about coffee and its impact on people and society. The Oromo people would customarily plant a coffee tree on the graves of powerful sorcerers. They believed that the first coffee bush sprang up from the tears that the god of heaven shed over the corpse of a dead sorcerer.[220] Johann Sebastian Bach was inspired to compose the humorous Coffee Cantata about coffee addiction, which was controversial in the early 18th century.[221]
 

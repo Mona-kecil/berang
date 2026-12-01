@@ -2,10 +2,6 @@
 
 From Wikipedia, the free encyclopedia
 
-"First Moon landing" and "The Moon landing" redirect here. For other crewed or uncrewed Moon landings, see Moon landing.
-
-This article is about the 1969 crewed lunar mission. For other uses, see Apollo 11 (disambiguation).
-
 Apollo 11 (July 16–24, 1969) was the American spaceflight that first landed humans on the Moon, and the fifth crewed mission of NASA's Apollo program. The mission was crewed by Commander Neil Armstrong, Command Module Pilot Michael Collins, and Lunar Module Pilot Edwin "Buzz" Aldrin, all of whom were on their second and final spaceflight.
 
 Launched atop a Saturn V rocket from Kennedy Space Center in Florida on July 16 at 13:32 UTC, the Apollo spacecraft consisted of three parts: the command module (CM), which housed the three astronauts and was the only part to return to Earth; the service module (SM), which provided propulsion, electrical power, oxygen, and water to the command module; and the Lunar Module (LM). The LM itself consisted of two stages: a descent stage with the engine for landing on the Moon, and an ascent stage containing a cabin for two astronauts and the engine to return them to lunar orbit. After a three-day transit, Armstrong and Aldrin descended to the surface aboard the LM Eagle, landing in the Sea of Tranquility (Mare Tranquillitatis) on July 20 at 20:17 UTC while Collins remained in lunar orbit aboard the CM Columbia. Armstrong became the first human to walk on the Moon approximately six hours after landing. He was joined by Aldrin nineteen minutes later and they spent around two and a half hours walking on the surface, planting an American flag, speaking with President Richard Nixon who was in the White House, deploying scientific instruments, and collecting 21.5 kg (47.5 lb) of lunar material. After more than 21 hours on the surface, they rejoined Collins in lunar orbit, and the crew returned safely to Earth on July 24, splashing down in the Pacific Ocean.
@@ -186,8 +182,6 @@ He then took communion privately. At this time NASA was still fighting a lawsuit
 
 # Lunar surface operations
 
-Main article: Tranquility Base
-
 Preparations for Neil Armstrong and Buzz Aldrin to walk on the Moon began at 23:43 UTC.[13] These took longer than expected; three and a half hours instead of two.[135] During training on Earth, everything required had been neatly laid out in advance, but on the Moon the cabin contained a large number of other items as well, such as checklists, food packets, and tools.[136] Six hours and thirty-nine minutes after landing, Armstrong and Aldrin were ready to go outside, and Eagle was depressurized.[137]
 
 Eagle's hatch was opened at 02:39:33.[13] Armstrong initially had some difficulties squeezing through the hatch with his portable life support system (PLSS).[135] Some of the highest heart rates recorded from Apollo astronauts occurred during LM egress and ingress.[138] At 02:51 Armstrong began his descent to the lunar surface. The remote-control unit on his chest kept him from seeing his feet. Climbing down the nine-rung ladder, Armstrong pulled a D-ring to deploy the modular equipment stowage assembly (MESA) folded against Eagle's side and activate the TV camera.[139][140]
@@ -316,8 +310,6 @@ In London the astronauts went to Buckingham Palace, where they were greeted by Q
 
 # Cultural significance
 
-Main article: Apollo 11 in popular culture
-
 Humans walking on the Moon and returning safely to Earth accomplished Kennedy's goal set eight years earlier. In Mission Control during the Apollo 11 landing, Kennedy's speech flashed on the screen, followed by the words "TASK ACCOMPLISHED, July 1969".[228] The success of Apollo 11 demonstrated the United States' technological superiority;[228] and with the success of Apollo 11, America had won the Space Race.[229][230]
 
 New phrases permeated into the English language. "If they can send a man to the Moon, why can't they ...?" became a common saying following Apollo 11.[231] Armstrong's words on the lunar surface also spun off various parodies.[229]
@@ -374,8 +366,6 @@ In 2015, after Armstrong died in 2012, his widow contacted the National Air and 
 
 # Anniversary events
 
-Further information: Apollo 11 anniversaries
-
 # 40th anniversary
 
 On July 15, 2009, Life.com released a photo gallery of previously unpublished photos of the astronauts taken by Life photographer Ralph Morse prior to the Apollo 11 launch.[266] From July 16 to 24, 2009, NASA streamed the original mission audio on its website in real time 40 years to the minute after the events occurred.[267] It is in the process of restoring the video footage and has released a preview of key moments.[268] In July 2010, air-to-ground voice recordings and film footage shot in Mission Control during the Apollo 11 powered descent and landing was re-synchronized and released for the first time.[269] The John F. Kennedy Presidential Library and Museum set up an Adobe Flash website that rebroadcasts the transmissions of Apollo 11 from launch to landing on the Moon.[270]
@@ -387,8 +377,6 @@ A group of British scientists interviewed as part of the anniversary events refl
 It was carried out in a technically brilliant way with risks taken ... that would be inconceivable in the risk-averse world of today ... The Apollo programme is arguably the greatest technical achievement of mankind to date ... nothing since Apollo has come close [to] the excitement that was generated by those astronauts—Armstrong, Aldrin and the 10 others who followed them.[275]
 
 # 50th anniversary
-
-Further information: Apollo 11 50th Anniversary commemorative coins
 
 In June 2015, Congressman Bill Posey introduced resolution H.R. 2726 to the 114th session of the United States House of Representatives directing the United States Mint to design and sell commemorative coins in gold, silver and clad for the 50th anniversary of the Apollo 11 mission. On January 24, 2019, the Mint released the Apollo 11 Fiftieth Anniversary commemorative coins to the public on its website.[276][277]
 

@@ -2,8 +2,6 @@
 
 From Wikipedia, the free encyclopedia
 
-For other uses, see Solar System (disambiguation).
-
 The Solar System is the gravitationally bound system of the Sun and the masses that orbit it, most prominently its eight planets, of which Earth is one. The Solar System is an isolated single-star planetary system (not part of a larger star system) within the Milky Way Galaxy. The system formed about 4.6 billion years ago when a dense region of a molecular cloud collapsed, creating the Sun and a protoplanetary disc from which the orbiting bodies assembled.
 
 The Sun accounts for 99.86% of the Solar System's total mass. Inside the Sun's core, hydrogen is fused into helium, releasing energy that is emitted through the Sun's photosphere. This creates the heliosphere and a decreasing temperature gradient across the Solar System.
@@ -25,8 +23,6 @@ The International Astronomical Union describes the Solar System as all objects t
 Capitalization of the name varies. When not used as a proper noun and written without capitalization, "solar system" may refer to either the Solar System itself or any planetary system reminiscent of the Solar System.[15] The International Astronomical Union, the authoritative body regarding astronomical nomenclature, specifies capitalizing the names of all individual astronomical objects but uses mixed "Solar System" and "solar system" structures in their naming guidelines document.[20]
 
 # Formation and evolution
-
-Main article: Formation and evolution of the Solar System
 
 # Past
 
@@ -56,8 +52,6 @@ Astronomers sometimes divide the Solar System structure into separate regions. T
 
 # Composition
 
-Further information: List of Solar System objects and List of interstellar and circumstellar molecules
-
 The principal component of the Solar System is the Sun, a G-type main-sequence star that contains 99.86% of the system's known mass and dominates it gravitationally.[48] The Sun's four largest orbiting bodies, the giant planets, account for 99% of the remaining mass, with Jupiter and Saturn together comprising more than 90%. The remaining objects of the Solar System (including the four terrestrial planets, the dwarf planets, moons, asteroids, and comets) together comprise less than 0.002% of the Solar System's total mass.[f]
 
 The Sun is composed of roughly 98% hydrogen and helium,[52] as are Jupiter and Saturn.[53][54] A composition gradient exists in the Solar System, created by heat and light pressure from the early Sun; those objects closer to the Sun, which are more affected by heat and light pressure, are composed of elements with high melting points. Objects farther from the Sun are composed largely of materials with lower melting points.[55] The boundary in the Solar System beyond which those volatile substances could coalesce is known as the frost line, and it lies at roughly five times the Earth's distance from the Sun.[3]
@@ -84,8 +78,6 @@ If the Sun–Neptune distance is scaled to 100 metres (330 ft), then the Sun wou
 
 # Habitability
 
-Main article: Planetary habitability in the Solar System
-
 Comparison of the habitable zones of the Solar System and TRAPPIST-1, an ultracool red dwarf star known to have seven terrestrial planets in stable orbits around the star.
 
 Comparison of the habitable zones for different stellar temperatures, with a sample of known exoplanets plus the Earth, Mars, and Venus. From top to bottom are an F-type main-sequence star, a yellow dwarf (G-type main-sequence star), an orange dwarf (K-type main-sequence star), a typical red dwarf, and an ultra-cool dwarf.
@@ -108,8 +100,6 @@ The orbits of Solar System planets are nearly circular. Compared to many other s
 
 # Sun
 
-Main article: Sun
-
 The Sun is the Solar System's star and by far its most massive component. Its large mass (332,900 Earth masses),[92] which comprises 99.86% of all the mass in the Solar System,[48] produces temperatures and densities in its core high enough to sustain nuclear fusion of hydrogen into helium.[93] This releases an enormous amount of energy, mostly radiated into space as electromagnetic radiation peaking in visible light.[94][95]
 
 The Sun is classified as a G-type main-sequence star, where the type designation refers to its effective temperature and that it currently fuses hydrogen into helium. Stars brighter and hotter than the Sun are rare, whereas substantially dimmer and cooler stars, known as red dwarfs, make up about 75% of the fusor stars in the Milky Way.[96]
@@ -125,8 +115,6 @@ Activity on the Sun's surface, such as solar flares and coronal mass ejections, 
 The inner Solar System is the region comprising the terrestrial planets and the asteroids.[105] Composed mainly of silicates and metals,[106] the objects of the inner Solar System are relatively close to the Sun; the radius of this entire region is less than the distance between the orbits of Jupiter and Saturn. This region is within the frost line, which is a little less than 5 AU from the Sun.[57]
 
 # Inner planets
-
-Main article: Terrestrial planet
 
 The four terrestrial or inner planets have dense, rocky compositions, few or no moons, and no ring systems. They are composed largely of refractory minerals such as silicates—which form their crusts and mantles—and metals such as iron and nickel which form their cores. Three of the four inner planets (Venus, Earth, and Mars) have atmospheres substantial enough to generate weather; all have impact craters and tectonic surface features, such as rift valleys and volcanoes.[107]
 
@@ -146,8 +134,6 @@ Deimos is Mars's outer moon. Like Phobos, it is irregularly shaped, with a mean 
 
 # Asteroids
 
-Main article: Asteroid
-
 Asteroids, except for the largest, Ceres, are classified as small Solar System bodies and are composed mainly of carbonaceous, refractory rocky and metallic minerals, with some ice.[143][144] They range from a few meters to hundreds of kilometers in size. Many asteroids are divided into asteroid groups and families based on their orbital characteristics. Some asteroids have natural satellites that orbit them, that is, asteroids that orbit larger asteroids.[145]
 
 Mercury-crossing asteroids are those with perihelia within the orbit of Mercury. At least 362 are known to date, and include the closest objects to the Sun known in the Solar System.[146] No vulcanoids, asteroids between the orbit of Mercury and the Sun, have been discovered.[147][148] As of 2024, one asteroid has been discovered to orbit completely within Venus's orbit, 594913 ꞌAylóꞌchaxnim.[149]
@@ -159,8 +145,6 @@ Near-Earth asteroids have orbits that approach relatively close to Earth's orbit
 Mars-crossing asteroids are those with perihelia above 1.3 AU which cross the orbit of Mars.[156] As of 2024, NASA lists 26,182 confirmed Mars-crossing asteroids.[150]
 
 # Asteroid belt
-
-Main article: Asteroid belt
 
 The asteroid belt occupies a torus-shaped region between 2.3 and 3.3 AU from the Sun, which lies between the orbits of Mars and Jupiter. It is thought to be remnants from the Solar System's formation that failed to coalesce because of the gravitational interference of Jupiter.[157] The asteroid belt contains tens of thousands, possibly millions, of objects over one kilometer in diameter.[158] Despite this, the total mass of the asteroid belt is unlikely to be more than a thousandth of that of Earth.[51] The asteroid belt is very sparsely populated; spacecraft routinely pass through without incident.[159]
 
@@ -181,8 +165,6 @@ Trojans are bodies located within another body's gravitationally stable Lagrange
 The outer region of the Solar System is home to the giant planets and their large moons. The centaurs and many short-period comets orbit in this region. Due to their greater distance from the Sun, the solid objects in the outer Solar System contain a higher proportion of volatiles such as water, ammonia, and methane, than planets of the inner Solar System because their lower temperatures allow these compounds to remain solid, without significant sublimation.[28]
 
 # Outer planets
-
-Main article: Giant planet
 
 The four outer planets, called giant planets or Jovian planets, collectively make up 99% of the mass orbiting the Sun.[f] All four giant planets have multiple moons and a ring system, although only Saturn's rings are easily observed from Earth.[107] Jupiter and Saturn are composed mainly of gases with extremely low melting points, such as hydrogen, helium, and neon,[183] hence their designation as gas giants.[184] Uranus and Neptune are ice giants,[185] meaning they are largely composed of 'ice' in the astronomical sense (chemical compounds with melting points of up to a few hundred kelvins[183] such as water, methane, ammonia, hydrogen sulfide, and carbon dioxide.[186]) Icy substances comprise the majority of the satellites of the giant planets and small objects that lie beyond Neptune's orbit.[186][187]
 
@@ -222,8 +204,6 @@ Irregular satellites, which as the name implies, have less regular orbits. One o
 
 # Centaurs
 
-Main article: Centaur (small Solar System body)
-
 The centaurs are icy, comet-like bodies whose semi-major axes are longer than Jupiter's and shorter than Neptune's (between 5.5 and 30 AU). These are former Kuiper belt and scattered disc objects (SDOs) that were gravitationally perturbed closer to the Sun by the outer planets, and are expected to become comets or be ejected out of the Solar System.[50] While most centaurs are inactive and asteroid-like, some exhibit cometary activity, such as the first centaur discovered, 2060 Chiron, which has been classified as a comet (95P) because it develops a coma just as comets do when they approach the Sun.[208] The largest known centaur, 10199 Chariklo, has a diameter of about 250 km (160 mi) and is one of the few minor planets possessing a ring system.[209][210]
 
 # Trans-Neptunian region
@@ -231,8 +211,6 @@ The centaurs are icy, comet-like bodies whose semi-major axes are longer than Ju
 Beyond the orbit of Neptune lies the area of the "trans-Neptunian region", with the doughnut-shaped Kuiper belt, home of Pluto and several other dwarf planets, and an overlapping disc of scattered objects, which is tilted toward the plane of the Solar System and reaches much further out than the Kuiper belt. The entire region is still largely unexplored. It appears to consist overwhelmingly of many thousands of small worlds – the largest having a diameter only a fifth that of Earth and a mass far smaller than that of the Moon – composed mainly of rock and ice. This region is sometimes described as the "third zone of the Solar System", enclosing the inner and the outer Solar System.[211]
 
 # Kuiper belt
-
-Main article: Kuiper belt
 
 The Kuiper belt is a great ring of debris similar to the asteroid belt, but consisting mainly of objects composed primarily of ice.[212] It extends between 30 and 50 AU from the Sun. It is composed mainly of small Solar System bodies, although the largest few are probably large enough to be dwarf planets.[213] There are estimated to be over 100,000 Kuiper belt objects with a diameter greater than 50 km (30 mi), but the total mass of the Kuiper belt is thought to be only a tenth or even a hundredth the mass of Earth.[50] Many Kuiper belt objects have satellites,[214] and most have orbits that are substantially inclined (~10°) to the plane of the ecliptic.[215]
 
@@ -254,8 +232,6 @@ Quaoar (41.9–45.5 AU) is the second-largest known object in the classical Kuip
 
 # Scattered disc
 
-Main article: Scattered disc
-
 The scattered disc, which overlaps the Kuiper belt but extends out to near 500 AU, is thought to be the source of short-period comets. Scattered-disc objects are believed to have been perturbed into erratic orbits by the gravitational influence of Neptune's early outward migration. Most scattered disc objects have perihelia within the Kuiper belt but aphelia far beyond it (some more than 150 AU from the Sun). SDOs' orbits can be inclined up to 46.8° from the ecliptic plane.[233] Some astronomers consider the scattered disc to be merely another region of the Kuiper belt and describe scattered-disc objects as "scattered Kuiper belt objects".[234] Some astronomers classify centaurs as inward-scattered Kuiper belt objects along with the outward-scattered residents of the scattered disc.[235]
 
 Currently, there is strong consensus among astronomers that two of the bodies in the scattered disc are dwarf planets:
@@ -265,8 +241,6 @@ Eris (38.3–97.5 AU) is the largest known scattered disc object and the most ma
 Gonggong (33.8–101.2 AU) is a dwarf planet in a comparable orbit to Eris, except that it is in a 3:10 resonance with Neptune.[D 9] It has one known moon, Xiangliu.[238]
 
 # Extreme trans-Neptunian objects
-
-Main article: Extreme trans-Neptunian object
 
 Some objects in the Solar System have a very large orbit, and therefore are much less affected by the known giant planets than other minor planet populations. These bodies are called extreme trans-Neptunian objects, or ETNOs for short.[239] Generally, ETNOs' semi-major axes are at least 150–250 AU wide.[239][240] For example, 541132 Leleākūhonua orbits the Sun once every ~32,000 years, with a distance of 65–2000 AU from the Sun.[D 10]
 
@@ -288,8 +262,6 @@ The Oort cloud is theorized to surround the Solar System from potentially ~2,000
 
 # Meteoroids, meteors and dust
 
-Main articles: Meteoroid, Interplanetary dust cloud, and Cosmic dust
-
 Solid objects smaller than one meter are usually called meteoroids and micrometeoroids (grain-sized), with the exact division between the two categories being debated over the years.[255] By 2017, the IAU designated any solid object having a diameter between ~30 micrometers and 1 meter as meteoroids, and depreciated the micrometeoroid categorization, instead terms smaller particles simply as 'dust particles'.[256]
 
 Some meteoroids formed via disintegration of comets and asteroids, while a few formed via impact debris ejected from planetary bodies. Most meteoroids are made of silicates and heavier metals like nickel and iron.[257] When passing through the Solar System, comets produce a trail of meteoroids; it is hypothesized that this is caused either by vaporization of the comet's material or by simple breakup of dormant comets. When crossing an atmosphere, these meteoroids will produce bright streaks in the sky due to atmospheric entry, called meteors. If a stream of meteoroids enter the atmosphere on parallel trajectories, the meteors will seemingly 'radiate' from a point in the sky, hence the phenomenon's name: meteor shower.[258]
@@ -298,15 +270,11 @@ The inner Solar System is home to the zodiacal dust cloud, which is visible as t
 
 # Comets
 
-Main article: Comet
-
 Comets are small Solar System bodies, typically only a few kilometers across, composed largely of volatile ices. They have highly eccentric orbits, generally a perihelion within the orbits of the inner planets and an aphelion far beyond Pluto. When a comet enters the inner Solar System, its proximity to the Sun causes its icy surface to sublimate and ionise, creating a coma: a long tail of gas and dust often visible to the naked eye.[262]
 
 Short-period comets have orbits lasting less than two hundred years. Long-period comets have orbits lasting thousands of years. Short-period comets are thought to originate in the Kuiper belt, whereas long-period comets, such as Hale–Bopp, are thought to originate in the Oort cloud. Many comet groups, such as the Kreutz sungrazers, formed from the breakup of a single parent.[263] Some comets with hyperbolic orbits may originate outside the Solar System, but determining their precise orbits is difficult.[264] Old comets whose volatiles have mostly been driven out by solar warming are often categorized as asteroids.[265]
 
 # Boundary region and uncertainties
-
-See also: List of Solar System objects by greatest aphelion
 
 Much of the outer reaches of the Solar System is still unknown. The region beyond 100 AU away is virtually unexplored and learning about this region of space is difficult. Study of this region depends upon inferences from those few objects whose orbits happen to be perturbed such that they fall closer to the Sun, and even then, detecting these objects has often been possible only when they happened to become bright enough to register as comets.[266] Many objects are yet to be discovered in the Solar System's outer region.[267]
 
@@ -324,8 +292,6 @@ The shape and form of the outer edge of the heliosphere is likely affected by th
 
 # Celestial neighborhood
 
-Main articles: List of nearest stars, List of nearest exoplanets, and List of nearby stellar associations and moving groups
-
 Within 10 light-years of the Sun there are relatively few stars, the closest being the triple star system Alpha Centauri, which is about 4.4 light-years away and may be in the Local Bubble's G-Cloud.[278] Alpha Centauri A and B are a closely tied pair of Sun-like stars, whereas the closest star to the Sun, the small red dwarf Proxima Centauri, orbits the pair at a distance of 0.2 light-years. In 2016, a potentially habitable exoplanet was found to be orbiting Proxima Centauri, called Proxima Centauri b, the closest confirmed exoplanet to the Sun.[279]
 
 The Solar System is surrounded by the Local Interstellar Cloud, although it is not clear if it is embedded in the Local Interstellar Cloud or if it lies just outside the cloud's edge.[280] Multiple other interstellar clouds exist in the region within 300 light-years of the Sun, known as the Local Bubble.[280] The latter feature is an hourglass-shaped cavity or superbubble in the interstellar medium roughly 300 light-years across. The bubble is suffused with high-temperature plasma, suggesting that it may be the product of several recent supernovae.[281]
@@ -338,8 +304,6 @@ Stellar flybys that pass within 0.8 light-years of the Sun occur roughly once ev
 
 # Galactic position
 
-See also: Location of Earth, Galactic year, and Orbit of the Sun
-
 The Solar System is located in the Milky Way, a barred spiral galaxy with a diameter of about 100,000 light-years containing more than 100 billion stars.[287] The Sun is part of one of the Milky Way's outer spiral arms, known as the Orion–Cygnus Arm or Local Spur.[288][289] It is a member of the thin disk population of stars orbiting close to the galactic plane.[290]
 
 Its speed around the center of the Milky Way is about 220 km/s, so that it completes one revolution every 240 million years.[287] This revolution is known as the Solar System's galactic year.[291] The solar apex, the direction of the Sun's path through interstellar space, is near the constellation Hercules in the direction of the current location of the bright star Vega.[292] The plane of the ecliptic lies at an angle of about 60° to the galactic plane.[c]
@@ -349,8 +313,6 @@ The Sun follows a nearly circular orbit around the Galactic Center (where the su
 The Solar System's location in the Milky Way is a factor in the evolutionary history of life on Earth. Spiral arms are home to a far larger concentration of supernovae, gravitational instabilities, and radiation that could disrupt the Solar System, but since Earth stays in the Local Spur and therefore does not pass frequently through spiral arms, this has given Earth long periods of stability for life to evolve.[295] However, according to the controversial Shiva hypothesis, the changing position of the Solar System relative to other parts of the Milky Way could explain periodic extinction events on Earth.[296][297]
 
 # Discovery and exploration
-
-Main article: Discovery and exploration of the Solar System
 
 Humanity's knowledge of the Solar System has grown incrementally over the centuries. Although the ancient Greek philosopher Aristarchus of Samos had speculated on a heliocentric reordering of the cosmos, up to the Late Middle Ages–Renaissance, astronomers from Europe to India believed Earth to be stationary at the center of the universe[298] and categorically different from the divine or ethereal objects that moved through the sky. Nicolaus Copernicus was the first person known to have developed a mathematically predictive heliocentric system.[299][300]
 

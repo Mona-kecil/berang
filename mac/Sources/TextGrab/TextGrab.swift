@@ -195,6 +195,8 @@ private func textArea(in window: Node) -> Node? {
 private let skippedSubroles: Set = [
     "AXLandmarkNavigation", "AXLandmarkBanner", "AXLandmarkContentInfo", "AXLandmarkSearch",
     "AXLandmarkForm", "AXLandmarkComplementary", "AXApplicationDialog", "AXApplicationAlertDialog",
+    // A note: the hatnote that points to another article ("For other uses, see ...", "Main article: ...").
+    "AXDocumentNote",
 ]
 private let skippedRoles: Set = [
     "AXListMarker", "AXButton", "AXPopUpButton", "AXMenuButton", "AXTextField", "AXTextArea", "AXCheckBox", "AXRadioButton",
@@ -206,6 +208,9 @@ private let adClasses: Set = ["ad", "ads", "advert", "advertisement", "adsbygoog
 
 /// The class of the group that MediaWiki puts a section heading in, along with the heading's "edit" links.
 private let sectionHeadingClass = "mw-heading"
+
+/// The class of the icon cell that comes before the text of a notice box on French Wikipedia.
+private let noticeIconClass = "bandeau-icone"
 
 /// What browsers call a figure. The name is localized; WebKit's comes from WebCore's strings.
 private let figureNames: Set = {
@@ -295,7 +300,7 @@ struct BlockBuilder {
     fileprivate mutating func collect(_ node: Node, into parts: inout [Part], depth: Int = 0) {
         if depth > maxDepth { return }
         if node.isSkipped {
-            if node.role == kAXGroupRole || node.role == "AXTable" || node.isSectionControl, let text = node.rendered { skip(text, from: node.element) }
+            if node.role == kAXGroupRole || node.role == "AXTable" || node.isSkippedByParent, let text = node.rendered { skip(text, from: node.element) }
             return
         }
         if node.role == "AXStaticText", let v = node.value { append(v, from: node.element, at: 0) }
@@ -460,14 +465,19 @@ final class Node {
         let nodes = saved.map { ($0.children ?? []).map(Node.init(saved:)) } ?? childElements.map(Node.init)
         // A section heading's group also holds its "edit" links, in every language.
         if group?.classes.contains(sectionHeadingClass) == true {
-            for node in nodes where node.role != "AXHeading" { node.isSectionControl = true }
+            for node in nodes where node.role != "AXHeading" { node.isSkippedByParent = true }
+        }
+        // A notice box on French Wikipedia shows as its icon and then its text, with nothing to mark the text.
+        for (icon, text) in zip(nodes, nodes.dropFirst()) where icon.group?.classes.contains(noticeIconClass) == true {
+            text.isSkippedByParent = true
         }
         return nodes
     }()
-    /// A link beside a section heading, such as "edit".
-    fileprivate private(set) var isSectionControl = false
+    /// Whether the parent, not the element, shows that the text is not part of the page: an "edit" link beside a
+    /// heading, or the text of a notice box.
+    fileprivate private(set) var isSkippedByParent = false
     var isSkipped: Bool {
-        skippedRoles.contains(role ?? "") || skippedSubroles.contains(subrole ?? "") || isCodeBlock || isFigure || isAd || isSectionControl
+        skippedRoles.contains(role ?? "") || skippedSubroles.contains(subrole ?? "") || isCodeBlock || isFigure || isAd || isSkippedByParent
     }
     /// WebKit marks a `<pre>` as preformatted; Chrome shows it as a group holding only code.
     private var isCodeBlock: Bool {

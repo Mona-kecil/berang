@@ -4,8 +4,6 @@
 
 (Redirigé depuis Loutre)
 
-Pour les articles homonymes, voir Loutre (homonymie).
-
 Lutrinae
 
 Mosaïque composite représentant six genres et espèces de Lutrinés :

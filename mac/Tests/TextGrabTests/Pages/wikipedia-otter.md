@@ -2,8 +2,6 @@
 
 From Wikipedia, the free encyclopedia
 
-This article is about the animal. For other uses, see Otter (disambiguation).
-
 Otters are carnivorous mammals in the subfamily Lutrinae. The 14 extant otter species are all semiaquatic, both freshwater and marine. Lutrinae is a branch of the Mustelidae family, which includes weasels, badgers, mink, and wolverines, among other animals.
 
 Otters are distinguished by their long, slim bodies, powerful webbed feet for swimming, and their dense fur, which keeps them warm and buoyant in water. They are playful animals, engaging in activities like sliding into water on natural slides and playing with stones.
@@ -117,8 +115,6 @@ Otters have also been hunted using dogs, especially the otterhound.[25] From 195
 Traffic (the wildlife trade monitoring network) reported that otters are at serious risk in Southeast Asia and have disappeared from parts of their former range. This decline in populations is due to hunting to supply the demand for skins.[27]
 
 # Fishing for humans
-
-Main article: Otter fishing
 
 For many generations, fishermen in southern Bangladesh have bred smooth-coated otters and used them to chase fish into their nets. Once a widespread practice, passed down from father to son throughout many communities in Asia, this traditional use of domesticated wild animals is still in practice in the district of Narail, Bangladesh.[28][29]
 

@@ -26,8 +26,6 @@ Otters talk to other animals and otters with whistles, growls, chuckles and scre
 
 # Sea otter
 
-Main article: Sea otter
-
 Sea otters (Enhydra lutris) are classified as marine mammals. They live along the Pacific coast of North America. Their historic range included shallow waters of the Bering Strait. It also included Kamchatka, and as far south as Japan. Sea otters have about 26,000 to 165,000 hairs per square centimeters of skin.[2] They have a rich fur for which humans hunted them almost to extinction. They frequently carry a rock in a pouch under their forearm. They use this to smash open shells. This makes them one of the few animals that use tools. They grow to 1.0 to 1.5 m (3.3 to 4.9 ft) in length and weigh 30 kg (66 lb). Although once near extinction, they have begun to spread again, from remnant populations in California and Alaska.
 
 # European otter

@@ -2,8 +2,6 @@
 
 Dari Wikipedia bahasa Indonesia, ensiklopedia bebas
 
-Untuk hewan pengerat yang dapat membangun bendungan, lihat Biwara.
-
 Berang-berang[2] (bahasa Yunani: κάστορας, Kástoras) adalah mamalia karnivor di subfamili Lutrinae. Ketiga belas spesies berang-berang yang masih ada semuanya bersifat semiakuatik, akuatik, atau laut. Lutrinae adalah cabang dari keluarga Mustelidae, yang meliputi cerpelai, teledu, amunin, dan beruang sigung serta hewan lainnya.
 
 Ada kesalahpahaman bahwa istilah ini sama dengan biwara (beaver) di benua Amerika yang dikenal sebagai pembuat bendungan, tetapi biwara merupakan hewan yang berbeda dan mereka tergolong ke dalam famili Castoridae.

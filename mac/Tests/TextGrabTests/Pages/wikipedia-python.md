@@ -10,8 +10,6 @@ Python is widely taught as an introductory programming language.[42]
 
 # History
 
-Main article: History of Python
-
 Python was conceived in the late 1980s[11] by Guido van Rossum at Centrum Wiskunde & Informatica (CWI) in the Netherlands.[43] It was designed as a successor to the ABC programming language, which was inspired by SETL,[44] capable of exception handling and interfacing with the Amoeba operating system.[18] Python implementation began in December 1989.[43] Van Rossum first released it in 1991 as Python 0.9.0.[43] Van Rossum assumed sole responsibility for the project, as the lead developer, until 12 July 2018, when he announced his "permanent vacation" from responsibilities as Python's "benevolent dictator for life" (BDFL); this title was bestowed on him by the Python community to reflect his long-term commitment as the project's chief decision-maker.[45][c] In January 2019, active Python core developers elected a five-member Steering Council to lead the project.[46][47]
 
 The name Python derives from the British comedy series Monty Python's Flying Circus.[48] (See § Naming.)
@@ -64,13 +62,9 @@ There are 3 kinds of PEPs, with those are being standards track PEP,[note 2] Inf
 
 # Syntax and semantics
 
-Main article: Python syntax and semantics
-
 Python is meant to be an easily readable language. Its formatting is visually uncluttered and often uses English keywords where other languages use punctuation. Unlike many other languages, it does not use curly brackets to delimit blocks, and semicolons after statements are allowed but rarely used. It has fewer syntactic exceptions and special cases than C or Pascal.[86]
 
 # Indentation
-
-Further information: Python syntax and semantics § Indentation
 
 Python uses whitespace indentation, rather than curly brackets or keywords, to delimit blocks. An increase in indentation comes after certain statements; a decrease in indentation signifies the end of the current block.[87] Thus, the program's visual structure accurately represents its semantic structure.[88] This feature is sometimes termed the off-side rule. Some other languages use indentation this way; but in most, indentation has no semantic meaning. The recommended indent size is four spaces.[89]
 
@@ -168,8 +162,6 @@ As of 1 October 2026, the Python Package Index (PyPI), the official repository f
 
 # Development environments
 
-See also: Comparison of integrated development environments § Python
-
 Python implementations (including CPython) include a read–eval–print loop (REPL); this permits the environment to function as a command line interpreter, with which users enter statements sequentially and receive results immediately.[124]
 
 Also, CPython is bundled with an integrated development environment (IDE) called IDLE.[125]
@@ -185,8 +177,6 @@ PythonAnywhere, a browser-based IDE and hosting environment;[129][130] and
 Canopy, a commercial IDE from Enthought that emphasizes scientific computing.[131][132]
 
 # Implementations
-
-See also: List of Python software § Python implementations
 
 # Reference implementation
 
