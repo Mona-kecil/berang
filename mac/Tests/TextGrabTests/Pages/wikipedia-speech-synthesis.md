@@ -20,6 +20,8 @@ The quality of a speech synthesizer is judged by its similarity to the human voi
 
 A text-to-speech system (or "engine") is composed of two parts:[4] a front-end and a back-end. The front-end has two major tasks. First, it converts raw text containing symbols like numbers and abbreviations into the equivalent of written-out words. This process is often called text normalization, pre-processing, or tokenization. The front-end then assigns phonetic transcriptions to each word, and divides and marks the text into prosodic units, like phrases, clauses, and sentences. The process of assigning phonetic transcriptions to words is called text-to-phoneme or grapheme-to-phoneme conversion. Phonetic transcriptions and prosody information together make up the symbolic linguistic representation that is output by the front-end. The back-end—often referred to as the synthesizer—then converts the symbolic linguistic representation into sound. In certain systems, this part includes the computation of the target prosody (pitch contour, phoneme durations),[5] which is then imposed on the output speech.
 
+# History
+
 editedit source
 
 Long before the invention of electronic signal processing, some people tried to build machines to emulate human speech.[6][better source needed] There were also legends of the existence of "Brazen Heads", such as those involving Pope Silvester II (d. 1003 AD), Albertus Magnus (1198–1280), and Roger Bacon (1214–1294).[7]
@@ -29,6 +31,8 @@ In 1779, the German-Danish scientist Christian Gottlieb Kratzenstein won the fir
 In the 1930s, Bell Labs developed the vocoder, which automatically analyzed speech into its fundamental tones and resonances. From his work on the vocoder, Homer Dudley developed a keyboard-operated voice-synthesizer called The Voder (Voice Demonstrator), which he exhibited at the 1939 New York World's Fair.
 
 Franklin S. Cooper and his colleagues at Haskins Laboratories built the pattern playback in the late 1940s and completed it in 1950. There were several different versions of this hardware device; only one currently survives. The machine converts pictures of the acoustic patterns of speech in the form of a spectrogram back into sound. Using this device, Alvin Liberman and colleagues discovered acoustic cues for the perception of phonetic segments (consonants and vowels).
+
+# Electronic devices
 
 editedit source
 
@@ -58,6 +62,8 @@ Synthesized voices typically sounded male until 1990, when Ann Syrdal, at AT&T B
 
 Ray Kurzweil predicted in 2005 that as the cost-performance ratio caused speech synthesizers to become cheaper and more accessible, more people would benefit from the use of text-to-speech programs.[32]
 
+# Artificial intelligence
+
 editedit source
 
 See also: Deep learning speech synthesis
@@ -72,11 +78,15 @@ In January 2023, ElevenLabs launched its browser-based text-to-speech platform, 
 
 In March 2024, OpenAI corroborated the 15 second benchmark to clone a human's voice.[53] However, they deemed their Voice Engine tool "too risky" for general release, stating that they would only release a preview and not release the technology for public use.[54]
 
+# Synthesizer technologies
+
 editedit source
 
 The most important qualities of a speech synthesis system are naturalness and intelligibility.[55] Naturalness describes how closely the output sounds like human speech, while intelligibility is the ease with which the output is understood. The ideal speech synthesizer is both natural and intelligible. Speech synthesis systems usually try to maximize both characteristics.
 
 The two primary technologies generating synthetic speech waveforms are concatenative synthesis and formant synthesis. Each technology has strengths and weaknesses, and the intended uses of a synthesis system will typically determine which approach is used.
+
+# Concatenation synthesis
 
 editedit source
 
@@ -84,21 +94,29 @@ Main article: Concatenative synthesis
 
 Concatenative synthesis is based on the concatenation (stringing together) of segments of recorded speech. Generally, concatenative synthesis produces the most natural-sounding synthesized speech. However, differences between natural variations in speech and the nature of the automated techniques for segmenting the waveforms sometimes result in audible glitches in the output. There are three main sub-types of concatenative synthesis.
 
+# Unit selection synthesis
+
 editedit source
 
 Unit selection synthesis uses large databases of recorded speech. During database creation, each recorded utterance is segmented into some or all of the following: individual phones, diphones, half-phones, syllables, morphemes, words, phrases, and sentences. Typically, the division into segments is done using a specially modified speech recognizer set to a "forced alignment" mode with some manual correction afterward, using visual representations such as the waveform and spectrogram.[56] An index of the units in the speech database is then created based on the segmentation and acoustic parameters like the fundamental frequency (pitch), duration, position in the syllable, and neighboring phones. At run time, the desired target utterance is created by determining the best chain of candidate units from the database (unit selection). This process is typically achieved using a specially weighted decision tree.
 
 Unit selection provides the greatest naturalness, because it applies only a small amount of digital signal processing (DSP) to the recorded speech. DSP often makes recorded speech sound less natural, although some systems use a small amount of signal processing at the point of concatenation to smooth the waveform. The output from the best unit-selection systems is often indistinguishable from real human voices, especially in contexts for which the TTS system has been tuned. However, maximum naturalness typically require unit-selection speech databases to be very large, in some systems ranging into the gigabytes of recorded data, representing dozens of hours of speech.[57] Also, unit selection algorithms have been known to select segments from a place that results in less than ideal synthesis (e.g. minor words become unclear) even when a better choice exists in the database.[58] Recently, researchers have proposed various automated methods to detect unnatural segments in unit-selection speech synthesis systems.[59]
 
+# Diphone synthesis
+
 editedit source
 
 Diphone synthesis uses a minimal speech database containing all the diphones (sound-to-sound transitions) occurring in a language. The number of diphones depends on the phonotactics of the language: for example, Spanish has about 800 diphones, and German about 2500. In diphone synthesis, only one example of each diphone is contained in the speech database. At runtime, the target prosody of a sentence is superimposed on these minimal units by means of digital signal processing techniques such as linear predictive coding, PSOLA[60] or MBROLA.[61] or more recent techniques such as pitch modification in the source domain using discrete cosine transform.[62] Diphone synthesis suffers from the sonic glitches of concatenative synthesis and the robotic-sounding nature of formant synthesis, and has few of the advantages of either approach other than small size. As such, its use in commercial applications is declining,[citation needed] although it continues to be used in research because there are a number of freely available software implementations. An early example of Diphone synthesis is a teaching robot, Leachim, that was invented by Michael J. Freeman.[63] Leachim contained information regarding class curricular and certain biographical information about the students whom it was programmed to teach.[64] It was tested in a fourth grade classroom in the Bronx, New York.[65][66]
+
+# Domain-specific synthesis
 
 editedit source
 
 Domain-specific synthesis concatenates prerecorded words and phrases to create complete utterances. It is used in applications where the variety of texts the system will output is limited to a particular domain, like transit schedule announcements or weather reports.[67] The technology is very simple to implement, and has been in commercial use for a long time, in devices like talking clocks and calculators. The level of naturalness of these systems can be very high because the variety of sentence types is limited, and they closely match the prosody and intonation of the original recordings.[citation needed]
 
 Because these systems are limited by the words and phrases in their databases, they are not general-purpose and can only synthesize the combinations of words and phrases with which they have been preprogrammed. The blending of words within naturally spoken language however can still cause problems unless the many variations are taken into account. For example, in non-rhotic dialects of English the "r" in words like "clear" /ˈklɪə/ is usually only pronounced when the following word has a vowel as its first letter (e.g. "clear out" is realized as /ˌklɪəɹˈʌʊt/). Likewise in French, many final consonants become no longer silent if followed by a word that begins with a vowel, an effect called liaison. This alternation cannot be reproduced by a simple word-concatenation system, which would require additional complexity to be context-sensitive.
+
+# Formant synthesis
 
 editedit source
 
@@ -107,6 +125,8 @@ Formant synthesis does not use human speech samples at runtime. Instead, the syn
 Examples of non-real-time but highly accurate intonation control in formant synthesis include the work done in the late 1970s for the Texas Instruments toy Speak & Spell, and in the early 1980s Sega arcade machines[69] and in many Atari, Inc. arcade games[70] using the TMS5220 LPC Chips. Creating proper intonation for these projects was painstaking, and the results have yet to be matched by real-time text-to-speech interfaces.[71][when?]
 
 For tonal languages, such as Chinese or Taiwanese language, there are different levels of tone sandhi required and sometimes the output of speech synthesizer may result in the mistakes of tone sandhi.[72]
+
+# Articulatory synthesis
 
 editedit source
 
@@ -118,15 +138,21 @@ Until recently, articulatory synthesis models have not been incorporated into co
 
 More recent synthesizers, developed by Jorge C. Lucero and colleagues, incorporate models of vocal fold biomechanics, glottal aerodynamics and acoustic wave propagation in the bronchi, trachea, nasal and oral cavities, and thus constitute full systems of physics-based speech simulation.[73][74]
 
+# HMM-based synthesis
+
 editedit source
 
 HMM-based synthesis is a synthesis method based on hidden Markov models, also called Statistical Parametric Synthesis. In this system, the frequency spectrum (vocal tract), fundamental frequency (voice source), and duration (prosody) of speech are modeled simultaneously by HMMs. Speech waveforms are generated from HMMs themselves based on the maximum likelihood criterion.[75]
+
+# Sinewave synthesis
 
 editedit source
 
 Main article: Sinewave synthesis
 
 Sinewave synthesis is a technique for synthesizing speech by replacing the formants (main bands of energy) with pure tone whistles.[76]
+
+# Deep learning-based synthesis
 
 editedit source
 
@@ -137,6 +163,8 @@ Duration: 6 seconds.
 Speech synthesis example using the HiFi-GAN neural vocoder
 
 Deep learning speech synthesis uses deep neural networks (DNN) to produce artificial speech from text (text-to-speech) or spectrum (vocoder). The deep neural networks are trained using a large amount of recorded speech and, in the case of a text-to-speech system, the associated labels and/or input text.
+
+# Audio deepfakes
 
 editedit source
 
@@ -152,7 +180,11 @@ Initially developed with the intent to enhance various aspects of human life, it
 
 In 2023, VICE reporter Joseph Cox published findings that he had recorded five minutes of himself talking and then used a tool developed by ElevenLabs to create voice deepfakes that defeated a bank's voice-authentication system.[84]
 
+# Challenges
+
 editedit source
+
+# Text normalization challenges
 
 editedit source
 
@@ -166,6 +198,8 @@ Deciding how to convert numbers is another problem that TTS systems have to addr
 
 Similarly, abbreviations can be ambiguous. For example, the abbreviation "in" for "inches" must be differentiated from the word "in", and the address "12 St John St." uses the same abbreviation for both "Saint" and "Street". TTS systems with intelligent front ends can make educated guesses about ambiguous abbreviations, while others provide the same result in all cases, resulting in nonsensical (and sometimes comical) outputs, such as "Ulysses S. Grant" being rendered as "Ulysses South Grant".
 
+# Text-to-phoneme challenges
+
 editedit source
 
 This section does not cite any sources. Please help improve this section by adding citations to reliable sources. Unsourced material may be challenged and removed. (April 2023) (Learn how and when to remove this message)
@@ -176,11 +210,15 @@ Each approach has advantages and drawbacks. The dictionary-based approach is qui
 
 Languages with a phonemic orthography have a very regular writing system, and the prediction of the pronunciation of words based on their spellings is quite successful. Speech synthesis systems for such languages often use the rule-based method extensively, resorting to dictionaries only for those few words, like foreign names and loanwords, whose pronunciations are not obvious from their spellings. On the other hand, speech synthesis systems for languages like English, which have extremely irregular spelling systems, are more likely to rely on dictionaries, and to use rule-based methods only for unusual words, or words that are not in their dictionaries.
 
+# Evaluation challenges
+
 editedit source
 
 The consistent evaluation of speech synthesis systems may be difficult because of a lack of universally agreed objective evaluation criteria. Different organizations often use different speech data. The quality of speech synthesis systems also depends on the quality of the production technique (which may involve analogue or digital recording) and on the facilities used to replay the speech. Evaluating speech synthesis systems has therefore often been compromised by differences between production techniques and replay facilities.
 
 Since 2005, however, some researchers have started to evaluate speech synthesis systems using a common speech dataset.[86]
+
+# Prosodics and emotional content
 
 editedit source
 
@@ -188,11 +226,27 @@ See also: Emotional speech recognition and Prosody (linguistics)
 
 A study in the journal Speech Communication by Amy Drahota and colleagues at the University of Portsmouth, UK, reported that listeners to voice recordings could determine, at better than chance levels, whether or not the speaker was smiling.[87][88][89] It was suggested that identification of the vocal features that signal emotional content may be used to help make synthesized speech sound more natural. One of the related issues is modification of the pitch contour of the sentence, depending upon whether it is an affirmative, interrogative or exclamatory sentence. One of the techniques for pitch modification[62] uses discrete cosine transform in the source domain (linear prediction residual). Such pitch synchronous pitch modification techniques need a priori pitch marking of the synthesis speech database using techniques such as epoch extraction using dynamic plosion index applied on the integrated linear prediction residual of the voiced regions of speech.[90] In general, prosody remains a challenge for speech synthesizers, and is an active research topic.
 
+# Dedicated hardware
+
 editedit source
+
+Icophone
+
+General Instrument SP0256-AL2
+
+National Semiconductor DT1050 Digitalker (Mozer – Forrest Mozer)
+
+Texas Instruments LPC Speech Chips
+
+[91]
+
+# Hardware and software systems
 
 editedit source
 
 Popular systems offering speech synthesis as a built-in capability.
+
+# Texas Instruments
 
 editedit source
 
@@ -204,9 +258,13 @@ TI-99/4A speech demo using the built-in vocabulary
 
 In the early 1980s, TI was known as a pioneer in speech synthesis, and a highly popular plug-in speech synthesizer module was available for the TI-99/4 and 4A. Speech synthesizers were offered free with the purchase of a number of cartridges and were used by many TI-written video games (games offered with speech during this promotion included Alpiner and Parsec). The synthesizer uses a variant of linear predictive coding and has a small in-built vocabulary. The original intent was to release small cartridges that plugged directly into the synthesizer unit, which would increase the device's built-in vocabulary. However, the success of software text-to-speech in the Terminal Emulator II cartridge canceled that plan.
 
+# Mattel
+
 editedit source
 
 The Mattel Intellivision game console offered the Intellivoice Voice Synthesis module in 1982. It included the SP0256 Narrator speech synthesizer chip on a removable cartridge. The Narrator had 2kB of Read-Only Memory (ROM), and this was utilized to store a database of generic words that could be combined to make phrases in Intellivision games. Since the Orator chip could also accept speech data from external memory, any additional words or phrases needed could be stored inside the cartridge itself. The data consisted of strings of analog-filter coefficients to modify the behavior of the chip's synthetic vocal-tract model, rather than simple digitized samples.
+
+# SAM
 
 editedit source
 
@@ -215,6 +273,8 @@ Duration: 18 seconds.
 A demo of SAM on the C64
 
 Also released in 1982, Software Automatic Mouth was the first commercial all-software voice synthesis program. It was later used as the basis for Macintalk. The program was available for non-Macintosh Apple computers (including the Apple II, and the Lisa), various Atari models and the Commodore 64. The Apple version preferred additional hardware that contained DACs, although it could instead use the computer's one-bit audio output (with the addition of much distortion) if the card was not present. The Atari made use of the embedded POKEY audio chip. Speech playback on the Atari normally disabled interrupt requests and shut down the ANTIC chip during vocal output. The audible output is extremely distorted speech when the screen is on. The Commodore 64 made use of the 64's embedded SID audio chip.
+
+# Atari
 
 editedit source
 
@@ -225,6 +285,8 @@ Atari ST speech synthesis demo
 Arguably, the first speech system integrated into an operating system was the circa 1983 unreleased Atari 1400XL/1450XL computers. These used the Votrax SC01 chip and a finite-state machine to enable World English Spelling text-to-speech synthesis.[92]
 
 The Atari ST computers were sold with "stspeech.tos" on floppy disk.
+
+# Apple
 
 editedit source
 
@@ -238,9 +300,13 @@ MacinTalk 2 demo featuring the Mr. Hughes and Marvin voices
 
 The first speech system integrated into an operating system that shipped in quantity was Apple Computer's MacInTalk. The software was licensed from third-party developers Joseph Katz and Mark Barton (later, SoftVoice, Inc.) and was featured during the 1984 introduction of the Macintosh computer. This January demo required 512 kilobytes of RAM. As a result, it could not run in the 128 kilobytes of RAM the first Mac actually shipped with.[93] So, the demo was accomplished with a prototype 512k Mac, although those in attendance were not told of this and the synthesis demo created considerable excitement for the Macintosh. In the early 1990s Apple expanded its capabilities offering system wide text-to-speech support. With the introduction of faster PowerPC-based computers they included higher quality voice sampling. Apple also introduced speech recognition into its systems which provided a fluid command set. More recently, Apple has added sample-based voices. Starting as a curiosity, the speech system of Apple Macintosh has evolved into a fully supported program, PlainTalk, for people with vision problems. VoiceOver was for the first time featured in 2005 in Mac OS X Tiger (10.4). During 10.4 (Tiger) and first releases of 10.5 (Leopard) there was only one standard voice shipping with Mac OS X. Starting with 10.6 (Snow Leopard), the user can choose out of a wide range list of multiple voices. VoiceOver voices feature the taking of realistic-sounding breaths between sentences, as well as improved clarity at high read rates over PlainTalk. Mac OS X also includes say, a command-line based application that converts text to audible speech. The AppleScript Standard Additions includes a say verb that allows a script to use any of the installed voices and to control the pitch, speaking rate and modulation of the spoken text.
 
+# Amazon
+
 editedit source
 
 Used in Alexa and as Software as a Service in AWS[94] (from 2017).
+
+# AmigaOS
 
 editedit source
 
@@ -252,6 +318,8 @@ The second operating system to feature advanced speech synthesis capabilities wa
 
 Despite the American English phoneme limitation, an unofficial version with multilingual speech synthesis was developed. This made use of an enhanced version of the translator library which could translate a number of languages, given a set of rules for each language.[96]
 
+# Microsoft Windows
+
 editedit source
 
 See also: Microsoft Agent
@@ -259,6 +327,8 @@ See also: Microsoft Agent
 Modern Windows desktop systems can use SAPI 4 and SAPI 5 components to support speech synthesis and speech recognition. SAPI 4.0 was available as an optional add-on for Windows 95 and Windows 98. Windows 2000 added Narrator, a text-to-speech utility for people who have visual impairment. Third-party programs such as JAWS for Windows, Window-Eyes, Non-visual Desktop Access, Supernova and System Access can perform various text-to-speech tasks such as reading text aloud from a specified website, email account, text document, the Windows clipboard, the user's keyboard typing, etc. Not all programs can use speech synthesis directly.[97] Some programs can use plug-ins, extensions or add-ons to read text aloud. Third-party programs are available that can read text from the system clipboard.
 
 Microsoft Speech Server is a server-based package for voice synthesis and recognition. It is designed for network use with web applications and call centers.
+
+# Votrax
 
 editedit source
 
@@ -270,13 +340,19 @@ Votrax Type 'N Talk speech synthesizer (1980)
 
 From 1971 to 1996, Votrax produced a number of commercial speech synthesizer components. A Votrax synthesizer was included in the first generation Kurzweil Reading Machine for the Blind.
 
+# Text-to-speech systems
+
 editedit source
 
 Text-to-speech (TTS) refers to the ability of computers to read text aloud. A TTS engine converts written text to a phonemic representation, then converts the phonemic representation to waveforms that can be output as sound. TTS engines with different languages, dialects and specialized vocabularies are available through third-party publishers.[98]
 
+# Android
+
 editedit source
 
 Version 1.6 of Android added support for speech synthesis (TTS).[99]
+
+# Internet
 
 editedit source
 
@@ -286,11 +362,37 @@ A growing field in Internet based TTS is web-based assistive technology, e.g. 'B
 
 Other work is being done in the context of the W3C through the W3C Audio Incubator Group with the involvement of The BBC and Google Inc.
 
+# Open source
+
 editedit source
 
 Some open-source software systems are available, such as:
 
+eSpeak which supports a broad range of languages.
+
+Festival Speech Synthesis System which uses diphone-based synthesis, as well as more modern and contemporary sounding techniques.
+
+gnuspeech which uses articulatory synthesis[101] from the Free Software Foundation.
+
+# Others
+
 editedit source
+
+Following the commercial failure of the hardware-based Intellivoice, gaming developers sparingly used software synthesis in later games.[102] Earlier systems from Atari, such as the Atari 5200 (Baseball) and the Atari 2600 (Quadrun and Open Sesame), also had games utilizing software synthesis.[103][104]
+
+Some e-book readers, such as the Amazon Kindle, Samsung E6, PocketBook eReader Pro, enTourage eDGe, and the Bebook Neo.
+
+The BBC Micro incorporated the Texas Instruments TMS5220 speech synthesis chip.
+
+Some models of Texas Instruments home computers produced in 1979 and 1981 (Texas Instruments TI-99/4 and TI-99/4A) were capable of text-to-phoneme synthesis or reciting complete words and phrases (text-to-dictionary), using a very popular Speech Synthesizer peripheral. TI used a proprietary codec to embed complete spoken phrases into applications, primarily video games.[105]
+
+IBM's OS/2 Warp 4 included VoiceType, a precursor to IBM ViaVoice.
+
+GPS Navigation units produced by Garmin, Magellan, TomTom and others use speech synthesis for automobile navigation.
+
+Yamaha produced a music synthesizer in 1999, the Yamaha FS1R which included a Formant synthesis capability. Sequences of up to 512 individual vowel and consonant formants could be stored and replayed, allowing short vocal phrases to be synthesized.
+
+# Digital sound-alikes
 
 editedit source
 
@@ -302,11 +404,21 @@ By 2019 the digital sound-alikes found their way to the hands of criminals as Sy
 
 This increases the stress on the disinformation situation coupled with the facts that
 
+Human image synthesis since the early 2000s has improved beyond the point of human's inability to tell a real human imaged with a real camera from a simulation of a human imaged with a simulation of a camera.
+
+2D video forgery techniques were presented in 2016 that allow near real-time counterfeiting of facial expressions in existing 2D video.[110]
+
+In SIGGRAPH 2017 an audio driven digital look-alike of upper torso of Barack Obama was presented by researchers from University of Washington. It was driven only by a voice track as source data for the animation after the training phase to acquire lip sync and wider facial information from training material consisting of 2D videos with audio had been completed.[111]
+
+# Speech synthesis markup languages
+
 editedit source
 
 A number of markup languages have been established for the rendition of text as speech in an XML-compliant format. The most recent is Speech Synthesis Markup Language (SSML), which became a W3C recommendation in 2004. Older speech synthesis markup languages include Java Speech Markup Language (JSML) and SABLE. Although each of these was proposed as a standard, none of them have been widely adopted.[citation needed]
 
 Speech synthesis markup languages are distinguished from dialogue markup languages. VoiceXML, for example, includes tags related to speech recognition, dialogue management and touchtone dialing, in addition to text-to-speech markup.[citation needed]
+
+# Applications
 
 editedit source
 
@@ -326,6 +438,8 @@ Content creators have used voice cloning tools to recreate their voices for podc
 
 Speech synthesis is a valuable computational aid for the analysis and assessment of speech disorders. A voice quality synthesizer, developed by Jorge C. Lucero et al. at the University of Brasília, simulates the physics of phonation and includes models of vocal frequency jitter and tremor, airflow noise and laryngeal asymmetries.[73] The synthesizer has been used to mimic the timbre of dysphonic speakers with controlled levels of roughness, breathiness and strain.[74]
 
+# Singing synthesis
+
 editedit source
 
 Duration: 3 minutes and 30 seconds.
@@ -339,127 +453,3 @@ Duration: 3 minutes and 43 seconds.
 "When Spring Comes" (2022) by Jamie Paige featuring vocals from the Synthesizer V AI voice bank ANRI, an example of artificial intelligence's applications in singing synthesis.
 
 In the 2010s, singing synthesis technology took advantage of the advances in artificial intelligence, deep listening and machine learning, to better represent the nuances of the human voice. New high-fidelity sample libraries combined with digital audio workstations facilitate editing in fine detail, such as shifting of formants, adjustment of vibrato, and adjustments to vowels and consonants. Sample libraries for various languages and various accents are available. With advancements in vocal synthesis, artists sometimes use sample libraries in lieu of backing singers.[131]
-
-editedit source
-
-editedit source
-
-editedit source
-
-Wikimedia Commons has media related to Speech synthesis.
-
-Categories
-
-# History
-
-# Electronic devices
-
-# Artificial intelligence
-
-# Synthesizer technologies
-
-# Concatenation synthesis
-
-# Unit selection synthesis
-
-# Diphone synthesis
-
-# Domain-specific synthesis
-
-# Formant synthesis
-
-# Articulatory synthesis
-
-# HMM-based synthesis
-
-# Sinewave synthesis
-
-# Deep learning-based synthesis
-
-# Audio deepfakes
-
-# Challenges
-
-# Text normalization challenges
-
-# Text-to-phoneme challenges
-
-# Evaluation challenges
-
-# Prosodics and emotional content
-
-# Dedicated hardware
-
-Icophone
-
-General Instrument SP0256-AL2
-
-National Semiconductor DT1050 Digitalker (Mozer – Forrest Mozer)
-
-Texas Instruments LPC Speech Chips
-
-[91]
-
-# Hardware and software systems
-
-# Texas Instruments
-
-# Mattel
-
-# SAM
-
-# Atari
-
-# Apple
-
-# Amazon
-
-# AmigaOS
-
-# Microsoft Windows
-
-# Votrax
-
-# Text-to-speech systems
-
-# Android
-
-# Internet
-
-# Open source
-
-eSpeak which supports a broad range of languages.
-
-Festival Speech Synthesis System which uses diphone-based synthesis, as well as more modern and contemporary sounding techniques.
-
-gnuspeech which uses articulatory synthesis[101] from the Free Software Foundation.
-
-# Others
-
-Following the commercial failure of the hardware-based Intellivoice, gaming developers sparingly used software synthesis in later games.[102] Earlier systems from Atari, such as the Atari 5200 (Baseball) and the Atari 2600 (Quadrun and Open Sesame), also had games utilizing software synthesis.[103][104]
-
-Some e-book readers, such as the Amazon Kindle, Samsung E6, PocketBook eReader Pro, enTourage eDGe, and the Bebook Neo.
-
-The BBC Micro incorporated the Texas Instruments TMS5220 speech synthesis chip.
-
-Some models of Texas Instruments home computers produced in 1979 and 1981 (Texas Instruments TI-99/4 and TI-99/4A) were capable of text-to-phoneme synthesis or reciting complete words and phrases (text-to-dictionary), using a very popular Speech Synthesizer peripheral. TI used a proprietary codec to embed complete spoken phrases into applications, primarily video games.[105]
-
-IBM's OS/2 Warp 4 included VoiceType, a precursor to IBM ViaVoice.
-
-GPS Navigation units produced by Garmin, Magellan, TomTom and others use speech synthesis for automobile navigation.
-
-Yamaha produced a music synthesizer in 1999, the Yamaha FS1R which included a Formant synthesis capability. Sequences of up to 512 individual vowel and consonant formants could be stored and replayed, allowing short vocal phrases to be synthesized.
-
-# Digital sound-alikes
-
-Human image synthesis since the early 2000s has improved beyond the point of human's inability to tell a real human imaged with a real camera from a simulation of a human imaged with a simulation of a camera.
-
-2D video forgery techniques were presented in 2016 that allow near real-time counterfeiting of facial expressions in existing 2D video.[110]
-
-In SIGGRAPH 2017 an audio driven digital look-alike of upper torso of Barack Obama was presented by researchers from University of Washington. It was driven only by a voice track as source data for the animation after the training phase to acquire lip sync and wider facial information from training material consisting of 2D videos with audio had been completed.[111]
-
-# Speech synthesis markup languages
-
-# Applications
-
-# Singing synthesis

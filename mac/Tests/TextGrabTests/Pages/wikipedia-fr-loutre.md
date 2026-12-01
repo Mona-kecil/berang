@@ -34,6 +34,8 @@ Les Lutrinae (Lutrinés) sont une sous-famille de mammifères carnivores de la f
 
 Ce groupe, décrit pour la première fois en 1838 par le zoologiste Charles-Lucien Bonaparte, dénombre quatorze espèces, fréquentant aussi bien les milieux d'eau douce que marins, et se nourrissant principalement de poissons, d’amphibiens ou de crustacés. Reconnues comme des espèces clés de voûte pour l'équilibre des écosystèmes, les loutres ont vu leur aire de répartition fortement régresser au cours du siècle dernier, à l'instar des castors avec lesquels elles partagent souvent leur habitat. En raison de leur discrétion naturelle, leur suivi scientifique repose sur l'analyse d'indices de présence ou la télémétrie, tandis que des programmes de protection, de réintroduction[2] ou de translocation[3] visent à stabiliser leurs populations[4],[5]. Les loutres occupent une place notable dans la culture et les mythologies des peuples du monde entier, où elles sont souvent associées à l'agilité ou à des facultés surnaturelles comme la métamorphose.
 
+# Noms, étymologie et définition
+
 modifiermodifier le code
 
 La loutre est définie comme étant un petit mammifère carnivore de la famille des Mustélidés[6],[7]. Cet animal semi-aquatique ou amphibie vit au bord des lacs et des cours d'eau, où il se nourrit principalement de poissons et de gibier d'eau[8],[9]. Morphologiquement, elle se caractérise par un corps allongé, des pattes palmées et une fourrure brune, courte et très épaisse[8].
@@ -43,6 +45,8 @@ Sur le plan historique et économique, la loutre a longtemps été chassée pour
 L'étymologie du mot remonte au latin lutra, mais sa forme actuelle en français, stabilisée après plusieurs variantes médiévales (telles que lutre ou loirre), s'explique probablement par l'influence du terme germanique correspondant (vieux francique otter)[10].
 
 L’espèce nominale pour cette terminologie est la Loutre d’Eurasie (Lutra lutra).
+
+# Animaux similaires à des loutres
 
 modifiermodifier le code
 
@@ -54,13 +58,21 @@ Le Vison d'Europe (Mustela lutreola) a pour autres dénominations : « Loutrelle
 
 Le Jaguarondi (Herpailurus yagouaroundi) a pour autre nom vernaculaire celui de « chat-loutre ».
 
+# Taxonomie
+
 modifiermodifier le code
+
+# Histoire taxonomique
 
 modifiermodifier le code
 
 Dans son Histoire naturelle (Tome VII), Buffon décrit la loutre parmi les animaux carnassiers, après le loup et le renard, mais avant la fouine et la belette. C’est un animal dit « vorace » de poisson. Bien qu'il note ses aptitudes physiques remarquables, notamment ses pattes palmées qui lui permettent de nager presque aussi vite qu'elle ne marche, il précise qu'elle n'est pas un animal pleinement amphibie car elle doit régulièrement remonter à la surface pour respirer. La loutre est difficile à apprivoiser une fois adulte, mais elle peut être dressée à pêcher pour son maître si elle est élevée au lait dès son plus jeune âge. Concernant son habitat, il indique qu'elle ne creuse pas de terrier mais occupe de manière opportuniste des cavités naturelles sous les racines ou les rochers[11]. Dans le tome XIII, Buffon complète ses observations en décrivant des espèces d'outre-mer. Il traite de la « Saricovienne », à savoir la loutre de mer ou l’Énhydre marine, qu'il distingue de la loutre commune par sa taille plus imposante, sa fourrure beaucoup plus épaisse, longue et d'un noir brillant, ainsi que par ses pattes arrière ressemblant à celles d'un phoque. Il note la grande valeur de sa peau, particulièrement prisée pour le commerce avec la Chine. Concernant la loutre du Canada, il note qu'elle ressemble à l'espèce européenne mais s'en distingue par sa plus grande taille et la couleur de son poil, plus noir et plus dense, caractéristiques qu'il attribue à la rigueur du climat nord-américain[12].
 
 Dans la dixième édition du Systema Naturae : les deux premières espèces de loutres décrites dans la taxonomie moderne sont[13] :
+
+La Loutre (Mustela lutra) ;
+
+La Saricovienne (Mustela lutris)
 
 Le genre nominal de la sous-famille : Lutra fut décrit pour la première fois en 1762 par le zoologiste français Mathurin Jacques Brisson dans la seconde édition de son ouvrage Regnum Animale, au sein de l'ordre des « Quadrupèdes » (Ordo XVI). Il y décrit notamment la loutre commune (Lutra castanei coloris) et introduit la « Loutre du Brésil » (Lutra brasiliensis). Brisson caractérise ce genre par la présence de cinq doigts à chaque pied, tous reliés entre eux par des membranes interdigitales (palmes), un pouce plus court que les autres doigts, ainsi que des oreilles très courtes et rondes placées sous la ligne des yeux[14].
 
@@ -74,6 +86,8 @@ La même année, le zoologiste britannique Reginald Innes Pocock, suggère égal
 
 Les loutres américaines, jusqu’ici relativement épargnées par les propositions de reclassement, firent l’objet d’une étude collective par Cornelis G. van Zyll de Jong, aboutissant à la proposition du genre Lontra, sur la base de caractéristiques anatomiques et ostéologiques, les rendant très nettement distincts des loutres de l’ancien monde, genre Lutra notamment[23].
 
+# Classification moderne
+
 modifiermodifier le code
 
 Cependant, cette proposition ne fut pas estimée comme vraiment importante et fut reléguée qu’à un simple synonyme. Ainsi, dans la première édition de Mammal Species of the World paru en 1982, les lutrinés sont réparties de la manière suivante[24] :
@@ -86,151 +100,21 @@ Mais en 1987, une nouvelle étude phylogénétique menée par van Zyll de Jong p
 
 Les loutre du clade eurasien verront leur classification sans cesse remise en cause au cours des années 2000-2010, mais c’est en 2022 où il sera proposer de supprimer les genre Aonyx, Amblonyx et Lutrogale au profit du simple genre Lutra pour l’ensemble du clade des loutres de l’ancien monde, hors Hydrictis[26].
 
+# Liste des genres et espèces actuels
+
 modifiermodifier le code
+
+# Phylogénie
 
 modifiermodifier le code
 
 Phylogénie des espèces actuelles de loutres (Lutrinae) d'après les études de Koepfli et al. (2008)[28] et de Ferran et al. (2024)[29] :
 
+# Taxons éteints
+
 modifiermodifier le code
 
 Sous-famille des Lutrinae
-
-modifiermodifier le code
-
-modifiermodifier le code
-
-Les loutres, qui forment la sous-famille des Lutrinés (Lutrinae), partagent une silhouette commune parfaitement adaptée à leur mode de vie semi-aquatique ou aquatique, caractérisée par un corps allongé, pointu et hydrodynamique, soutenu par des membres courts et robustes. Leurs dimensions et leur masse corporelle varient très largement selon les espèces. La plus petite représentante du groupe est la Loutre cendrée (Aonyx cinereus), dont la longueur du corps varie de 46,7 à 61 cm sans la queue, pour un poids allant de 2,7 à 3,5 kg[41],[42]. À l'opposé, la Loutre géante (Pteronura brasiliensis) est le plus long de tous les mustélidés, avec une taille comprise entre 1,5 et 1,7 m, et des observations historiques font même état de spécimens de 2,4 m, pour un poids pouvant atteindre 45 kg [carter 1]. L’Énhydre marine (Enhydra lutris) est quant à elle la plus lourde, les mâles pesant généralement entre 22 et 45 kg, et parfois jusqu'à 54 kg[43]. Un dimorphisme sexuel est fréquent chez la plupart des espèces, les mâles se révélant généralement plus imposants et lourds que les femelles[44],[45]. La Loutre féline (Lontra felina) fait cependant figure d'exception en ne présentant aucun dimorphisme sexuel[46].
-
-modifiermodifier le code
-
-Pour se propulser efficacement, la majorité des espèces sont munies de pattes aux membranes interdigitales, de palmes, très développées et de griffes robustes[47]. Toutefois, les espèces du groupe Aonyx (telles que la Loutre cendrée, la Loutre du Cap et la Loutre du Congo) se distinguent par une palmure très réduite, voire absente sur les pattes antérieures, couplée à des griffes atrophiées ou inexistantes[48],[49]. Cette adaptation singulière leur confère une dextérité exceptionnelle pour fouiller la boue à la recherche de proies au toucher[49],[50].
-
-La queue, toujours épaisse, musclée et s'effilant vers l'extrémité, agit comme un propulseur ou un gouvernail lors de la nage[51],[52]. Chez certaines espèces très spécialisées comme la Loutre géante ou la Loutre à pelage lisse, cette queue est aplatie et prend une forme caractéristique d'aile ou de losange[53],[54].
-
-Sur le plan physiologique, le squelette des loutres présente souvent une ostéosclérose, une densification osseuse qui réduit leur flottabilité et les aide à plonger ou à rester immergées[55]. Afin de s'orienter et de chasser dans des eaux sombres ou troubles, toutes les loutres sont pourvues de longues vibrisses, des moustaches, extrêmement sensibles, capables de détecter les mouvements, les courants et les variations de pression de l'eau[56]. Elles peuvent également obstruer hermétiquement leurs narines et leurs petites oreilles arrondies lorsqu'elles s'immergent[57]. Certaines loutres, comme la Loutre du Canada, sont en outre dotées d'une membrane nictitante, une paupière interne transparente qui protège leurs yeux sous l'eau[58].
-
-modifiermodifier le code
-
-Contrairement à la grande majorité des mammifères marins et semi-aquatiques (tels que les pinnipèdes ou les cétacés), les loutres sont dépourvues de couche de graisse isolante sous-cutanée[59]. Pour maintenir leur température corporelle dans des environnements aquatiques souvent froids, elles dépendent exclusivement de leur fourrure qui s'avère exceptionnellement dense, douce et imperméable[60].
-
-Ce pelage imperméable s'organise en deux couches : de longs poils de couverture, les jarres, qui repoussent l'eau, et un sous-poil très dense et court, la bourre, qui permet d'emprisonner une fine couche d'air isolante directement contre la peau[61]. La densité de cette fourrure est sans égal : la Loutre d'Eurasie possède en moyenne 70 000 poils par centimètre carré[62], tandis que l’Énhydre marine possède le pelage le plus dense de tout le règne animal, comptant entre 150 000 et 170 000 poils par centimètre carré[63].
-
-modifiermodifier le code
-
-Le crâne des loutres est généralement massif, large et plat, avec un museau court, de petites orbites oculaires et des oreilles peu proéminentes[48],[64]. L'aspect de la truffe, le rhinarium, diffère selon les espèces ; si elle est le plus souvent glabre, elle est au contraire entièrement recouverte de poils chez la Loutre de Sumatra (Lutra sumatrana)[65].
-
-La dentition de la majorité des lutrinés comprend 36 dents, à l'exception notable de la Loutre de mer qui n'en compte que 32 [66],[67]. La forme des dents reflète directement le régime alimentaire de chaque espèce. Les loutres principalement piscivores (comme la Loutre d'Eurasie, la Loutre à cou tacheté ou la Loutre du Canada) disposent de canines acérées et de dents carnassières très tranchantes pour saisir et sectionner les poissons glissants[64]. À l'inverse, les espèces se nourrissant majoritairement de crustacés ou de mollusques protégés par de dures carapaces, comme l’Énhydre ou la Loutre du Cap, ont développé des molaires larges, aplaties et arrondies, spécialisées dans le broyage[66],[48]. Chez certaines loutres, les mâchoires sont adaptées pour offrir une force de maintien considérable ; chez la Loutre à cou tacheté par exemple, la fosse mandibulaire enserre si étroitement le condyle de la mâchoire inférieure qu'aucun mouvement latéral n'est permis, facilitant ainsi la capture des proies[64].
-
-modifiermodifier le code
-
-modifiermodifier le code
-
-Les loutres démontrent une grande plasticité écologique, occupant une vaste gamme de milieux aquatiques à travers le monde. La majorité des espèces est inféodée aux écosystèmes d'eau douce tels que les rivières, les lacs, les marais, les tourbières et les forêts inondées[68],[45]. L'altitude n'est pas un frein pour certaines d'entre elles : la Loutre d'Eurasie et la Loutre méso-américaine (Lontra annectens) peuvent se rencontrer depuis le niveau de la mer jusqu'à des altitudes de 2 600 à plus de 4 100 mètres[68],[45].
-
-Si la plupart tolèrent les eaux saumâtres des estuaires ou des mangroves, deux espèces se démarquent par un mode de vie strictement marin : la Loutre féline (Lontra felina), qui habite les côtes rocheuses d'Amérique du Sud fortement exposées à la houle[69], et la Loutre de mer (Enhydra lutris), dans l'océan Pacifique Nord.
-
-Pour se reposer et élever leurs petits, la grande majorité des lutrinés aménagent des terriers (souvent appelés « catiches ») creusés dans les berges, sous les racines des arbres ou dans des cavités rocheuses. L'entrée de ces gîtes est fréquemment dissimulée sous le niveau de l'eau[70]. La Loutre de mer est la seule exception notable de la sous-famille : elle ne construit ni gîte ni terrier sur la terre ferme et passe l'intégralité de sa vie dans l'eau, s'enroulant souvent dans les forêts de varech pour éviter de dériver pendant son sommeil[71],[72].
-
-modifiermodifier le code
-
-Le rythme d'activité varie fortement selon les espèces et le niveau de perturbation humaine. Si beaucoup sont de mœurs crépusculaires ou nocturnes (comme la Loutre d'Eurasie ou la Loutre cendrée)[68],[73], d'autres, à l'instar de la Loutre géante (Pteronura brasiliensis) et de la l’énhydre marine, ont une activité strictement diurne[74],[75].
-
-Sur le plan social, les loutres s'étendent sur un spectre allant de la nature solitaire aux structures familiales complexes. Les loutres du genre Lontra et Lutra sont majoritairement solitaires ; les adultes ne se rencontrant que pour la reproduction[76]. À l'inverse, la Loutre géante, la Loutre à pelage lisse et la Loutre cendrée sont des animaux très grégaires vivant en groupes familiaux solidaires pouvant compter jusqu'à une quinzaine d'individus[75],[77]. Ces espèces très sociales disposent d'un répertoire vocal extrêmement riche ; la Loutre cendrée utilise au moins 12 cris distincts pour communiquer[78], et la Loutre géante signale les dangers ou réconforte ses congénères par divers aboiements, sifflements et roucoulements [duplaix 1].
-
-Toutes les loutres marquent leur territoire au moyen de sécrétions glandulaires et de leurs fèces, spécifiquement appelées « épreintes ». Déposées sur des rochers, des souches, ou regroupées dans des latrines bien en évidence, elles jouent un rôle crucial dans la communication olfactive intra-spécifique en signalant la présence et le statut reproducteur des individus[70],[79].
-
-modifiermodifier le code
-
-En tant que prédateurs d'eaux souvent froides, les loutres possèdent un métabolisme très élevé, indispensable pour contrer la déperdition thermique ; une Loutre de mer doit par exemple ingérer quotidiennement l'équivalent de 20 à 38 % de son propre poids[80].
-
-Bien qu'elles soient des prédateurs opportunistes, on observe deux grandes spécialisations alimentaires et techniques de chasse au sein de la sous-famille :
-
-Le recours à l'utilisation d'outils est par ailleurs documenté. L’Énhydre marine, unique mammifère marin à attraper le poisson avec ses pattes avant plutôt qu'avec ses dents, se sert fréquemment de grosses pierres qu'elle place sur sa poitrine comme une enclume pour briser la carapace des oursins et des ormeaux[84]. La Loutre du Cap adopte de manière analogue l'utilisation d'objets durs pour briser les coquilles de mollusques [85].
-
-modifiermodifier le code
-
-L'accouplement a très souvent lieu dans l'eau. Chez plusieurs espèces, dont la Loutre du Canada et la Loutre de mer, il existe un phénomène d'implantation différée (ou diapause embryonnaire) permettant de suspendre le développement de l'embryon pour que la naissance ne survienne qu'à une période propice de l'année au niveau climatique et alimentaire[86].
-
-La mise bas s'effectue presque toujours dans la sécurité d'un terrier riverain. Les portées comptent généralement de 1 à 5 loutrons qui naissent le plus souvent aveugles et vulnérables[52]. Chez les espèces solitaires, la mère élève seule sa progéniture[87]. Chez les espèces grégaires, comme la Loutre cendrée ou la Loutre géante, la cohésion familiale prime : le mâle ainsi que les frères et sœurs des portées précédentes participent activement à la protection, l'éducation et au nourrissage des petits [duplaix 2],[88].
-
-L’Énhydre marine se démarque radicalement lors de cette étape : la femelle met bas directement dans l'eau froide de l'océan, et un unique petit naît avec les yeux déjà ouverts. Il est doté d'une fourrure de naissance si dense et remplie d'air qu'il flotte naturellement comme un bouchon sans pouvoir couler, permettant à sa mère de le laisser ancré au varech en surface pendant qu'elle plonge chasser[89],[90].
-
-modifiermodifier le code
-
-modifiermodifier le code
-
-Depuis des siècles, la fourrure des loutres, exceptionnellement dense, chaude et imperméable, a été l'une des principales motivations de leur traque à travers le monde. En Europe, la Loutre d'Eurasie a été abattue sans relâche pour sa peau, jadis très prisée par les chapeliers pour confectionner des manteaux ou des couvre-chefs appelés « un loutre »[91]. Le summum de cette exploitation historique fut atteint avec la « Grande Chasse » à l’Énhydre marine (Enhydra lutris) dans le Pacifique Nord entre 1741 et 1911 ; sa fourrure, surnommée « or doux », était si recherchée sur les marchés asiatiques et européens que l'espèce frôla l'extinction, passant de 150 000 à seulement 1 000 ou 2 000 individus survivants[92]. En Amérique du Sud, la Loutre géante et la Loutre du Chili ont subi une pression de chasse commerciale similaire dans les années 1950 à 1970, ce qui a provoqué l'effondrement ou la fragmentation dramatique de leurs populations[93],[75].
-
-Dans d'autres régions, notamment en Afrique, la chasse est parfois d'ordre vivrier. Les Loutres à cou tacheté et les Loutres du Congo sont encore aujourd'hui braconnées pour fournir de la « viande de brousse » consommée localement, certaines traditions prêtant à leur viande des vertus aphrodisiaques ou un goût fortement aromatique apprécié[94],[50].
-
-modifiermodifier le code
-
-En tant que prédateurs souvent inféodés aux milieux aquatiques, les loutres entrent fréquemment en conflit direct avec les pêcheurs et les pisciculteurs. Dans le monde entier, elles sont souvent perçues comme des concurrentes accusées de vider les étangs ou de piller et déchirer les filets de pêche. C'est le cas historique de la Loutre d'Eurasie face aux propriétaires de viviers[91], de la Loutre méso-américaine ou de la Loutre à longue queue en Amérique[95], ainsi que des loutres africaines. En représailles, elles sont parfois intentionnellement abattues ou victimes de méthodes de pêche destructrices (explosifs, poisons)[45]. Des conflits similaires existent autour de la récolte d'ormeaux et d'oursins face aux Loutres de mer. Toutefois, la menace prédominante pour leur survie aujourd'hui est la destruction de leur habitat (aménagements hydrauliques, déforestation, drainage des marais) et l'intense pollution des cours d'eau. La pollution de l'eau et/ou des toxiques bioaccumulés dans leurs proies, ainsi que de la réduction des zones humides. Cela a été démontré au Danemark par l'analyse de la présence de cadmium dans leurs poils[96]. L'évaluation du degré de contamination de leur nourriture peut aussi être pratiquée par l'analyse chimique de leurs excréments, comme cela a été fait par exemple en Slovaquie pour le cadmium et le mercure, deux produits très toxiques, pour les reins notamment[97]. Superprédateurs au sommet de la chaîne alimentaire, les loutres bioaccumulent des polluants graves tels que les pesticides, les métaux lourds (le mercure lié à l'orpaillage en Amazonie), ou les PCB[98]. L’Énhydre, quant à elle, est particulièrement sensible aux marées noires (comme la catastrophe de l'Exxon Valdez), le pétrole détruisant le pouvoir isolant de son pelage et causant la mort par hypothermie[84]. Par ailleurs, de nombreuses noyades accidentelles ont lieu à cause d'engins de pêche, de casiers à écrevisses ou de nasses, auxquelles s'ajoutent les mortalités par collisions routières.
-
-modifiermodifier le code
-
-Bien que ces animaux demeurent sauvages, certaines cultures ont développé des pratiques d'apprivoisement très spécifiques. Autrefois en Suède, la Loutre d'Eurasie était parfois dressée pour pêcher et rapporter le poisson à son maître[91]. Cette technique de pêche à l'aide de loutres perdure aujourd'hui de manière traditionnelle dans le sud du Bangladesh, où les pêcheurs utilisent des Loutres à pelage lisse pour rabattre les bancs de poissons dans leurs filets[99]. Cependant, leur apparence attachante et ludique engendre aujourd'hui un effet pervers redoutable : le trafic lié aux Nouveaux Animaux de Compagnie (NAC). Le commerce illégal d'animaux sauvages sur Internet cible tout particulièrement la Loutre cendrée (l'espèce la plus braconnée à cette fin) et la Loutre à pelage lisse en Asie du Sud-Est[100],[101]. Dans la nature, les chasseurs n'hésitent pas à tuer les parents pour s'emparer des jeunes. Le maintien de ces animaux s'opère également dans les réseaux des jardins zoologiques et des aquariums mondiaux à des fins de conservation (programmes d'élevage SSP et EEP), d'étude et de sensibilisation du public.
-
-modifiermodifier le code
-
-Les loutres occupent une place proéminente dans les croyances et le patrimoine immatériel humain. En Amérique précolombienne, les Aztèques l'appelaient Ahuizotl (« l'épineux de l'eau ») et les Mayas Tzulá (« chien d'eau »)[45]. Chez les Mapuches au Chili, la loutre du Chili symbolise la vigueur et la prouesse sexuelle, les chamans ou chefs (loncos) utilisant traditionnellement sa graisse pour augmenter leur vitalité[102]. En Amazonie, des légendes indigènes (Achuar, Bororo, Ticuna) intègrent la Loutre géante comme des esprits de l'eau, ou l'associent aux origines du feu et de la pratique de fumer le tabac[103]. En Afrique, l'animal est au cœur de nombreuses pratiques magico-thérapeutiques et divinatoires : au Bénin, la tête, les yeux et le crâne de la Loutre à cou tacheté sont recherchés par les devins du culte du Fa (censés conférer la vision et le flair de l'animal), tandis que sa peau sert à se rendre invisible ou à recouvrir les tambours cérémoniels Egungun[94]. La Loutre du Congo fait l'objet de superstitions similaires ; elle est réputée donner des décharges électriques à qui la harponne, et sa peau conférerait l'invisibilité pour fuir ses ennemis[50]. En Eurasie, l'animal est ancré dans la mythologie nordique (le nain Ótr), irlandaise, ou encore dans la religion zoroastrienne où la tuer constitue un tabou[104]. Aujourd'hui, cet animal charismatique est devenu une véritable icône de la conservation de l'environnement. L'attrait du public est exploité positivement par l'écotourisme (rapportant des millions de dollars pour l'observation des Loutres de mer ou des Loutres géantes). Grâce aux réseaux sociaux, des loutres recueillies font l'objet d'un engouement viral, permettant de lever des fonds importants pour les fondations (comme les événements caritatifs de DougDoug pour la loutre Rosa à Monterey Bay) et apportant un réconfort moral mondial.
-
-Au Japon, la fascination est immense et les lutrinés s'illustre largement dans la culture pop moderne, c’est le cas de l’Énhydre marine dans des mangas comme Bonobono et Chiikawa, des jeux vidéos comme la franchise Pokémon avec les lignées évolutives de Mustébouée et Moustillon, ou dans la littérature primée[105]. De manière étonnante, à Singapour, l'adaptation urbaine réussie des Loutres à pelage lisse (notamment la famille de Bishan) a transformé l'animal sauvage en véritable mascotte locale au cœur de la ville[106].
-
-modifiermodifier le code
-
-modifiermodifier le code
-
-modifiermodifier le code
-
-modifiermodifier le code
-
-modifiermodifier le code
-
-modifiermodifier le code
-
-Sur les autres projets Wikimedia :
-
-Galerie : Lutrinés, sur Wikimedia Commons
-
-Catégorie : Lutrinés, sur Wikimedia Commons
-
-Lutrinae, sur Wikispecies
-
-Loutre, sur le Wiktionnaire
-
-Une catégorie est consacrée à ce sujet : Lutrinae.
-
-modifiermodifier le code
-
-modifiermodifier le code
-
-modifiermodifier le code
-
-Portail de la zoologie Portail des mammifères Portail de l’eau
-
-Catégories
-
-# Noms, étymologie et définition
-
-# Animaux similaires à des loutres
-
-# Taxonomie
-
-# Histoire taxonomique
-
-La Loutre (Mustela lutra) ;
-
-La Saricovienne (Mustela lutris)
-
-# Classification moderne
-
-# Liste des genres et espèces actuels
-
-# Phylogénie
-
-# Taxons éteints
 
 Genre Lutra
 
@@ -282,45 +166,131 @@ Genre †Vishnuonyx – Europe, Asie et Afrique, du Miocène supérieur au Plioc
 
 # Description
 
+modifiermodifier le code
+
 # Morphologie générale
+
+modifiermodifier le code
+
+Les loutres, qui forment la sous-famille des Lutrinés (Lutrinae), partagent une silhouette commune parfaitement adaptée à leur mode de vie semi-aquatique ou aquatique, caractérisée par un corps allongé, pointu et hydrodynamique, soutenu par des membres courts et robustes. Leurs dimensions et leur masse corporelle varient très largement selon les espèces. La plus petite représentante du groupe est la Loutre cendrée (Aonyx cinereus), dont la longueur du corps varie de 46,7 à 61 cm sans la queue, pour un poids allant de 2,7 à 3,5 kg[41],[42]. À l'opposé, la Loutre géante (Pteronura brasiliensis) est le plus long de tous les mustélidés, avec une taille comprise entre 1,5 et 1,7 m, et des observations historiques font même état de spécimens de 2,4 m, pour un poids pouvant atteindre 45 kg [carter 1]. L’Énhydre marine (Enhydra lutris) est quant à elle la plus lourde, les mâles pesant généralement entre 22 et 45 kg, et parfois jusqu'à 54 kg[43]. Un dimorphisme sexuel est fréquent chez la plupart des espèces, les mâles se révélant généralement plus imposants et lourds que les femelles[44],[45]. La Loutre féline (Lontra felina) fait cependant figure d'exception en ne présentant aucun dimorphisme sexuel[46].
 
 # Adaptations à la vie aquatique
 
+modifiermodifier le code
+
+Pour se propulser efficacement, la majorité des espèces sont munies de pattes aux membranes interdigitales, de palmes, très développées et de griffes robustes[47]. Toutefois, les espèces du groupe Aonyx (telles que la Loutre cendrée, la Loutre du Cap et la Loutre du Congo) se distinguent par une palmure très réduite, voire absente sur les pattes antérieures, couplée à des griffes atrophiées ou inexistantes[48],[49]. Cette adaptation singulière leur confère une dextérité exceptionnelle pour fouiller la boue à la recherche de proies au toucher[49],[50].
+
+La queue, toujours épaisse, musclée et s'effilant vers l'extrémité, agit comme un propulseur ou un gouvernail lors de la nage[51],[52]. Chez certaines espèces très spécialisées comme la Loutre géante ou la Loutre à pelage lisse, cette queue est aplatie et prend une forme caractéristique d'aile ou de losange[53],[54].
+
+Sur le plan physiologique, le squelette des loutres présente souvent une ostéosclérose, une densification osseuse qui réduit leur flottabilité et les aide à plonger ou à rester immergées[55]. Afin de s'orienter et de chasser dans des eaux sombres ou troubles, toutes les loutres sont pourvues de longues vibrisses, des moustaches, extrêmement sensibles, capables de détecter les mouvements, les courants et les variations de pression de l'eau[56]. Elles peuvent également obstruer hermétiquement leurs narines et leurs petites oreilles arrondies lorsqu'elles s'immergent[57]. Certaines loutres, comme la Loutre du Canada, sont en outre dotées d'une membrane nictitante, une paupière interne transparente qui protège leurs yeux sous l'eau[58].
+
 # Pelage et isolation thermique
+
+modifiermodifier le code
+
+Contrairement à la grande majorité des mammifères marins et semi-aquatiques (tels que les pinnipèdes ou les cétacés), les loutres sont dépourvues de couche de graisse isolante sous-cutanée[59]. Pour maintenir leur température corporelle dans des environnements aquatiques souvent froids, elles dépendent exclusivement de leur fourrure qui s'avère exceptionnellement dense, douce et imperméable[60].
+
+Ce pelage imperméable s'organise en deux couches : de longs poils de couverture, les jarres, qui repoussent l'eau, et un sous-poil très dense et court, la bourre, qui permet d'emprisonner une fine couche d'air isolante directement contre la peau[61]. La densité de cette fourrure est sans égal : la Loutre d'Eurasie possède en moyenne 70 000 poils par centimètre carré[62], tandis que l’Énhydre marine possède le pelage le plus dense de tout le règne animal, comptant entre 150 000 et 170 000 poils par centimètre carré[63].
 
 # Crâne et dentition
 
+modifiermodifier le code
+
+Le crâne des loutres est généralement massif, large et plat, avec un museau court, de petites orbites oculaires et des oreilles peu proéminentes[48],[64]. L'aspect de la truffe, le rhinarium, diffère selon les espèces ; si elle est le plus souvent glabre, elle est au contraire entièrement recouverte de poils chez la Loutre de Sumatra (Lutra sumatrana)[65].
+
+La dentition de la majorité des lutrinés comprend 36 dents, à l'exception notable de la Loutre de mer qui n'en compte que 32 [66],[67]. La forme des dents reflète directement le régime alimentaire de chaque espèce. Les loutres principalement piscivores (comme la Loutre d'Eurasie, la Loutre à cou tacheté ou la Loutre du Canada) disposent de canines acérées et de dents carnassières très tranchantes pour saisir et sectionner les poissons glissants[64]. À l'inverse, les espèces se nourrissant majoritairement de crustacés ou de mollusques protégés par de dures carapaces, comme l’Énhydre ou la Loutre du Cap, ont développé des molaires larges, aplaties et arrondies, spécialisées dans le broyage[66],[48]. Chez certaines loutres, les mâchoires sont adaptées pour offrir une force de maintien considérable ; chez la Loutre à cou tacheté par exemple, la fosse mandibulaire enserre si étroitement le condyle de la mâchoire inférieure qu'aucun mouvement latéral n'est permis, facilitant ainsi la capture des proies[64].
+
 # Écologie et comportement
+
+modifiermodifier le code
 
 # Habitats et milieux de vie
 
+modifiermodifier le code
+
+Les loutres démontrent une grande plasticité écologique, occupant une vaste gamme de milieux aquatiques à travers le monde. La majorité des espèces est inféodée aux écosystèmes d'eau douce tels que les rivières, les lacs, les marais, les tourbières et les forêts inondées[68],[45]. L'altitude n'est pas un frein pour certaines d'entre elles : la Loutre d'Eurasie et la Loutre méso-américaine (Lontra annectens) peuvent se rencontrer depuis le niveau de la mer jusqu'à des altitudes de 2 600 à plus de 4 100 mètres[68],[45].
+
+Si la plupart tolèrent les eaux saumâtres des estuaires ou des mangroves, deux espèces se démarquent par un mode de vie strictement marin : la Loutre féline (Lontra felina), qui habite les côtes rocheuses d'Amérique du Sud fortement exposées à la houle[69], et la Loutre de mer (Enhydra lutris), dans l'océan Pacifique Nord.
+
+Pour se reposer et élever leurs petits, la grande majorité des lutrinés aménagent des terriers (souvent appelés « catiches ») creusés dans les berges, sous les racines des arbres ou dans des cavités rocheuses. L'entrée de ces gîtes est fréquemment dissimulée sous le niveau de l'eau[70]. La Loutre de mer est la seule exception notable de la sous-famille : elle ne construit ni gîte ni terrier sur la terre ferme et passe l'intégralité de sa vie dans l'eau, s'enroulant souvent dans les forêts de varech pour éviter de dériver pendant son sommeil[71],[72].
+
 # Rythmes d'activité et structure sociale
 
+modifiermodifier le code
+
+Le rythme d'activité varie fortement selon les espèces et le niveau de perturbation humaine. Si beaucoup sont de mœurs crépusculaires ou nocturnes (comme la Loutre d'Eurasie ou la Loutre cendrée)[68],[73], d'autres, à l'instar de la Loutre géante (Pteronura brasiliensis) et de la l’énhydre marine, ont une activité strictement diurne[74],[75].
+
+Sur le plan social, les loutres s'étendent sur un spectre allant de la nature solitaire aux structures familiales complexes. Les loutres du genre Lontra et Lutra sont majoritairement solitaires ; les adultes ne se rencontrant que pour la reproduction[76]. À l'inverse, la Loutre géante, la Loutre à pelage lisse et la Loutre cendrée sont des animaux très grégaires vivant en groupes familiaux solidaires pouvant compter jusqu'à une quinzaine d'individus[75],[77]. Ces espèces très sociales disposent d'un répertoire vocal extrêmement riche ; la Loutre cendrée utilise au moins 12 cris distincts pour communiquer[78], et la Loutre géante signale les dangers ou réconforte ses congénères par divers aboiements, sifflements et roucoulements [duplaix 1].
+
+Toutes les loutres marquent leur territoire au moyen de sécrétions glandulaires et de leurs fèces, spécifiquement appelées « épreintes ». Déposées sur des rochers, des souches, ou regroupées dans des latrines bien en évidence, elles jouent un rôle crucial dans la communication olfactive intra-spécifique en signalant la présence et le statut reproducteur des individus[70],[79].
+
 # Alimentation et techniques de chasse
+
+modifiermodifier le code
+
+En tant que prédateurs d'eaux souvent froides, les loutres possèdent un métabolisme très élevé, indispensable pour contrer la déperdition thermique ; une Loutre de mer doit par exemple ingérer quotidiennement l'équivalent de 20 à 38 % de son propre poids[80].
+
+Bien qu'elles soient des prédateurs opportunistes, on observe deux grandes spécialisations alimentaires et techniques de chasse au sein de la sous-famille :
 
 Les loutres majoritairement piscivores (comme la Loutre d'Eurasie, la Loutre géante ou la Loutre du Canada), qui capturent les poissons directement avec leurs mâchoires[68],[81]. Dans ce groupe, la chasse coopérative existe chez les espèces grégaires : la Loutre à pelage lisse a été observée chassant en formation ondulante (en forme de V) pour rabattre la panique et concentrer les bancs de poissons[82], tandis que la Loutre géante peut coordonner ses attaques pour vaincre des proies redoutables comme de petits caïmans ou des anacondas [carter 2].
 
 Les loutres consommatrices de crustacés, mollusques et vers benthiques. Les espèces des groupe Aonyx (Loutre cendrée, Loutre du Cap) et la Loutre du Congo possèdent des pattes antérieures dotées de longs doigts extrêmement sensibles, sans griffes ou presque, idéales pour fouiller la boue à l'aveugle au seul toucher[50],[83].
 
+Le recours à l'utilisation d'outils est par ailleurs documenté. L’Énhydre marine, unique mammifère marin à attraper le poisson avec ses pattes avant plutôt qu'avec ses dents, se sert fréquemment de grosses pierres qu'elle place sur sa poitrine comme une enclume pour briser la carapace des oursins et des ormeaux[84]. La Loutre du Cap adopte de manière analogue l'utilisation d'objets durs pour briser les coquilles de mollusques [85].
+
 # Reproduction et cycle de vie
+
+modifiermodifier le code
+
+L'accouplement a très souvent lieu dans l'eau. Chez plusieurs espèces, dont la Loutre du Canada et la Loutre de mer, il existe un phénomène d'implantation différée (ou diapause embryonnaire) permettant de suspendre le développement de l'embryon pour que la naissance ne survienne qu'à une période propice de l'année au niveau climatique et alimentaire[86].
+
+La mise bas s'effectue presque toujours dans la sécurité d'un terrier riverain. Les portées comptent généralement de 1 à 5 loutrons qui naissent le plus souvent aveugles et vulnérables[52]. Chez les espèces solitaires, la mère élève seule sa progéniture[87]. Chez les espèces grégaires, comme la Loutre cendrée ou la Loutre géante, la cohésion familiale prime : le mâle ainsi que les frères et sœurs des portées précédentes participent activement à la protection, l'éducation et au nourrissage des petits [duplaix 2],[88].
+
+L’Énhydre marine se démarque radicalement lors de cette étape : la femelle met bas directement dans l'eau froide de l'océan, et un unique petit naît avec les yeux déjà ouverts. Il est doté d'une fourrure de naissance si dense et remplie d'air qu'il flotte naturellement comme un bouchon sans pouvoir couler, permettant à sa mère de le laisser ancré au varech en surface pendant qu'elle plonge chasser[89],[90].
 
 # Les loutres et l’Homme
 
+modifiermodifier le code
+
 # Chasse, braconnage et commerce de la fourrure
+
+modifiermodifier le code
+
+Depuis des siècles, la fourrure des loutres, exceptionnellement dense, chaude et imperméable, a été l'une des principales motivations de leur traque à travers le monde. En Europe, la Loutre d'Eurasie a été abattue sans relâche pour sa peau, jadis très prisée par les chapeliers pour confectionner des manteaux ou des couvre-chefs appelés « un loutre »[91]. Le summum de cette exploitation historique fut atteint avec la « Grande Chasse » à l’Énhydre marine (Enhydra lutris) dans le Pacifique Nord entre 1741 et 1911 ; sa fourrure, surnommée « or doux », était si recherchée sur les marchés asiatiques et européens que l'espèce frôla l'extinction, passant de 150 000 à seulement 1 000 ou 2 000 individus survivants[92]. En Amérique du Sud, la Loutre géante et la Loutre du Chili ont subi une pression de chasse commerciale similaire dans les années 1950 à 1970, ce qui a provoqué l'effondrement ou la fragmentation dramatique de leurs populations[93],[75].
+
+Dans d'autres régions, notamment en Afrique, la chasse est parfois d'ordre vivrier. Les Loutres à cou tacheté et les Loutres du Congo sont encore aujourd'hui braconnées pour fournir de la « viande de brousse » consommée localement, certaines traditions prêtant à leur viande des vertus aphrodisiaques ou un goût fortement aromatique apprécié[94],[50].
 
 # Conflits d'usage et menaces environnementales
 
+modifiermodifier le code
+
+En tant que prédateurs souvent inféodés aux milieux aquatiques, les loutres entrent fréquemment en conflit direct avec les pêcheurs et les pisciculteurs. Dans le monde entier, elles sont souvent perçues comme des concurrentes accusées de vider les étangs ou de piller et déchirer les filets de pêche. C'est le cas historique de la Loutre d'Eurasie face aux propriétaires de viviers[91], de la Loutre méso-américaine ou de la Loutre à longue queue en Amérique[95], ainsi que des loutres africaines. En représailles, elles sont parfois intentionnellement abattues ou victimes de méthodes de pêche destructrices (explosifs, poisons)[45]. Des conflits similaires existent autour de la récolte d'ormeaux et d'oursins face aux Loutres de mer. Toutefois, la menace prédominante pour leur survie aujourd'hui est la destruction de leur habitat (aménagements hydrauliques, déforestation, drainage des marais) et l'intense pollution des cours d'eau. La pollution de l'eau et/ou des toxiques bioaccumulés dans leurs proies, ainsi que de la réduction des zones humides. Cela a été démontré au Danemark par l'analyse de la présence de cadmium dans leurs poils[96]. L'évaluation du degré de contamination de leur nourriture peut aussi être pratiquée par l'analyse chimique de leurs excréments, comme cela a été fait par exemple en Slovaquie pour le cadmium et le mercure, deux produits très toxiques, pour les reins notamment[97]. Superprédateurs au sommet de la chaîne alimentaire, les loutres bioaccumulent des polluants graves tels que les pesticides, les métaux lourds (le mercure lié à l'orpaillage en Amazonie), ou les PCB[98]. L’Énhydre, quant à elle, est particulièrement sensible aux marées noires (comme la catastrophe de l'Exxon Valdez), le pétrole détruisant le pouvoir isolant de son pelage et causant la mort par hypothermie[84]. Par ailleurs, de nombreuses noyades accidentelles ont lieu à cause d'engins de pêche, de casiers à écrevisses ou de nasses, auxquelles s'ajoutent les mortalités par collisions routières.
+
 # Apprivoisement, braconnage et captivité
+
+modifiermodifier le code
+
+Bien que ces animaux demeurent sauvages, certaines cultures ont développé des pratiques d'apprivoisement très spécifiques. Autrefois en Suède, la Loutre d'Eurasie était parfois dressée pour pêcher et rapporter le poisson à son maître[91]. Cette technique de pêche à l'aide de loutres perdure aujourd'hui de manière traditionnelle dans le sud du Bangladesh, où les pêcheurs utilisent des Loutres à pelage lisse pour rabattre les bancs de poissons dans leurs filets[99]. Cependant, leur apparence attachante et ludique engendre aujourd'hui un effet pervers redoutable : le trafic lié aux Nouveaux Animaux de Compagnie (NAC). Le commerce illégal d'animaux sauvages sur Internet cible tout particulièrement la Loutre cendrée (l'espèce la plus braconnée à cette fin) et la Loutre à pelage lisse en Asie du Sud-Est[100],[101]. Dans la nature, les chasseurs n'hésitent pas à tuer les parents pour s'emparer des jeunes. Le maintien de ces animaux s'opère également dans les réseaux des jardins zoologiques et des aquariums mondiaux à des fins de conservation (programmes d'élevage SSP et EEP), d'étude et de sensibilisation du public.
 
 # Importance culturelle, mythologie et écotourisme
 
+modifiermodifier le code
+
+Les loutres occupent une place proéminente dans les croyances et le patrimoine immatériel humain. En Amérique précolombienne, les Aztèques l'appelaient Ahuizotl (« l'épineux de l'eau ») et les Mayas Tzulá (« chien d'eau »)[45]. Chez les Mapuches au Chili, la loutre du Chili symbolise la vigueur et la prouesse sexuelle, les chamans ou chefs (loncos) utilisant traditionnellement sa graisse pour augmenter leur vitalité[102]. En Amazonie, des légendes indigènes (Achuar, Bororo, Ticuna) intègrent la Loutre géante comme des esprits de l'eau, ou l'associent aux origines du feu et de la pratique de fumer le tabac[103]. En Afrique, l'animal est au cœur de nombreuses pratiques magico-thérapeutiques et divinatoires : au Bénin, la tête, les yeux et le crâne de la Loutre à cou tacheté sont recherchés par les devins du culte du Fa (censés conférer la vision et le flair de l'animal), tandis que sa peau sert à se rendre invisible ou à recouvrir les tambours cérémoniels Egungun[94]. La Loutre du Congo fait l'objet de superstitions similaires ; elle est réputée donner des décharges électriques à qui la harponne, et sa peau conférerait l'invisibilité pour fuir ses ennemis[50]. En Eurasie, l'animal est ancré dans la mythologie nordique (le nain Ótr), irlandaise, ou encore dans la religion zoroastrienne où la tuer constitue un tabou[104]. Aujourd'hui, cet animal charismatique est devenu une véritable icône de la conservation de l'environnement. L'attrait du public est exploité positivement par l'écotourisme (rapportant des millions de dollars pour l'observation des Loutres de mer ou des Loutres géantes). Grâce aux réseaux sociaux, des loutres recueillies font l'objet d'un engouement viral, permettant de lever des fonds importants pour les fondations (comme les événements caritatifs de DougDoug pour la loutre Rosa à Monterey Bay) et apportant un réconfort moral mondial.
+
+Au Japon, la fascination est immense et les lutrinés s'illustre largement dans la culture pop moderne, c’est le cas de l’Énhydre marine dans des mangas comme Bonobono et Chiikawa, des jeux vidéos comme la franchise Pokémon avec les lignées évolutives de Mustébouée et Moustillon, ou dans la littérature primée[105]. De manière étonnante, à Singapour, l'adaptation urbaine réussie des Loutres à pelage lisse (notamment la famille de Bishan) a transformé l'animal sauvage en véritable mascotte locale au cœur de la ville[106].
+
 # Calendrier et événements
+
+modifiermodifier le code
 
 Une Journée mondiale de la loutre (World Otter Day) est célébrée chaque année le dernier mercredi du mois de mai. Créée par l'International Otter Survival Fund (IOSF), cette journée internationale vise à sensibiliser le grand public et les décideurs aux menaces qui pèsent sur les treize espèces de loutres à travers le monde, tout en encourageant les actions de conservation pour protéger ce mammifère et son habitat aquatique[107].
 
 Le Jour de la loutre est le nom donné au 25e jour du mois de thermidor du calendrier républicain / révolutionnaire français[108], généralement chaque 12 août du calendrier grégorien.
 
 # Notes et références
+
+modifiermodifier le code
 
 Integrated Taxonomic Information System (ITIS), www.itis.gov, CC0 https://doi.org/10.5066/F7KH0KBK, consulté le 21 mai 2013.
 
@@ -540,11 +510,15 @@ Aubin-Louis Millin de Grandmaison 1793-1794, p. 83 [lire en ligne [archive]].
 
 # Nicole Duplaix
 
+modifiermodifier le code
+
 Duplaix, p. 552–561
 
 Duplaix, p. 576
 
 # Carter et Rosas
+
+modifiermodifier le code
 
 Carter et Rosas 1998, p. 2.
 
@@ -552,13 +526,31 @@ Carter et Rosas 1998, p. 15.
 
 # Bibliographie
 
+modifiermodifier le code
+
 (en) S.K. Carter et F.C.W. Rosas, « Biology and conservation of Giant Otter (Pteronura brasiliensis) », Mammal Review, vol. 27, no 1,‎ 1998, p. 1–26 (DOI 10.1111/j.1365-2907.1997.tb00370.x, lire en ligne [archive] [PDF], consulté le 6 novembre 2007)
 
 (en) Nicole Duplaix, « Observations on the ecology and behavior of the giant river otter Pteronura brasiliensis in Suriname », La Terre et la Vie - Revue d'écologie, vol. 34,‎ 1980, p. 495–620
 
 # Voir aussi
 
+modifiermodifier le code
+
+Sur les autres projets Wikimedia :
+
+Galerie : Lutrinés, sur Wikimedia Commons
+
+Catégorie : Lutrinés, sur Wikimedia Commons
+
+Lutrinae, sur Wikispecies
+
+Loutre, sur le Wiktionnaire
+
+Une catégorie est consacrée à ce sujet : Lutrinae.
+
 # Articles connexes
+
+modifiermodifier le code
 
 Castor
 
@@ -574,6 +566,8 @@ Vison
 
 # Bibliographie externe
 
+modifiermodifier le code
+
 (fr) Thierry Lodé 1999. « Grand Lieu : un refuge pour la loutre d'Europe », Le courrier de la nature, no 175.
 
 (en) Thierry Lodé 2005. « Efficiency of conservation shortcuts: an investigation with otters as umbrella species », Biological conservation, 126:523-527
@@ -583,6 +577,8 @@ Atlas Nature 2005. « Le régime alimentaire de la Loutre Européenne », « Le 
 Nicolas Dupieux, « La loutre, un témoin des rivières vivantes - L'exemple des Monts d'Ardèche : dans cahier consacré à l'eau en Ardèche... ses usages, ses enjeux, ses contraintes », Cahier de Mémoire d'Ardèche et Temps Présent, no 90,‎ 15 mai 2006
 
 # Liens externes
+
+modifiermodifier le code
 
 (en) Animal Diversity Web : Lutrinae [archive] (consulté le 21 mai 2013)
 
@@ -605,3 +601,7 @@ Ressource relative à la santé : Medical Subject Headings
 Ressource relative aux beaux-arts : Biblissima
 
 Notices dans des dictionnaires ou encyclopédies généralistes : Britannica [archive] Den Store Danske Encyklopædi [archive] Gran Enciclopèdia Catalana [archive] Universalis [archive]
+
+Portail de la zoologie Portail des mammifères Portail de l’eau
+
+Catégories

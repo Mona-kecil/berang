@@ -245,14 +245,22 @@ struct Reader {
             return
         }
         if node.role == "AXHeading" || children.contains(where: { $0.role == "AXStaticText" }) {
-            var block = BlockBuilder(), nested: [Node] = []
-            block.collect(node, nested: &nested)
+            var block = BlockBuilder(), parts: [BlockBuilder.Part] = []
+            block.collect(node, into: &parts)
+            parts.append(.text(block))
             let kind: Block.Kind = node.role == "AXHeading" ? .heading : .text
-            for b in block.build(kind, rendered: web ? node.rendered : nil) {
-                if kind == .heading && backMatter.contains(b.text.lowercased()) { done = true; return }
-                blocks.append(b)
+            var built = BlockBuilder.build(kind, parts.compactMap(\.text), rendered: web ? node.rendered : nil).makeIterator()
+            for part in parts {
+                if done { return }
+                switch part {
+                case .nested(let n): walk(n, depth: depth + 1)
+                case .text:
+                    for b in built.next()! {
+                        if kind == .heading && backMatter.contains(b.text.lowercased()) { done = true; return }
+                        blocks.append(b)
+                    }
+                }
             }
-            for n in nested { walk(n, depth: depth + 1) }
         } else {
             for child in children { walk(child, depth: depth + 1) }
         }
@@ -273,8 +281,15 @@ struct BlockBuilder {
     /// A skipped piece is text the browser shows but the listener should not hear, such as a caption.
     var pieces: [(element: AXUIElement, text: String, offset: Int, skipped: Bool)] = []
 
-    /// Gathers the text under `node`. Lists and headings inside it are left in `nested` to read as their own blocks.
-    fileprivate mutating func collect(_ node: Node, nested: inout [Node], depth: Int = 0) {
+    /// Text gathered up to a list or heading, or the list or heading, which reads as blocks of its own.
+    fileprivate enum Part {
+        case text(BlockBuilder), nested(Node)
+        var text: BlockBuilder? { if case .text(let b) = self { b } else { nil } }
+    }
+
+    /// Gathers the text under `node`. A list or heading inside it closes the text gathered so far into `parts`,
+    /// then follows it there, so it is read in its place on the page.
+    fileprivate mutating func collect(_ node: Node, into parts: inout [Part], depth: Int = 0) {
         if depth > maxDepth { return }
         if node.isSkipped {
             if node.role == kAXGroupRole || node.role == "AXTable", let text = node.rendered { skip(text, from: node.element) }
@@ -282,7 +297,12 @@ struct BlockBuilder {
         }
         if node.role == "AXStaticText", let v = node.value { append(v, from: node.element, at: 0) }
         for child in node.children {
-            if child.role == "AXList" || child.role == "AXHeading" { nested.append(child) } else { collect(child, nested: &nested, depth: depth + 1) }
+            if child.role == "AXList" || child.role == "AXHeading" {
+                parts += [.text(self), .nested(child)]
+                self = BlockBuilder()
+            } else {
+                collect(child, into: &parts, depth: depth + 1)
+            }
         }
     }
 
@@ -299,18 +319,35 @@ struct BlockBuilder {
     /// `rendered` is the browser's own text for the element. Safari trims the text pieces, so joining
     /// them loses the spaces around links, and neither browser puts line breaks in the pieces.
     func build(_ kind: Block.Kind, rendered: String? = nil) -> [Block] {
-        let blocks = rendered.flatMap { align(kind, $0) } ?? align(kind, pieces.filter { !$0.skipped }.map(\.text).joined()) ?? []
-        return blocks.filter { $0.text.contains { $0.isLetter || $0.isNumber } }
+        Self.build(kind, [self], rendered: rendered)[0]
+    }
+
+    /// The blocks of each builder, from the parts of one element in order. Each is looked for in `rendered`
+    /// after the one before it. When most of the pieces are missing from `rendered`, each builder joins its own.
+    static func build(_ kind: Block.Kind, _ builders: [BlockBuilder], rendered: String?) -> [[Block]] {
+        var start = 0
+        let aligned = rendered.map { r in builders.map { $0.align(kind, r, from: &start) } }
+        let blocks = if let aligned, aligned.map(\.found).reduce(0, +) >= aligned.map(\.missing).reduce(0, +) {
+            aligned.map(\.blocks)
+        } else {
+            builders.map { b in
+                var start = 0
+                let joined = b.align(kind, b.pieces.filter { !$0.skipped }.map(\.text).joined(), from: &start)
+                return joined.found >= joined.missing ? joined.blocks : []
+            }
+        }
+        return blocks.map { $0.filter { $0.text.contains { $0.isLetter || $0.isNumber } } }
     }
 
     /// Finds each piece in `source`, in order, then makes one block per line of `source`. Each block spans
     /// its first piece to its last, which drops list markers and nested blocks. A piece the browser does not
-    /// show, like a media player's "Elapsed: 0 seconds", is left out. Nil when most of the text is missing.
-    private func align(_ kind: Block.Kind, _ source: String) -> [Block]? {
+    /// show, like a media player's "Elapsed: 0 seconds", is left out. The search starts at `start` and moves it
+    /// past the last piece found. `found` and `missing` count the UTF-16 units of the pieces.
+    private func align(_ kind: Block.Kind, _ source: String, from start: inout Int) -> (blocks: [Block], found: Int, missing: Int) {
         let hay = Array(squash(source, keepingLines: true).utf16)
         // `beforeSkip` is where the search stood before skipped text moved it on. The browser can put skipped
         // text, like a floated caption, after the next piece, so that piece is searched for from there too.
-        var cursor = 0, lines: [[Run]] = [], line = -1, newlines = 0, beforeSkip: Int?, found = 0, missing = 0
+        var cursor = start, lines: [[Run]] = [], line = -1, newlines = 0, beforeSkip: Int?, found = 0, missing = 0
         for p in pieces {
             let raw = p.text.replacing("\u{FFFC}", with: "")
             let piece = squash(raw)
@@ -340,14 +377,15 @@ struct BlockBuilder {
             if newlines == line { lines[lines.count - 1].append(run) } else { lines.append([run]); line = newlines }
             cursor = run.range.upperBound
         }
-        if missing > found { return nil }
-        return lines.map { runs in
+        start = cursor
+        let blocks = lines.map { runs in
             let start = runs[0].range.lowerBound, end = runs[runs.count - 1].range.upperBound
             let text = String(decoding: hay[start..<end].map { $0 == newline ? space : $0 }, as: UTF16.self)
             return Block(kind: kind, text: text, runs: runs.map {
                 Run(element: $0.element, range: $0.range.lowerBound - start..<$0.range.upperBound - start, offset: $0.offset)
             })
         }
+        return (blocks, found, missing)
     }
 }
 
