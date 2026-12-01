@@ -215,6 +215,8 @@ A `v*` tag makes the release workflow build, sign, and zip the app. It also writ
 
 Kitten TTS 2 nano ships for ONNX Runtime and PyTorch. `mac/Sources/Kitten` runs it on MLX instead: it is mlx-audio-swift's port of Kitten 0.8 (MIT, see `mac/Sources/Kitten/LICENSE`), at nano's sizes, with the decoder's learned norm scales, uniform starting phases as in Kitten's PyTorch code, and one copy of the decoder's frames instead of one per frame. `berang-say kitten <folder> <reference>` compares it with kittenml's PyTorch output for the same tokens with noise off: on "The team met to plan the next release." the durations match to 0.00001 frames, the pitch to 0.2 Hz except at the last frames, and the spectrograms correlate at 0.993. It speaks 3.2 s of audio in 0.11 s.
 
+Kitten's word-to-sound step, Misaki, picks the sound of a word like "lives" or "read" from Apple's part-of-speech tagger, which misses some. `mac/Sources/Heteronyms` marks the words it can settle from the words around them: "lives", "live", past-tense "read", "content", "minute", "wound", and a spelled-out "A" as in "A T and T". It leaves a word alone when unsure. `bench/sounds/run.sh [cases.tsv]` says each sentence of `cases.tsv` (words Berang got wrong), `held-out.tsv` (written before the rules), or `fresh.tsv` (written after) through Kitten's own text step, and counts the words that sound as the file says. It needs Kitten installed.
+
 ### Engine benchmark
 
 `bench/` measures berang's three voices on an M1 MacBook Air (8 GB). 2 CPU threads stand in for an iPhone 13. Full table: [`bench/results/summary.md`](bench/results/summary.md). The three were picked from 11 local models and the macOS system voice; that comparison is in commit 30e6f5e.

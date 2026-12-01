@@ -1,4 +1,5 @@
 import Foundation
+import Heteronyms
 import HuggingFace
 import MLXAudioTTS
 
@@ -29,11 +30,12 @@ extension Kitten2 {
         try emit([Float](repeating: 0, count: Int(Self.pause * Double(Self.sampleRate))))
     }
 
-    /// The phonemes Kitten says for one chunk of text.
+    /// The phonemes Kitten says for one chunk of text. `Heteronyms` first marks the words whose sound Misaki's
+    /// part-of-speech tagger gets wrong, and sees the hyphens before they go.
     public static func phonemes(_ text: String, misaki: MisakiTextProcessor) throws -> String {
         // Misaki writes the hyphen in "per-project" or "twenty-one" as a dash, which Kitten pauses at, so a joined
         // word is said as two words in a row instead.
-        try misaki.process(text: text.replacing(/(\w)-(?=\w)/) { "\($0.1) " }, language: "en-us")
+        try misaki.process(text: Heteronyms.mark(text).replacing(/(\w)-(?=\w)/) { "\($0.1) " }, language: "en-us")
     }
 
     /// Phonemes cut at spaces into pieces Kitten was trained on.

@@ -15,7 +15,9 @@ let package = Package(
         .target(name: "TextGrab"),
         .target(name: "Speakable"),
         .target(name: "Keys"),
+        .target(name: "Heteronyms"),
         .target(name: "Kitten", dependencies: [
+            "Heteronyms",
             .product(name: "MLX", package: "mlx-swift"), .product(name: "MLXNN", package: "mlx-swift"),
             .product(name: "MLXFast", package: "mlx-swift"), .product(name: "MLXAudioCore", package: "mlx-audio-swift"),
             .product(name: "MLXAudioTTS", package: "mlx-audio-swift"), .product(name: "HuggingFace", package: "swift-huggingface"),
@@ -34,5 +36,6 @@ let package = Package(
         .testTarget(name: "TextGrabTests", dependencies: ["TextGrab"], exclude: ["Pages"]),
         .testTarget(name: "SpeakableTests", dependencies: ["Speakable"]),
         .testTarget(name: "KeysTests", dependencies: ["Keys"]),
+        .testTarget(name: "HeteronymsTests", dependencies: ["Heteronyms"]),
     ]
 )
