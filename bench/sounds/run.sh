@@ -1,9 +1,10 @@
 #!/bin/bash
 # Checks that Kitten says the words in cases.tsv as each case says, through Berang's own cleanup and phonemes.
-# usage: bench/sounds/run.sh   Needs Kitten installed in Berang, which brings the lexicons.
+# usage: bench/sounds/run.sh [cases.tsv]  Needs Kitten installed in Berang, which brings the lexicons.
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
+cases="$(cd "$(dirname "${1:-$here/cases.tsv}")" && pwd)/$(basename "${1:-$here/cases.tsv}")"
 cd "$here/../../mac"
 swift build -c release --product berang-say
 bin="$(swift build -c release --show-bin-path)"
@@ -15,4 +16,4 @@ if [ ! -f "$bin/mlx.metallib" ]; then
   cp "$shaders" "$bin/mlx.metallib"
 fi
 
-"$bin/berang-say" sounds "$here/cases.tsv"
+"$bin/berang-say" sounds "$cases"
