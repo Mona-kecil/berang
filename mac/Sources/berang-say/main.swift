@@ -1,8 +1,10 @@
 // Speaks text the way Berang does, chunk by chunk, for measuring word timing against a reference.
-// usage: berang-say synth <text-file> <dir>   Paragraphs are separated by blank lines. Writes one 24 kHz WAV per
+// usage: berang-say synth <text-file> <dir> [kitten[/voice]]
+//                                            Paragraphs are separated by blank lines. Writes one 24 kHz WAV per
 //                                            chunk, manifest.json, which lists each WAV with its text, and
 //                                            first-word.json: per paragraph, the seconds from its text to its
-//                                            first word's sound, on a warm voice.
+//                                            first word's sound, on a warm voice. Phonon speaks unless Kitten
+//                                            is named (its first-word.json is then empty).
 //        berang-say estimate <dir>           Writes estimates.json: each chunk's words with their estimated starts.
 //        berang-say previews <dir> [pocket] [kitten]  Writes <dir>/<engine>/<voice>.m4a: each voice saying the
 //                                            sample, at one loudness, for the app's preview clips. [pocket] and
@@ -45,7 +47,7 @@ struct SayError: Error, CustomStringConvertible {
 
 let args = CommandLine.arguments
 let usages = [
-    "synth": "synth <text-file> <dir>",
+    "synth": "synth <text-file> <dir> [kitten[/voice]]",
     "estimate": "estimate <dir>",
     "previews": "previews <dir> [pocket-folder [kitten-folder]]",
     "site": "site <text-file> [<dir> <voice> ...]",
@@ -272,21 +274,35 @@ do {
             try encoder.encode(timing).write(to: dir.appending(path: "timing.json"))
         }
     case "synth":
-        guard args.count == 4 else { usage("synth") }
+        guard args.count == 4 || args.count == 5 else { usage("synth") }
         let dir = URL(filePath: args[3])
         let text = try String(contentsOf: URL(filePath: args[2]), encoding: .utf8)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        let tts = try await Phonon.load(models: PhononModels.defaultDirectory, language: .english)
-        // The app keeps the voice loaded, so the first utterance's setup is not part of a reading.
-        _ = try await tts.synthesize("This sentence warms the voice up.")
+        // Phonon by default; "kitten" or "kitten/<voice>" speaks with Kitten as Berang installs it.
+        let kittenVoice = args.count == 5 && args[4].hasPrefix("kitten") ? args[4].split(separator: "/").dropFirst().first.map(String.init) ?? "eleanor" : nil
+        var kitten: (model: Kitten2, misaki: MisakiTextProcessor)?
+        var phonon: Phonon?
+        if kittenVoice != nil {
+            let misaki = MisakiTextProcessor(cache: Kitten2.lexicons(in: Kitten2.defaultFolder))
+            try await misaki.prepare()
+            kitten = (try Kitten2.load(folder: Kitten2.defaultFolder), misaki)
+        } else {
+            phonon = try await Phonon.load(models: PhononModels.defaultDirectory, language: .english)
+            // The app keeps the voice loaded, so the first utterance's setup is not part of a reading.
+            _ = try await phonon!.synthesize("This sentence warms the voice up.")
+        }
         var entries: [Entry] = [], firstWords: [Double] = []
         for (p, paragraph) in text.components(separatedBy: "\n\n").enumerated() where !paragraph.isEmpty {
             let clock = ContinuousClock.now
             for (c, chunk) in prepare(paragraph).enumerated() {
                 var samples: [Float] = [], firstAudio: Duration?
-                for try await part in tts.stream(chunk.text) {
-                    firstAudio = firstAudio ?? ContinuousClock.now - clock
-                    samples += part
+                if let kitten, let kittenVoice {
+                    try kitten.model.say(chunk.text, voice: kittenVoice, misaki: kitten.misaki) { samples += $0 }
+                } else if let phonon {
+                    for try await part in phonon.stream(chunk.text) {
+                        firstAudio = firstAudio ?? ContinuousClock.now - clock
+                        samples += part
+                    }
                 }
                 if c == 0, let firstAudio, let start = wordStarts(chunk.text, samples: samples).first {
                     firstWords.append(firstAudio / .seconds(1) + start)

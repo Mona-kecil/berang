@@ -1,0 +1,33 @@
+{
+ "classes": ["none", "comma", "long"],
+ "cases": [
+  {"text": "The per-project settings live in the config folder. Each team keeps its own copy.",
+   "gaps": [["per", "project", "none"], ["folder", "each", "long"]]},
+  {"text": "She turned twenty-one last spring, and her sister turned thirty-five the year before.",
+   "gaps": [["twenty", "one", "none"], ["spring", "and", "comma"], ["thirty", "five", "none"]]},
+  {"text": "We shipped it on Nov. 22, 2026, and the whole team celebrated with a long dinner downtown.",
+   "gaps": [["november", "twenty", "none"], ["second", "twenty", "comma"], ["six", "and", "comma"]]},
+  {"text": "In 1969, Apollo 11 landed. It was July 20, 1969.",
+   "gaps": [["nineteen", "sixty", "none"], ["sixty", "nine", "none"], ["nine", "apollo", "comma"], ["landed", "it", "long"], ["july", "twentieth", "none"], ["twentieth", "nineteen", "comma"]]},
+  {"text": "Most people read faster than they can listen, but listening has one advantage reading never will. Short.",
+   "gaps": [["listen", "but", "comma"], ["will", "short", "long"]]},
+  {"text": "Governor Smith met Senator Lee, and they agreed to meet again on Friday morning.",
+   "gaps": [["met", "senator", "none"], ["lee", "and", "comma"]]},
+  {"text": "The plan was simple — walk in, take the file, and leave. Nobody saw a thing.",
+   "gaps": [["simple", "walk", "comma"], ["in", "take", "comma"], ["file", "and", "comma"], ["leave", "nobody", "long"]]},
+  {"text": "Is it ready? Yes, it is. Please open the door!",
+   "gaps": [["ready", "yes", "long"], ["yes", "it", "comma"], ["is", "please", "long"]]},
+  {"text": "We bought apples, oranges, and a very large watermelon from the market.",
+   "gaps": [["apples", "oranges", "comma"], ["oranges", "and", "comma"], ["very", "large", "none"]]},
+  {"text": "However, the results were not what the committee expected. The follow-up study will be better.",
+   "gaps": [["however", "the", "comma"], ["expected", "the", "long"], ["follow", "up", "none"]]},
+  {"text": "The tool is easy-to-use, well-known, and state-of-the-art. Everyone likes it.",
+   "gaps": [["easy", "to", "none"], ["to", "use", "none"], ["well", "known", "none"], ["state", "of", "none"], ["art", "everyone", "long"]]},
+  {"text": "She had one goal: finish the race. It rained all day; the game was cancelled.",
+   "gaps": [["goal", "finish", "comma"], ["race", "it", "long"], ["day", "the", "comma"]]},
+  {"text": "The quick brown fox jumps over the lazy dog near the river bank.",
+   "gaps": [["quick", "brown", "none"], ["jumps", "over", "none"], ["lazy", "dog", "none"], ["near", "the", "none"]]},
+  {"text": "Our mother-in-law lives in a two-story house. A ninety-nine cent coffee costs less.",
+   "gaps": [["mother", "in", "none"], ["two", "story", "none"], ["house", "a", "long"], ["ninety", "nine", "none"]]}
+ ]
+}
