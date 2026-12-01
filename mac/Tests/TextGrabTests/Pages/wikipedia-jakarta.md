@@ -1,7 +1,5 @@
 # Jakarta
 
-Coordinates: 6°11′S 106°50′E
-
 Checked
 
 Jakarta,[a] officially the Special Capital Region of Jakarta,[b] is the capital and largest city of Indonesia, a country in Southeast Asia. The city has administrative status equivalent to a province. It lies on the northwestern coast of Java, bordering West Java and Banten and facing the Java Sea. Jakarta covers about 664 square kilometres (256 square miles) and had 11 million registered residents in 2025. Its urban area extends well beyond the provincial boundary into the wider Jakarta metropolitan area (locally known as Jabodetabek), which had a population of nearly 42 million in 2025 according to the United Nations, making it the most populous metropolitan area in the world.

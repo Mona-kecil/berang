@@ -210,6 +210,10 @@ private let adClasses: Set = ["ad", "ads", "advert", "advertisement", "adsbygoog
 /// sister project boxes.
 private let unprintedClass = "noprint"
 
+/// The classes of the div that MediaWiki puts each page indicator in, such as a page's coordinates or its quality badge.
+/// The article's own wrapper has more classes than this one.
+private let pageIndicatorClasses = ["mw-parser-output"]
+
 /// The class of the group that MediaWiki puts a section heading in, along with the heading's "edit" links.
 private let sectionHeadingClass = "mw-heading"
 
@@ -481,7 +485,7 @@ final class Node {
     /// heading, or the text of a notice box.
     fileprivate private(set) var isSkippedByParent = false
     var isSkipped: Bool {
-        skippedRoles.contains(role ?? "") || skippedSubroles.contains(subrole ?? "") || isCodeBlock || isFigure || isAd || isUnprinted || isSkippedByParent
+        skippedRoles.contains(role ?? "") || skippedSubroles.contains(subrole ?? "") || isCodeBlock || isFigure || isAd || isUnprinted || isPageIndicator || isSkippedByParent
     }
     /// WebKit marks a `<pre>` as preformatted; Chrome shows it as a group holding only code.
     private var isCodeBlock: Bool {
@@ -491,6 +495,7 @@ final class Node {
     private var isFigure: Bool { figureNames.contains(group?.roleDescription ?? "") }
     private var isAd: Bool { group?.classes.contains { adClasses.contains($0.lowercased()) } ?? false }
     private var isUnprinted: Bool { group?.classes.contains(unprintedClass) ?? false }
+    private var isPageIndicator: Bool { group?.classes == pageIndicatorClasses }
 
     /// A group's role description and class names, which mark figures and ad slots. Only groups are asked:
     /// asking every element slows a whole-page read by a fifth. A group that holds text is asked too, because
