@@ -465,10 +465,11 @@ final class Node {
     private var isFigure: Bool { figureNames.contains(group?.roleDescription ?? "") }
     private var isAd: Bool { group?.classes.contains { adClasses.contains($0.lowercased()) } ?? false }
 
-    /// A group's role description and class names, which mark figures and ad slots. Only groups that hold
-    /// other elements rather than text are asked: asking every element slows a whole-page read by a fifth.
+    /// A group's role description and class names, which mark figures and ad slots. Only groups are asked:
+    /// asking every element slows a whole-page read by a fifth. A group that holds text is asked too, because
+    /// Safari puts an `<aside class="sponsored">` of one paragraph in a single group.
     fileprivate private(set) lazy var group: (roleDescription: String, classes: [String])? = {
-        guard role == kAXGroupRole, !children.contains(where: { $0.role == kAXStaticTextRole }) else { return nil }
+        guard role == kAXGroupRole else { return nil }
         if let saved { return (saved.roleDescription ?? "group", saved.classes ?? []) }
         let v = element.get([kAXRoleDescriptionAttribute, "AXDOMClassList"])
         return (v[0] as? String ?? "", v[1] as? [String] ?? [])

@@ -14,14 +14,6 @@ edit
 
 Administratively, Jakarta is a province called the Jakarta Special Capital Region (Daerah Khusus Ibukota Jakarta). It is administratively divided into 5 municipalities and 1 regency (the Thousand Islands in the Jakarta Bay):
 
-5 km
-
-Wikimedia maps | Map data © OpenStreetMap contributors
-
-6°12′17″S 106°50′9″E
-
-Map of Jakarta
-
 Central Jakarta (Jakarta Pusat)
 
 The heart of Jakarta's administration, government and finance, an aptly named district and the site of Jakarta's symbol, the soaring Monas (Monumen Nasional) and also one of the world's largest city square "Lapangan Merdeka". The city is a part of the old Jakarta (Batavia), recognisable by the president's palace and the National Museum of Indonesia, both built in the 19th century. Now filled with modern high rises for office buildings, hotels, and shopping centres, this is where most of Jakarta's attractions are, such as the malls, the Tanah Abang garment complex, the Istiqlal mosque, the Cathedral, and the Bung Karno Sports Stadium.
