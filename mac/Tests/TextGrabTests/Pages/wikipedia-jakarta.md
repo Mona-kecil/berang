@@ -4,8 +4,6 @@ Coordinates: 6°11′S 106°50′E
 
 Checked
 
-From Wikipedia, the free encyclopedia
-
 Jakarta,[a] officially the Special Capital Region of Jakarta,[b] is the capital and largest city of Indonesia, a country in Southeast Asia. The city has administrative status equivalent to a province. It lies on the northwestern coast of Java, bordering West Java and Banten and facing the Java Sea. Jakarta covers about 664 square kilometres (256 square miles) and had 11 million registered residents in 2025. Its urban area extends well beyond the provincial boundary into the wider Jakarta metropolitan area (locally known as Jabodetabek), which had a population of nearly 42 million in 2025 according to the United Nations, making it the most populous metropolitan area in the world.
 
 The area around present-day Jakarta was long associated with Sunda Kelapa, the port of the Sunda Kingdom. Islamic forces captured Kalapa in 1527, after which the settlement became known as Jayakarta and came under the Banten Sultanate. The Dutch East India Company (VOC) seized Jayakarta in 1619 and rebuilt it as Batavia, its main administrative centre in Asia and an important trading port. During the Japanese occupation in World War II, the authorities renamed Batavia to Jakarta. Indonesian independence was proclaimed there in 1945 and after the Indonesian National Revolution, Jakarta became the capital of the unitary republic in 1950.

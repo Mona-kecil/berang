@@ -2,8 +2,6 @@ Asia > Southeast Asia > Indonesia > Java > Western Java > Greater Jakarta > Jaka
 
 # Jakarta
 
-Jakarta is a huge city with several district articles that contain information about specific sights, restaurants, and accommodation.
-
 Jakarta is
 
 Indonesia's capital and largest city, with about 10 million inhabitants, and a total 41.9 million in Greater Jakarta on the Java island, making it the largest city in Southeast Asia and, by some measures, the largest city in the world. Dubbed The Big Durian, an equivalent to New York's Big Apple, its concrete jungle, traffic frenzy, and hot polluted air may tempt you to skip the city as fast as possible, but what awaits inside will change your perspective! One of the most bustling and cosmopolitan cities in Asia, the J-Town has cheerful nightlife, vibrant shopping malls, a variety of foods, refreshing greenery, cultural diversity and a rich history, that caters to all levels of budget and how much fun you want to have.

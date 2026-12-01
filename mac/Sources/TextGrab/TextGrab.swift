@@ -206,6 +206,10 @@ private let skippedRoles: Set = [
 /// Class names of ad slots.
 private let adClasses: Set = ["ad", "ads", "advert", "advertisement", "adsbygoogle", "ad-slot", "ad-container", "ad-wrapper", "ad-unit", "sponsored"]
 
+/// The class MediaWiki gives what a page leaves out of print: the tagline under the title, and the portal and
+/// sister project boxes.
+private let unprintedClass = "noprint"
+
 /// The class of the group that MediaWiki puts a section heading in, along with the heading's "edit" links.
 private let sectionHeadingClass = "mw-heading"
 
@@ -477,7 +481,7 @@ final class Node {
     /// heading, or the text of a notice box.
     fileprivate private(set) var isSkippedByParent = false
     var isSkipped: Bool {
-        skippedRoles.contains(role ?? "") || skippedSubroles.contains(subrole ?? "") || isCodeBlock || isFigure || isAd || isSkippedByParent
+        skippedRoles.contains(role ?? "") || skippedSubroles.contains(subrole ?? "") || isCodeBlock || isFigure || isAd || isUnprinted || isSkippedByParent
     }
     /// WebKit marks a `<pre>` as preformatted; Chrome shows it as a group holding only code.
     private var isCodeBlock: Bool {
@@ -486,6 +490,7 @@ final class Node {
     }
     private var isFigure: Bool { figureNames.contains(group?.roleDescription ?? "") }
     private var isAd: Bool { group?.classes.contains { adClasses.contains($0.lowercased()) } ?? false }
+    private var isUnprinted: Bool { group?.classes.contains(unprintedClass) ?? false }
 
     /// A group's role description and class names, which mark figures and ad slots. Only groups are asked:
     /// asking every element slows a whole-page read by a fifth. A group that holds text is asked too, because

@@ -1,7 +1,5 @@
 # Otter
 
-From Simple English Wikipedia, the free encyclopedia
-
 Otters are animals that live near and around water. They are a part of the animal family Mustelid. A group of otters is called a "romp", because they play together and are energetic. They live in nests called holts. There are many different kinds of otters. Some live near rivers, some in the sea (sea otters). Otters live on every continent except for Australia and Antarctica.
 
 # Description
