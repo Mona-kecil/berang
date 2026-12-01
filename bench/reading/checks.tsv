@@ -1,0 +1,55 @@
+page	kind	text	next
+byline	heading	A guide to watching otters	
+byline	follows	# 2. Stay quiet	They hear well
+byline	follows	# Final note	Patience is the whole trick.
+byline	follows	Bring these:	Binoculars
+wikipedia-main-page	follows	# In the news	The video game Grand Theft Auto VI
+wikipedia-otter	follows	# Etymology	The word otter derives
+wikipedia-speech-synthesis	follows	# History	Long before the invention
+wikipedia-jakarta	follows	# Etymology	The area now known as Jakarta
+skips	read	The last paragraph should be read.	
+chrome-skips	read	The last paragraph should be read.	
+skips	read	The paragraph after the figure should be read.	
+skips	skip	const total	
+skips	skip	A river otter resting	
+skips	skip	Buy the best otter food	
+skips	skip	Sponsored:	
+chrome-skips	skip	const total	
+chrome-skips	skip	A river otter resting	
+chrome-skips	skip	Buy the best otter food	
+chrome-skips	skip	Sponsored:	
+wikipedia-de-fischotter	skip	Bearbeiten	
+wikipedia-es-nutria	skip	editar	
+wikipedia-id-berang-berang	skip	sunting	
+wikipedia-ja-kawauso	skip	編集	
+wikipedia-fr-loutre	skip	modifier	
+wikipedia-jakarta	skip	edit	
+wikipedia-speech-synthesis	skip	edit	
+wikivoyage-jakarta	skip	edit	
+wikibooks-cookbook-pancake	skip	edit	
+wikipedia-otter	skip	From Wikipedia, the free encyclopedia	
+chrome-wikipedia-otter	skip	From Wikipedia, the free encyclopedia	
+wikipedia-ada-lovelace	skip	From Wikipedia, the free encyclopedia	
+wikipedia-apollo-11	skip	From Wikipedia, the free encyclopedia	
+wikipedia-coffee	skip	From Wikipedia, the free encyclopedia	
+wikipedia-jakarta	skip	From Wikipedia, the free encyclopedia	
+wikipedia-photosynthesis	skip	From Wikipedia, the free encyclopedia	
+wikipedia-jakarta	skip	Coordinates:	
+wikipedia-otter	skip	This article is about	
+chrome-wikipedia-otter	skip	This article is about	
+wikipedia-apollo-11	skip	This article is about	
+wikipedia-coffee	skip	This article is about	
+wikipedia-jakarta	skip	For other uses, see	
+wikipedia-solar-system	skip	For other uses, see	
+wikipedia-photosynthesis	skip	For other uses, see	
+wikipedia-fr-loutre	skip	Pour les articles homonymes	
+wikipedia-otter	skip	Main article	
+simple-wikipedia-otter	skip	Main article	
+wikipedia-coffee	skip	Main article	
+wikipedia-solar-system	skip	Main article	
+wikipedia-python	skip	Main article	
+wikipedia-photosynthesis	skip	Main article	
+wikipedia-speech-synthesis	skip	Main article	
+wikipedia-ada-lovelace	skip	Main article	
+wikipedia-speech-synthesis	skip	Categories	
+wikipedia-jakarta	skip	Categories	
