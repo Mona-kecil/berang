@@ -497,9 +497,9 @@ final class Node {
     private var isUnprinted: Bool { group?.classes.contains(unprintedClass) ?? false }
     private var isPageIndicator: Bool { group?.classes == pageIndicatorClasses }
 
-    /// A group's role description and class names, which mark figures and ad slots. Only groups are asked:
-    /// asking every element slows a whole-page read by a fifth. A group that holds text is asked too, because
-    /// Safari puts an `<aside class="sponsored">` of one paragraph in a single group.
+    /// A group's role description and class names, which mark figures, ad slots, and text a page leaves out of
+    /// print. Only groups are asked: asking every element slows a whole-page read by a fifth. A group that holds
+    /// text is asked too, because a tagline or a notice is one group of text.
     fileprivate private(set) lazy var group: (roleDescription: String, classes: [String])? = {
         guard role == kAXGroupRole else { return nil }
         if let saved { return (saved.roleDescription ?? "group", saved.classes ?? []) }
