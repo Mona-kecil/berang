@@ -21,6 +21,9 @@
 //        berang-say sounds <cases.tsv> [<cache>]  Says each case's text the way Berang does for Kitten, up to its
 //                                            phonemes, and prints whether the word sounds as the case says, then
 //                                            how many do. <cache> defaults to the lexicons Berang installed.
+//        berang-say time <phonon|kitten|pocket> <corpus.json> [pocket-folder]  Times the voice as the app runs it, as
+//                                            bench/adapters time the CPU versions, and prints JSON. Run it from its
+//                                            build folder, where MLX's shaders are. bench/gpu_vs_cpu.sh calls it.
 import Foundation
 import HuggingFace
 import Kitten
@@ -54,6 +57,7 @@ let usages = [
     "kitten": "kitten <folder> <ref-dir>",
     "kitten-g2p": "kitten-g2p <g2p-ref.json> <cache>",
     "sounds": "sounds <cases.tsv> [<cache>]",
+    "time": "time <phonon|kitten|pocket> <corpus.json> [pocket-folder]",
 ]
 
 /// The words of a phoneme string without the punctuation around them. A dash inside a word stays, as Kitten
@@ -106,8 +110,76 @@ func writePreview(_ samples: [Float], to url: URL) throws {
     guard convert.terminationStatus == 0 else { throw PhononError(description: "afconvert failed for \(url.lastPathComponent)") }
 }
 
+/// Times an engine the way the app runs it, on bench/corpus.json, sentence by sentence as bench/adapters/common.py
+/// does, so the GPU numbers compare with the CPU adapters'. Prints one JSON object.
+func time(_ engine: String, corpus: URL, pocketFolder: URL?) async throws {
+    struct Corpus: Decodable { let warmup: String; let passages: [Passage]; struct Passage: Decodable { let id: String; let sentences: [String] } }
+    let corpus = try JSONDecoder().decode(Corpus.self, from: Data(contentsOf: corpus))
+    let loadClock = ContinuousClock.now
+    let synth: (String, ([Float]) -> Void) async throws -> Void
+    switch engine {
+    case "phonon":
+        let phonon = try await Phonon.load(models: PhononModels.defaultDirectory, language: .english)
+        synth = { text, yield in for try await part in phonon.stream(text) { yield(part) } }
+    case "kitten":
+        Memory.cacheLimit = 128 * 1024 * 1024
+        let misaki = MisakiTextProcessor(cache: Kitten2.lexicons(in: Kitten2.defaultFolder))
+        try await misaki.prepare()
+        let kitten = try Kitten2.load(folder: Kitten2.defaultFolder)
+        // Kitten's pause after each chunk is left out, as the CPU adapter adds none.
+        synth = { text, yield in
+            try kitten.say(text, voice: "eleanor", misaki: misaki) { part in if part.contains(where: { $0 != 0 }) { yield(part) } }
+        }
+    case "pocket":
+        guard let pocketFolder else { usage("time") }
+        Memory.cacheLimit = 256 * 1024 * 1024
+        let model = try await TTS.loadModel(modelRepo: pocketFolder.path)
+        synth = { text, yield in
+            for try await event in model.generateStream(
+                text: text, voice: "alba", refAudio: nil, refText: nil, language: nil,
+                generationParameters: model.defaultGenerationParameters, streamingInterval: 0.08
+            ) { if case .audio(let chunk) = event { yield(chunk.asArray(Float.self)) } }
+        }
+    default: usage("time")
+    }
+    let load = ContinuousClock.now - loadClock
+    var warm = 0
+    try await synth(corpus.warmup) { warm += $0.count }
+    guard warm > 0 else { throw SayError(description: "warmup produced no audio") }
+    var rows: [[String: Any]] = []
+    for passage in corpus.passages {
+        let clock = ContinuousClock.now
+        var first: Double?, samples = 0, ready: [(ready: Double, audio: Double)] = []
+        for sentence in passage.sentences {
+            var n = 0
+            try await synth(sentence) { part in
+                if first == nil, !part.isEmpty { first = (ContinuousClock.now - clock) / .seconds(1) }
+                n += part.count
+            }
+            ready.append(((ContinuousClock.now - clock) / .seconds(1), Double(n) / 24_000))
+            samples += n
+        }
+        let synthS = (ContinuousClock.now - clock) / .seconds(1), audioS = Double(samples) / 24_000
+        var playhead = max((first ?? 0) + ready[0].audio, ready[0].ready), stall = 0.0
+        for s in ready.dropFirst() {
+            stall += max(0, s.ready - playhead)
+            playhead = max(playhead, s.ready) + s.audio
+        }
+        rows.append(["id": passage.id, "first_audio_s": first ?? -1, "synth_s": synthS, "audio_s": audioS,
+                     "rtf": synthS / audioS, "stall_s": stall, "empty_sentences": ready.filter { $0.audio < 0.2 }.count])
+    }
+    var usage = rusage()
+    getrusage(RUSAGE_SELF, &usage)
+    let out: [String: Any] = ["engine": engine, "load_s": load / .seconds(1), "peak_rss_mb": usage.ru_maxrss / 1_048_576,
+                              "passages": rows]
+    print(String(decoding: try JSONSerialization.data(withJSONObject: out, options: .sortedKeys), as: UTF8.self))
+}
+
 do {
     switch args.count > 1 ? args[1] : "" {
+    case "time":
+        guard (4 ... 5).contains(args.count) else { usage("time") }
+        try await time(args[2], corpus: URL(filePath: args[3]), pocketFolder: args.count == 5 ? URL(filePath: args[4]) : nil)
     case "kitten-g2p":
         guard args.count == 4 else { usage("kitten-g2p") }
         struct Line: Decodable { let text: String; let phonemes: String }
