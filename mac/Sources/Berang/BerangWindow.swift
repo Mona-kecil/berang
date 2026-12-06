@@ -338,7 +338,7 @@ struct HomePage: View {
         .accessibilityLabel(label)
     }
 
-    /// Model/Player.tla, StageOnDrop.
+    /// model/Player.tla, StageOnDrop.
     private func stagedFileCard(_ file: Player.StagedFile, canRead: Bool) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .top, spacing: 8) {

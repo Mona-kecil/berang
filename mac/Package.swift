@@ -12,6 +12,9 @@ let package = Package(
         .package(url: "https://github.com/sparkle-project/Sparkle.git", exact: "2.10.1"),
     ],
     targets: [
+        // The Rust core. core/build-apple.sh makes both from core/ffi, so run it before building.
+        .binaryTarget(name: "BerangCoreFFI", path: "Generated/BerangCoreFFI.xcframework"),
+        .target(name: "BerangCore", dependencies: ["BerangCoreFFI"], path: "Generated/BerangCore"),
         .target(name: "TextGrab"),
         .target(name: "Speakable"),
         .target(name: "Keys"),
@@ -29,10 +32,11 @@ let package = Package(
             .product(name: "MLXAudioTTS", package: "mlx-audio-swift"), .product(name: "HuggingFace", package: "swift-huggingface"),
         ]),
         .executableTarget(name: "Berang", dependencies: [
-            "TextGrab", "Speakable", "Kitten", "Keys", .product(name: "ptts", package: "xn-ptts"),
+            "BerangCore", "TextGrab", "Speakable", "Kitten", "Keys", .product(name: "ptts", package: "xn-ptts"),
             .product(name: "MLXAudioTTS", package: "mlx-audio-swift"), .product(name: "HuggingFace", package: "swift-huggingface"),
             .product(name: "Sparkle", package: "Sparkle"),
         ]),
+        .testTarget(name: "BerangCoreTests", dependencies: ["BerangCore"]),
         .testTarget(name: "TextGrabTests", dependencies: ["TextGrab"], exclude: ["Pages"]),
         .testTarget(name: "SpeakableTests", dependencies: ["Speakable"]),
         .testTarget(name: "KeysTests", dependencies: ["Keys"]),

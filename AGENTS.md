@@ -5,9 +5,12 @@ Notes for coding agents. The README describes the app; this file describes how t
 ## How features get built
 
 - Model first. Before you build a feature that has state, timing, or several actors (the player, shortcuts, updates,
-  windows, displays), write or extend a TLA+ model in `mac/Model`. Give each safeguard a constant that turns it off,
+  windows, displays), write or extend a TLA+ model in `model/`. Give each safeguard a constant that turns it off,
   and show that TLC finds a broken rule when it is off. Add the model to the TLC step in `.github/workflows/ci.yml`
   and describe it in the README's model sections. Code that implements a model names it in a doc comment.
+- The core. Logic that isn't drawing windows moves into the Rust workspace in `core/`, one piece per change, and
+  Swift callers switch to it in the same change. Run `core/build-apple.sh` before `swift test`; it writes
+  `mac/Generated`, which is not committed. After editing the core's exported functions, run it again.
 - Prototype when the design is open. When a control can work in more than one reasonable way, build a clickable HTML
   page with two or three options and let the owner choose. Don't settle on one alone.
 - Avoid accidental triggers. A plain click or a selection alone must never change what Berang does. Use a deliberate

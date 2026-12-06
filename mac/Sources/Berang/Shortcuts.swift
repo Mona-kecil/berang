@@ -30,7 +30,7 @@ enum ShortcutAction: String, CaseIterable, Identifiable {
     var whileReading: Bool { self == .faster || self == .slower }
 }
 
-/// The shortcuts, saved and registered, and changing them, as Model/Shortcuts.tla checks:
+/// The shortcuts, saved and registered, and changing them, as model/Shortcuts.tla checks:
 /// - A change registers the new combination before it lets go of the old one, so a shortcut that works keeps working
 ///   whether the change succeeds or fails.
 /// - Only a registered combination is saved, so the next launch registers the same ones.
@@ -96,7 +96,7 @@ enum ShortcutAction: String, CaseIterable, Identifiable {
     var isCustomized: Bool { ShortcutAction.allCases.contains { combos[$0] != $0.standard } }
 
     /// Restores each shortcut to its standard default, keeping any working shortcut if a default can't register
-    /// (Model/Shortcuts.tla, SafeOrder & Release).
+    /// (model/Shortcuts.tla, SafeOrder & Release).
     func resetToDefaults() {
         cancelRecording()
         for action in ShortcutAction.allCases where combos[action] != action.standard {

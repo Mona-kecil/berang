@@ -107,7 +107,7 @@ Your own cloned voice, more languages, more settings, and an iPhone app are plan
 
 ### Build from source
 
-Building needs Xcode.
+Building needs Xcode and [rustup](https://rustup.rs).
 
 ```sh
 mac/build-app.sh
@@ -116,9 +116,13 @@ open mac/build/Berang.app
 
 `build-app.sh` signs the app with the Berang certificate if your keychain has it, or else your Developer ID or Apple Development certificate. Without one, it signs ad hoc, and macOS forgets the Accessibility permission on every rebuild. To publish a release, push a tag such as `v0.2.0`; the Release workflow builds Berang, signs it with the Berang certificate from the repository secrets, and attaches `Berang.zip` to the release. `install.sh` installs only a Berang signed with that certificate.
 
+### Rust core
+
+Berang is moving its logic into a Rust core in `core/`, so it can also run on Windows and Linux. The Mac app links the core as a static library, so the app stays one file. `core/build-apple.sh` builds it into `mac/Generated`, which git ignores, and `mac/build-app.sh` runs it first. Run it yourself before `swift test`. Test the core on any system with `cargo test` in `core/`.
+
 ### Player model
 
-`mac/Model/Player.tla` is a TLA+ model of the player: what each request does, step by step, while the voice downloads, loads, waits for an area, or reads. It has two engines, so it covers switching between them. TLC checks that Berang:
+`model/Player.tla` is a TLA+ model of the player: what each request does, step by step, while the voice downloads, loads, waits for an area, or reads. It has two engines, so it covers switching between them. TLC checks that Berang:
 
 - never reads two things at once;
 - never shows playing when nothing plays;
@@ -132,7 +136,7 @@ With `Fixed = FALSE`, it checks choosing voices as it worked before, and TLC fin
 
 ### Shortcut model
 
-`mac/Model/Shortcuts.tla` models changing the shortcuts while other apps register and drop key combinations. macOS lets several apps register one combination and sends its presses to the latest, so the model includes that. TLC checks that:
+`model/Shortcuts.tla` models changing the shortcuts while other apps register and drop key combinations. macOS lets several apps register one combination and sends its presses to the latest, so the model includes that. TLC checks that:
 
 - a failed change leaves a working shortcut working;
 - Settings never shows a shortcut as working while Berang holds nothing for it;
@@ -147,7 +151,7 @@ The check runs with read the page, read an area, and one speed shortcut, as the 
 
 ### Jump model
 
-`mac/Model/Jump.tla` models reading from a selection while Berang reads: you select text and press ⌥⎋, while you also switch windows, follow links, and use the player. TLC checks that:
+`model/Jump.tla` models reading from a selection while Berang reads: you select text and press ⌥⎋, while you also switch windows, follow links, and use the player. TLC checks that:
 
 - reading moves only to text selected since reading started or last moved, so a press meant to pause pauses;
 - reading moves only within the page being read, never to a selection in another window, tab, or a page a link opened;
@@ -157,7 +161,7 @@ With `Remember = FALSE`, Berang forgets the selection it moved to, and TLC finds
 
 ### Keep-ready model
 
-`mac/Model/Warm.tla` models how long the player keeps its voice loaded: readings, pauses, samples, and loads come and go while the timer from Keep voice ready runs and you change the setting. TLC checks that:
+`model/Warm.tla` models how long the player keeps its voice loaded: readings, pauses, samples, and loads come and go while the timer from Keep voice ready runs and you change the setting. TLC checks that:
 
 - a reading or a sample always has its voice loaded;
 - with Always, Berang never lets the voice go.
@@ -166,7 +170,7 @@ With `Recheck = FALSE`, the timer lets the voice go without checking that nothin
 
 ### Placement model
 
-`mac/Model/Place.tla` models where the floating player sits while displays connect and disconnect, also while the player is hidden or Berang is quit. The player rests against the left or right edge of a display; when you drop it, it slides to the nearer edge at the height you dropped it. A spot is a display, an edge, and a height. TLC checks that:
+`model/Place.tla` models where the floating player sits while displays connect and disconnect, also while the player is hidden or Berang is quit. The player rests against the left or right edge of a display; when you drop it, it slides to the nearer edge at the height you dropped it. A spot is a display, an edge, and a height. TLC checks that:
 
 - a shown player is always on a display you have;
 - the spot Berang keeps is always one you dragged the player to, never where macOS put it;
@@ -176,7 +180,7 @@ With `SaveOnAnyMove = TRUE`, Berang saves every move of the player, and TLC find
 
 ### Permission model
 
-`mac/Model/Permission.tla` models the guide that floats beside System Settings while you switch on Accessibility or Screen Recording: you click Allow, open and close System Settings, switch the permission on and off, and close the guide, while Berang checks once a second and looks for Settings' window many times a second. TLC checks that:
+`model/Permission.tla` models the guide that floats beside System Settings while you switch on Accessibility or Screen Recording: you click Allow, open and close System Settings, switch the permission on and off, and close the guide, while Berang checks once a second and looks for Settings' window many times a second. TLC checks that:
 
 - after a check that finds Accessibility on, no guide asks for it;
 - Berang comes to the front only after a grant you started from Berang, and at most once per grant;
@@ -192,7 +196,7 @@ With `CloseOnGrant = FALSE`, the guide stays after the check sees access on, and
 
 ### Update model
 
-`mac/Model/Update.tla` models updates through Sparkle alongside reading and voice engine downloads. Quitting or relaunching for an update can cut a download short. TLC checks that:
+`model/Update.tla` models updates through Sparkle alongside reading and voice engine downloads. Quitting or relaunching for an update can cut a download short. TLC checks that:
 
 - an engine that looks installed is whole;
 - only an update with both signatures intact replaces the app;

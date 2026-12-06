@@ -81,7 +81,7 @@ public enum Refusal: Equatable, Sendable {
     }
 }
 
-/// The checks made before asking the system for a combination (Model/Shortcuts.tla, Check). `system` is the
+/// The checks made before asking the system for a combination (model/Shortcuts.tla, Check). `system` is the
 /// combinations macOS keeps, from its symbolic hot keys; `others` is Berang's other shortcuts, by name.
 public func refusal(for combo: KeyCombo, others: [String: KeyCombo], system: Set<KeyCombo>) -> Refusal? {
     let strong = UInt32(cmdKey | optionKey | controlKey)

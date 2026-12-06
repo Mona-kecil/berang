@@ -37,7 +37,7 @@ enum PhononVoice {
         guard let bundle = folders.first(where: { FileManager.default.fileExists(atPath: $0.appending(path: "bundle.json").path) })
         else { throw PhononError(description: "The voice download has no model bundle.") }
         // Copied file by file, the bundle would look installed before its last file is whole. Copied beside its
-        // place and then moved in, it is there whole or not at all (Model/Update.tla).
+        // place and then moved in, it is there whole or not at all (model/Update.tla).
         let target = PhononModels.defaultDirectory
         let staging = target.deletingLastPathComponent().appending(path: "models.partial")
         try? FileManager.default.removeItem(at: staging)

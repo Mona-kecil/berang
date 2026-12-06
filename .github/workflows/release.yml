@@ -11,7 +11,7 @@ on:
     # GitHub skips path filters for tags, so every tag still releases.
     paths: [".github/workflows/release.yml", "mac/build-app.sh", "mac/Package.resolved"]
   pull_request:
-    paths: [".github/workflows/release.yml", "mac/**", "install.sh"]
+    paths: [".github/workflows/release.yml", "mac/**", "core/**", "install.sh"]
 
 permissions:
   contents: write
@@ -53,6 +53,7 @@ jobs:
           security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
           rm "$RUNNER_TEMP/berang.p12"
 
+      # build-app.sh builds the Rust core first, with core/build-apple.sh.
       - name: Build and sign
         working-directory: mac
         run: |
