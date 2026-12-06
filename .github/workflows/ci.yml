@@ -58,6 +58,37 @@ jobs:
       - run: rustup toolchain install
       - run: cargo test --workspace
 
+  # The GPUI app is its own workspace, because GPUI is pinned to a Zed commit with its own lockfile.
+  app:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      # GPUI draws with Vulkan on Wayland and X11, and cpal plays audio through ALSA.
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential clang cmake pkg-config libasound2-dev libfontconfig-dev \
+            libfreetype-dev libwayland-dev libxkbcommon-dev libxkbcommon-x11-dev libxcb1-dev libx11-xcb-dev \
+            libssl-dev libzstd-dev libvulkan-dev
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            app/target
+          key: app-${{ runner.os }}-${{ hashFiles('app/Cargo.lock') }}
+          restore-keys: app-${{ runner.os }}-
+      - run: rustup toolchain install
+      - run: cargo build --locked
+      - run: cargo test --locked
+
   cleanup:
     runs-on: ubuntu-latest
     steps:

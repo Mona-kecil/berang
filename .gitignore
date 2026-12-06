@@ -34,3 +34,4 @@ bench/results_gpu_vs_cpu/
 # Rust spike: build output and the WAVs made for listening.
 spikes/kitten-rust/target/
 spikes/kitten-rust/listen/
+app/target/

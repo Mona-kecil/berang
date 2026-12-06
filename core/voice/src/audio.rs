@@ -15,6 +15,39 @@ const STEP: usize = 480;
 
 const LOOKAHEAD: f64 = 3.0;
 
+/// Holds playback still, or ends it, from any thread. Queued audio stays queued while paused.
+#[derive(Clone, Default)]
+pub struct Gate(Arc<GateState>);
+
+#[derive(Default)]
+struct GateState {
+    paused: AtomicBool,
+    stopped: AtomicBool,
+}
+
+impl Gate {
+    pub fn pause(&self) {
+        self.0.paused.store(true, Ordering::Release);
+    }
+
+    pub fn resume(&self) {
+        self.0.paused.store(false, Ordering::Release);
+    }
+
+    /// Silences the device at once and makes `enqueue` fail, so a sender waiting on a full queue is released.
+    pub fn stop(&self) {
+        self.0.stopped.store(true, Ordering::Release);
+    }
+
+    fn holds(&self) -> bool {
+        self.0.paused.load(Ordering::Acquire) || self.0.stopped.load(Ordering::Acquire)
+    }
+
+    pub fn stopped(&self) -> bool {
+        self.0.stopped.load(Ordering::Acquire)
+    }
+}
+
 #[derive(Default)]
 struct Shared {
     played: AtomicU64,
@@ -52,11 +85,17 @@ pub struct AudioOut {
     rate: u32,
     queued: u64,
     shared: Arc<Shared>,
+    gate: Gate,
 }
 
 impl AudioOut {
     /// Opens the default output device and starts its stream, which plays silence until audio is queued.
     pub fn open() -> Result<Self> {
+        Self::open_with(Gate::default())
+    }
+
+    /// Like [`AudioOut::open`], with a `gate` the caller keeps to pause, resume, or stop playback.
+    pub fn open_with(gate: Gate) -> Result<Self> {
         let device = cpal::default_host()
             .default_output_device()
             .context("No audio output device is available.")?;
@@ -76,6 +115,7 @@ impl AudioOut {
             opened,
             scratch: vec![0.0; 8192],
             channels,
+            gate: gate.clone(),
         };
         let stream = match config.sample_format() {
             SampleFormat::F32 => reader.build::<f32>(&device, stream_config),
@@ -101,6 +141,7 @@ impl AudioOut {
             rate,
             queued: 0,
             shared,
+            gate,
         })
     }
 
@@ -126,6 +167,9 @@ impl AudioOut {
 
     fn push(&mut self, mut frames: &[f32]) -> Result<()> {
         while !frames.is_empty() {
+            if self.gate.stopped() {
+                return Err(anyhow!("Playback was stopped."));
+            }
             let n = self.queue.push_slice(frames);
             self.queued += n as u64;
             frames = &frames[n..];
@@ -147,7 +191,7 @@ impl AudioOut {
             self.push(&out[0])?;
         }
         self.shared.done.store(true, Ordering::Release);
-        while self.shared.played.load(Ordering::Acquire) < self.queued {
+        while self.shared.played.load(Ordering::Acquire) < self.queued && !self.gate.stopped() {
             std::thread::sleep(Duration::from_millis(10));
         }
         std::thread::sleep(Duration::from_nanos(
@@ -179,6 +223,7 @@ struct Reader {
     opened: Instant,
     scratch: Vec<f32>,
     channels: usize,
+    gate: Gate,
 }
 
 impl Reader {
@@ -207,6 +252,10 @@ impl Reader {
     }
 
     fn pull<T: SizedSample + FromSample<f32>>(&mut self, data: &mut [T]) -> (usize, usize) {
+        if self.gate.holds() {
+            data.fill(T::from_sample(0.0));
+            return (0, 0);
+        }
         let mut written = 0;
         let mut missed = 0;
         for frames in data.chunks_mut(self.scratch.len() * self.channels) {
@@ -262,6 +311,7 @@ mod tests {
             opened: Instant::now(),
             scratch: vec![0.0; 4],
             channels,
+            gate: Gate::default(),
         }
     }
 
@@ -288,6 +338,32 @@ mod tests {
         let mut data = [0f32; 10];
         assert_eq!(reader.pull(&mut data), (10, 0));
         assert_eq!(data.to_vec(), frames);
+    }
+
+    #[test]
+    fn a_pause_plays_silence_and_keeps_the_queue_for_the_resume() {
+        let mut reader = reader(1, &[0.5, 0.25, 0.75]);
+        let gate = reader.gate.clone();
+        gate.pause();
+        let mut data = [9f32; 4];
+        assert_eq!(reader.pull(&mut data), (0, 0));
+        assert_eq!(data, [0.0; 4]);
+        gate.resume();
+        let mut data = [0f32; 4];
+        assert_eq!(reader.pull(&mut data), (3, 1));
+        assert_eq!(data, [0.5, 0.25, 0.75, 0.0]);
+    }
+
+    #[test]
+    fn a_stop_is_silent_even_after_a_resume() {
+        let mut reader = reader(1, &[0.5, 0.5]);
+        let gate = reader.gate.clone();
+        gate.stop();
+        gate.resume();
+        let mut data = [9f32; 2];
+        assert_eq!(reader.pull(&mut data), (0, 0));
+        assert_eq!(data, [0.0; 2]);
+        assert!(gate.stopped());
     }
 
     #[test]

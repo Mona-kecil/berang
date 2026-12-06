@@ -1,0 +1,43 @@
+[package]
+name = "berang-app"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+publish = false
+
+[[bin]]
+name = "berang-app"
+path = "src/main.rs"
+
+# Its own workspace: GPUI is pinned to a Zed commit with its own lockfile and patches, which
+# would otherwise leak into the core's `cargo test --workspace`.
+[workspace]
+
+[dependencies]
+anyhow = "1.0.105"
+async-channel = "2"
+berang-text = { path = "../core/text" }
+berang-voice = { path = "../core/voice" }
+gpui = { git = "https://github.com/zed-industries/zed", rev = "344bcda06a42124147911e689684d48a8853ef6b" }
+gpui_platform = { git = "https://github.com/zed-industries/zed", rev = "344bcda06a42124147911e689684d48a8853ef6b", features = ["wayland", "x11", "font-kit"] }
+raw-window-handle = "0.6"
+
+[target.'cfg(any(target_os = "macos", target_os = "windows"))'.dependencies]
+tray-icon = "0.28"
+
+# The default backend needs GTK and an event loop that GPUI does not run. `ksni` speaks
+# StatusNotifierItem over D-Bus on its own thread.
+[target.'cfg(target_os = "linux")'.dependencies]
+tray-icon = { version = "0.28", default-features = false, features = ["ksni"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+
+[target.'cfg(target_os = "windows")'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging"] }
+
+# Zed's `[patch.crates-io]` entries that gpui needs. A git dependency's workspace patches are ignored.
+[patch.crates-io]
+async-task = { git = "https://github.com/smol-rs/async-task", rev = "41fd3359c75e221bd8b187a8ee361aa309c1714c" }
+calloop = { git = "https://github.com/zed-industries/calloop", rev = "3759371fee14c40066d64777e2a36b6ffcc22590" }
+khronos-egl = { git = "https://github.com/zed-industries/khronos-egl", rev = "42214b36347b108fd9630ca6254b96dde59e04fe" }
