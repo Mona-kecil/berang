@@ -24,13 +24,13 @@
 //        berang-say time <phonon|kitten|pocket> <corpus.json> [pocket-folder]  Times the voice as the app runs it, as
 //                                            bench/adapters time the CPU versions, and prints JSON. Run it from its
 //                                            build folder, where MLX's shaders are. bench/gpu_vs_cpu.sh calls it.
+import BerangCore
 import Foundation
 import HuggingFace
 import Kitten
 import MLX
 import MLXAudioTTS
 import PhononTTS
-import Speakable
 
 struct Entry: Codable {
     let wav: String
@@ -203,7 +203,7 @@ do {
             let field = row.split(separator: "\t", omittingEmptySubsequences: false).map(String.init)
             guard field.count == 4 else { throw SayError(description: "\(args[2]): want word, sound, text, source: \(row)") }
             let (word, sound, text) = (field[0], field[1], field[2])
-            let said = try prepare(text).map { try Kitten2.phonemes($0.text, misaki: misaki) }.joined(separator: " ")
+            let said = try prepare(text: text, urls: .domain).map { try Kitten2.phonemes($0.text, misaki: misaki) }.joined(separator: " ")
             let (want, got) = (phonemeWords(sound), phonemeWords(said))
             let ok = got.indices.contains { got[$0...].starts(with: want) }
             if ok { right += 1 }
@@ -252,7 +252,7 @@ do {
         for voice in phonon.voices {
             try await phonon.setVoice(voice)
             var samples: [Float] = []
-            for chunk in prepare(voiceSampleText) { for try await part in phonon.stream(chunk.text) { samples += part } }
+            for chunk in prepare(text: voiceSampleText(), urls: .domain) { for try await part in phonon.stream(chunk.text) { samples += part } }
             try writePreview(samples, to: dir.appending(path: "phonon/\(voice).m4a"))
         }
         print("phonon: \(phonon.voices.count) voices")
@@ -264,7 +264,7 @@ do {
             for voice in names {
                 var samples: [Float] = []
                 for try await event in pocket.generateStream(
-                    text: voiceSampleText, voice: voice, refAudio: nil, refText: nil, language: nil,
+                    text: voiceSampleText(), voice: voice, refAudio: nil, refText: nil, language: nil,
                     generationParameters: pocket.defaultGenerationParameters, streamingInterval: 0.32
                 ) {
                     if case .audio(let chunk) = event { samples += chunk.asArray(Float.self) }
@@ -280,7 +280,7 @@ do {
             try await misaki.prepare()
             for voice in kitten.voices {
                 var samples: [Float] = []
-                for chunk in prepare(voiceSampleText) { try kitten.say(chunk.text, voice: voice.key, misaki: misaki) { samples += $0 } }
+                for chunk in prepare(text: voiceSampleText(), urls: .domain) { try kitten.say(chunk.text, voice: voice.key, misaki: misaki) { samples += $0 } }
                 try writePreview(samples, to: dir.appending(path: "kitten/\(voice.key).m4a"))
             }
             print("kitten: \(kitten.voices.count) voices")
@@ -294,10 +294,10 @@ do {
             var voices: [String: [Double]] = [:]
         }
         let text = try String(contentsOf: URL(filePath: args[2]), encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines)
-        let chunks = prepare(text)
-        for chunk in chunks { print("[\(chunk.source.lowerBound):\(chunk.source.upperBound)] \(chunk.text)") }
+        let chunks = prepare(text: text, urls: .domain)
+        for chunk in chunks { print("[\(chunk.source.start):\(chunk.source.end)] \(chunk.text)") }
         var timing = Timing(text: text, say: chunks.flatMap { $0.text.split(whereSeparator: \.isWhitespace).map(String.init) },
-                            source: chunks.flatMap { $0.words.map { [$0.lowerBound, $0.upperBound] } })
+                            source: chunks.flatMap { $0.words.map { [Int($0.start), Int($0.end)] } })
         let voices = Array(args.dropFirst(4))
         if !voices.isEmpty {
             let dir = URL(filePath: args[3])
@@ -334,7 +334,7 @@ do {
                         for try await piece in phonon!.stream(chunk.text) { part += piece }
                     }
                     let offset = Double(samples.count) / 24_000
-                    starts += wordStarts(chunk.text, samples: part).map { offset + $0 }
+                    starts += wordStarts(text: chunk.text, samples: part, sampleRate: 24_000).map { offset + $0 }
                     samples += part
                 }
                 timing.voices[voice] = starts.map { ($0 * 1000).rounded() / 1000 }
@@ -366,7 +366,7 @@ do {
         var entries: [Entry] = [], firstWords: [Double] = []
         for (p, paragraph) in text.components(separatedBy: "\n\n").enumerated() where !paragraph.isEmpty {
             let clock = ContinuousClock.now
-            for (c, chunk) in prepare(paragraph).enumerated() {
+            for (c, chunk) in prepare(text: paragraph, urls: .domain).enumerated() {
                 var samples: [Float] = [], firstAudio: Duration?
                 if let kitten, let kittenVoice {
                     try kitten.model.say(chunk.text, voice: kittenVoice, misaki: kitten.misaki) { samples += $0 }
@@ -376,7 +376,7 @@ do {
                         samples += part
                     }
                 }
-                if c == 0, let firstAudio, let start = wordStarts(chunk.text, samples: samples).first {
+                if c == 0, let firstAudio, let start = wordStarts(text: chunk.text, samples: samples, sampleRate: 24_000).first {
                     firstWords.append(firstAudio / .seconds(1) + start)
                 }
                 let name = "p\(p)c\(c).wav"
@@ -395,7 +395,7 @@ do {
         let estimates = try entries.map { e in
             let samples = try readWAV(dir.appending(path: e.wav))
             return Estimate(wav: e.wav, words: e.text.split(whereSeparator: \.isWhitespace).map(String.init),
-                            starts: wordStarts(e.text, samples: samples), seconds: Double(samples.count) / 24_000)
+                            starts: wordStarts(text: e.text, samples: samples, sampleRate: 24_000), seconds: Double(samples.count) / 24_000)
         }
         let took = ContinuousClock.now - clock
         try JSONEncoder().encode(estimates).write(to: dir.appending(path: "estimates.json"))
