@@ -157,7 +157,7 @@ fn read_npz(path: &Path) -> Result<HashMap<String, Vec<Vec<f32>>>> {
     let mut packs = HashMap::new();
     for i in 0..zip.len() {
         let mut file = zip.by_index(i)?;
-        let Some(name) = file.name().strip_suffix(".npy").map(str::to_string) else { continue };
+        let Some(name) = file.name()?.strip_suffix(".npy").map(str::to_string) else { continue };
         let mut bytes = Vec::new();
         file.read_to_end(&mut bytes)?;
         packs.insert(name, read_npy(&bytes)?);
