@@ -27,17 +27,18 @@ are ignored. `rust-toolchain.toml` pins Rust 1.100.0, Zed's version.
 
 | Feature | Mac | Windows 11 | Hyprland (Omarchy) |
 |---|---|---|---|
-| Player appears via `--show-after`, frontmost app unchanged | pass | not run yet | not run yet |
-| Player is 64 x 200 at the right edge | pass | not run yet | not run yet |
-| Click Play: frontmost app unchanged | pass | not run yet | not run yet |
-| Click Play: keys still reach the app in front | pass, after a fix (below) | not run yet | not run yet |
-| Highlight drawn at the given rect | pass | not run yet | not run yet |
-| Click inside the highlight lands in the app below | pass | not run yet | not run yet |
-| Tray icon, five menu items work | pass | not run yet | not run yet |
-| Tray is StatusNotifierItem | n/a | n/a | not run yet |
-| Screen reader or tree shows Play and Close | pass (AX tree) | not run yet | not run yet |
-| Idle CPU under 1%, memory under 80 MB | pass | not run yet | not run yet |
-| `cargo check` for the target | pass (build and run) | pass, with a stubbed resource compiler | blocked on a Linux C toolchain |
+| Player appears via `--show-after`, frontmost app unchanged | pass | not run yet | pass: overlay layer surface, focus unchanged |
+| Player is 64 x 200 at the right edge | pass | not run yet | pass: x=2496 on a 2560 wide output, centered below the bar |
+| Click Play: frontmost app unchanged | pass | not run yet | owner to check |
+| Click Play: keys still reach the app in front | pass, after a fix (below) | not run yet | owner to check |
+| Highlight drawn at the given rect | pass | not run yet | pass for the surface's place and size; owner to check it is visible |
+| Click inside the highlight lands in the app below | pass | not run yet | pass on the wire (input region is empty); owner to check the click |
+| Tray icon, five menu items work | pass | not run yet | pass over D-Bus; owner to check the icon in the bar |
+| Tray is StatusNotifierItem | n/a | n/a | pass |
+| Screen reader or tree shows Play and Close | pass (AX tree) | not run yet | owner to check: the AT-SPI bus was off, so there was no tree to read |
+| Idle CPU under 1% | pass | not run yet | pass: 0.00% |
+| Memory under 80 MB | pass | not run yet | fail as RSS: 148 MB release, 181 MB debug; 38 MB is its own, the rest is GPU driver libraries |
+| Builds for the target | pass (build and run) | pass, with a stubbed resource compiler | pass, with no code changes |
 
 VoiceOver itself was not run on the Mac. The Accessibility tree is what VoiceOver reads, and it carries both labels.
 
@@ -86,11 +87,11 @@ VoiceOver itself was not run on the Mac. The Accessibility tree is what VoiceOve
   tray. It needs a resource compiler for gpui's manifest (`llvm-rc`), which the Mac doesn't have. A shell script that
   creates an empty output file in its place got past that. Only `check` works this way; a real build on Windows uses the
   SDK's `rc.exe`.
-- **Linux** (`cargo check --target x86_64-unknown-linux-gnu`): blocked. `wayland-backend`'s build script compiles C and
-  needs a Linux compiler and libc headers (`x86_64-linux-gnu-gcc`, or clang with a sysroot), and more crates after it
-  need `pkg-config` and the Wayland and xkbcommon libraries. The Linux-only code in `main.rs` (layer-shell options) and
-  `native.rs` (`set_input_region`) therefore has not met a compiler. It was written against `gpui/examples/layer_shell.rs`
-  and `Window::set_input_region` at the pinned commit. The Mac had 1.6 GB free disk, too little for a Linux container.
+- **Linux** (`cargo check --target x86_64-unknown-linux-gnu`): blocked on the Mac. `wayland-backend`'s build script
+  compiles C and needs a Linux compiler and libc headers, and more crates after it need `pkg-config` and the Wayland and
+  xkbcommon libraries. The Mac had 1.6 GB free disk, too little for a Linux container. The Omarchy laptop built the
+  Linux-only code (`main.rs` layer-shell options, `native.rs` `set_input_region`, the `ksni` tray) first try, with no
+  changes: 4 min 6 s for a debug build, 2 min 46 s more for release, about 3.5 GB of `target/` for the debug build.
 
 ## Build and test on the Mac
 
@@ -138,12 +139,13 @@ The first build fetches Zed's repository and takes a while. Then:
 
 Fill the Windows column of the table, and note any step that failed with what Notepad did.
 
-## Build and test on Omarchy (Hyprland, not run yet)
+## Build and test on Omarchy (Hyprland, run once)
 
-Packages (from Zed's Arch instructions; add whatever the build asks for):
+Packages (from Zed's Arch instructions). The run below built with these already installed and without `cmake`, so
+`cmake` is left out. `vulkan-tools` (for `vulkaninfo`) and `accerciser` were not installed:
 
 ```
-sudo pacman -S --needed base-devel git rustup pkgconf cmake alsa-lib fontconfig freetype2 openssl zstd \
+sudo pacman -S --needed base-devel git rustup pkgconf alsa-lib fontconfig freetype2 openssl zstd \
   wayland libxkbcommon vulkan-icd-loader mesa jq
 git clone <the Berang repo> && cd berang && git checkout spike/gpui-windows && cd spikes/gpui-windows
 cargo build
@@ -155,7 +157,8 @@ GPUI draws with Vulkan, so `vulkaninfo --summary` should list a GPU first. Then:
    editor or terminal), and focus A.
 2. In a third window, run `target/debug/gpui-windows --show-after 8 --highlight X,Y,W,H --log /tmp/spike.log`, with the
    rect over window B in output coordinates (`hyprctl monitors` and `hyprctl clients` give the numbers), then click into A.
-   Start `tools/hypr-watch.sh 45` in a fourth window. Layer margins are relative to the monitor, not the whole layout.
+   Start `tools/hypr-watch.sh 45` in a fourth window. Layer margins are relative to the output's usable area, below the
+   bar, not the whole layout: `--highlight 300,300,...` on a 26 px bar landed at y=326 in `hyprctl layers`.
 3. **Appears without focus.** At 8 s the player shows at the right edge, centered vertically. Pass: `hypr-watch.sh`
    still prints A as focused, and lists `berang-player@level3` (overlay) and `berang-highlight@level3` under layers.
 4. **Click Play.** Pass: focus is still A, and typed keys go into A. The log shows `play clicked`.
@@ -168,8 +171,58 @@ GPUI draws with Vulkan, so `vulkaninfo --summary` should list a GPU first. Then:
    tabbing. The tree is the thing to check.
 8. **Perf.** The `hypr-watch.sh` summary line. Pass: under 1% of a core and under 80 MB.
 
-Fill the Hyprland column. If layer-shell creation fails, the log shows `player failed: ...` with the compositor's
-error.
+If layer-shell creation fails, the log shows `player failed: ...` with the compositor's error.
+
+### Omarchy evidence (2026-12-06, Hyprland 0.56.2, Omarchy, Linux 7.2.15, Rust 1.100.0)
+
+Run on the owner's laptop while it was in use, with no synthetic key presses or clicks. Two outputs: HDMI-A-1
+(2560 x 1440, scale 1) and eDP-1 (1920 x 1080, scale 1.5), each with a 26 px bar. Chrome was the focused window, not a
+terminal or editor, and the spike chose HDMI-A-1.
+
+- **Build:** passed, no compile errors in the layer-shell, input-region, or `ksni` tray code. `rustup` was installed
+  into the home folder (`sudo -n` needs a password); every system package was already there. Disk went from 18 GB free
+  to 16 GB after both builds.
+- **Layers:** `hyprctl layers -j` lists `berang-highlight` (300, 326, 400 x 80) and `berang-player` (2496, 633, 64 x 200)
+  under level `3`, the overlay layer, on HDMI-A-1. The player is at the right edge (2496 + 64 = 2560) and centered in the
+  area under the bar.
+- **Focus:** `hyprctl activewindow` showed the same Chrome window (`0x56501af1b470`) before the spike started and 8 s
+  later, after the player had appeared. The wire trace has `set_keyboard_interactivity(0)` on both surfaces.
+- **Empty input region:** `WAYLAND_DEBUG=1` shows `wl_compositor.create_region(wl_region#114)`, then
+  `wl_surface#31.set_input_region(wl_region#114)` on the highlight surface, and no `wl_region.add` anywhere in the
+  run. The compositor does not report input regions, so this is the closest proof short of a click.
+- **Tray:** `RegisteredStatusNotifierItems` on `org.kde.StatusNotifierWatcher` (owned by quickshell, Omarchy's bar)
+  lists `org.kde.StatusNotifierItem-<pid>-1/StatusNotifierItem`. Its `com.canonical.dbusmenu` layout has Show player,
+  Hide player, Show highlight, Hide highlight, and Quit, in that order, with separators. Sending each item a `clicked`
+  event over D-Bus (`busctl --user call -- <name> /MenuBar com.canonical.dbusmenu Event isvu <id> clicked s "" 0`)
+  removed and restored the matching layer in `hyprctl layers`, and Quit ended the process.
+- **Accessibility:** `org.a11y.Status IsEnabled` was `false`, so AccessKit had not published a tree and the spike was
+  not among the AT-SPI applications. Turning it on is session-wide (it makes other apps build trees), so it was left
+  for the owner's Orca run.
+- **Perf (30 s, player and highlight shown):** CPU 0.00% of one core. RSS was 181 MB debug and 148 MB release, over the
+  80 MB target. Of the release figure, 38 MB is anonymous memory. Most of the rest is file-backed GPU driver code that
+  Vulkan loads into the process: `libnvidia-gpucomp` 27 MB, `libLLVM` 16 MB, `libnvidia-rtcore` 11 MB,
+  `libnvidia-glcore` 9 MB, `libgallium` 8 MB. The release binary itself accounts for 19 MB. The laptop has an Intel
+  UHD and an NVIDIA RTX 3050 Mobile, so this figure depends on which driver Vulkan picks.
+- **`tools/hypr-watch.sh` fix:** it printed `@levelnull` because `hyprctl layers -j` keys layers by level instead of
+  giving each one a `level` field. It now reads the key.
+
+### For the owner on Omarchy
+
+Start the spike with `target/release/gpui-windows --show-after 8 --highlight 300,300,400,80 --log /tmp/spike.log`
+(or the debug binary), put a terminal or editor in front, and run `tools/hypr-watch.sh 45` from another terminal.
+
+1. After 8 s, the player is a narrow pill at the right edge and the highlight is a translucent box. Confirm both are
+   visible and that the window you were typing in still takes keys.
+2. Click Play in the player. The log shows `play clicked`, the focused window in `hypr-watch.sh` does not change, and
+   the next key you type lands in your window.
+3. Click inside the highlight over another window. That window takes the click and becomes focused.
+4. Find the tray icon in the bar and click each of the five menu items. Close in the player closes it.
+5. Install `accerciser` (`sudo pacman -S accerciser`), start it, and open the `gpui-windows` application. It lists two
+   buttons named Play and Close. If the application is missing, AT-SPI is off: turn on screen reader support in the
+   session first. A layer surface with no keyboard interactivity can't be tabbed to, so the tree is the check, and Orca
+   may not reach it.
+6. Decide whether the memory figure matters. The 148 MB RSS is mostly GPU driver libraries, and the figure was
+   measured only with the driver Vulkan picked by default on this hybrid Intel and NVIDIA laptop.
 
 ## Files
 

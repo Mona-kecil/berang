@@ -8,7 +8,7 @@ pid=$(pgrep -x gpui-windows) || { echo "the spike is not running"; exit 1; }
 ticks0=$(awk '{print $14 + $15}' /proc/"$pid"/stat)
 for ((i = 0; i < seconds; i++)); do
   focus=$(hyprctl activewindow -j | jq -r '"\(.class) \(.title)"')
-  layers=$(hyprctl layers -j | jq -r '[.. | objects | select(.namespace? and (.namespace | startswith("berang"))) | "\(.namespace)@level\(.level)"] | join(" ")')
+  layers=$(hyprctl layers -j | jq -r '[to_entries[] | .value.levels | to_entries[] | .key as $level | .value[] | select(.namespace | startswith("berang")) | "\(.namespace)@level\($level)"] | join(" ")')
   printf '%s  focused: %s  layers: %s\n' "$(date +%T)" "$focus" "$layers"
   sleep 1
 done
