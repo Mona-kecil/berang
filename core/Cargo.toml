@@ -1,5 +1,5 @@
 [workspace]
-members = ["ffi", "text"]
+members = ["ffi", "text", "voice"]
 resolver = "3"
 
 [workspace.package]

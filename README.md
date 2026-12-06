@@ -118,7 +118,7 @@ open mac/build/Berang.app
 
 ### Rust core
 
-Berang is moving its logic into a Rust core in `core/`, so it can also run on Windows and Linux. The Mac app links the core as a static library, so the app stays one file. `core/build-apple.sh` builds it into `mac/Generated`, which git ignores, and `mac/build-app.sh` runs it first. Run it yourself before `swift test`. Test the core on any system with `cargo test` in `core/`.
+Berang is moving its logic into a Rust core in `core/`, so it can also run on Windows and Linux. The Mac app links the core as a static library, so the app stays one file. `core/build-apple.sh` builds it into `mac/Generated`, which git ignores, and `mac/build-app.sh` runs it first. Run it yourself before `swift test`. Test the core on any system with `cargo test` in `core/`. To hear Phonon read a text file on the CPU, run `cargo run --release -p berang-voice --bin berang -- file.txt` in `core/`. The first run downloads the voice, about 60 MB, and `--silent` skips the speakers. On Linux it needs ALSA's headers (`libasound2-dev`).
 
 ### Player model
 
