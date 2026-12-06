@@ -29,13 +29,13 @@ are ignored. `rust-toolchain.toml` pins Rust 1.100.0, Zed's version.
 |---|---|---|---|
 | Player appears via `--show-after`, frontmost app unchanged | pass | not run yet | pass: overlay layer surface, focus unchanged |
 | Player is 64 x 200 at the right edge | pass | not run yet | pass: x=2496 on a 2560 wide output, centered below the bar |
-| Click Play: frontmost app unchanged | pass | not run yet | owner to check |
-| Click Play: keys still reach the app in front | pass, after a fix (below) | not run yet | owner to check |
-| Highlight drawn at the given rect | pass | not run yet | pass for the surface's place and size; owner to check it is visible |
-| Click inside the highlight lands in the app below | pass | not run yet | pass on the wire (input region is empty); owner to check the click |
-| Tray icon, five menu items work | pass | not run yet | pass over D-Bus; owner to check the icon in the bar |
+| Click Play: frontmost app unchanged | pass | not run yet | pass (owner) |
+| Click Play: keys still reach the app in front | pass, after a fix (below) | not run yet | pass (owner): typing stayed in the terminal |
+| Highlight drawn at the given rect | pass | not run yet | pass (owner saw it) |
+| Click inside the highlight lands in the app below | pass | not run yet | pass (owner): the window under it took the click |
+| Tray icon, five menu items work | pass | not run yet | pass (owner used all five from the bar) |
 | Tray is StatusNotifierItem | n/a | n/a | pass |
-| Screen reader or tree shows Play and Close | pass (AX tree) | not run yet | owner to check: the AT-SPI bus was off, so there was no tree to read |
+| Screen reader or tree shows Play and Close | pass (AX tree) | not run yet | pass: AT-SPI shows two push buttons, Play and Close |
 | Idle CPU under 1% | pass | not run yet | pass: 0.00% |
 | Memory under 80 MB | pass | not run yet | fail as RSS: 148 MB release, 181 MB debug; 38 MB is its own, the rest is GPU driver libraries |
 | Builds for the target | pass (build and run) | pass, with a stubbed resource compiler | pass, with no code changes |
@@ -205,6 +205,16 @@ terminal or editor, and the spike chose HDMI-A-1.
   UHD and an NVIDIA RTX 3050 Mobile, so this figure depends on which driver Vulkan picks.
 - **`tools/hypr-watch.sh` fix:** it printed `@levelnull` because `hyprctl layers -j` keys layers by level instead of
   giving each one a `level` field. It now reads the key.
+
+### Owner's run on Omarchy (2026-12-06)
+
+- The owner showed the player and highlight, clicked Play eight times (`play clicked` in the log), and kept typing in a
+  terminal: keys stayed there. A click inside the highlight reached the window under it. All five tray items worked
+  from the bar.
+- Accessibility, read by an agent with the owner's approval: with `org.a11y.Status IsEnabled` set to true and the spike
+  restarted, AT-SPI (Python `gi`, Atspi 2.0) lists `[application] 'gpui-windows'` > `[frame]` > `[button] 'Play'`,
+  `[button] 'Close'`, on the first read. IsEnabled was set back to false afterwards. Berang on Linux will have to turn
+  it on itself, as Orca does, because it is off by default on Omarchy.
 
 ### For the owner on Omarchy
 
