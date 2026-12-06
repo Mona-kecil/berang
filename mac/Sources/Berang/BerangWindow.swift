@@ -538,7 +538,7 @@ struct ShortcutRecorder: View {
         monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
             guard shortcuts.recording == action else { return event }
             let combo = Shortcuts.combo(event)
-            if combo.modifiers == 0, event.keyCode == 53 { shortcuts.cancelRecording() } else { shortcuts.offer(combo) }
+            if combo.modifiers.isEmpty, event.keyCode == 53 { shortcuts.cancelRecording() } else { shortcuts.offer(combo) }
             return nil
         }
     }

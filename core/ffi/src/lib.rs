@@ -3,6 +3,7 @@
 use berang_text::speakable::{self, Chunk, SourceSpan, UrlStyle};
 
 mod files;
+mod keys;
 mod page;
 
 uniffi::setup_scaffolding!();

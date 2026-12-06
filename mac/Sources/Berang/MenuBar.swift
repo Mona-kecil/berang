@@ -1,6 +1,6 @@
 import AppKit
 import Carbon.HIToolbox
-import Keys
+import BerangCore
 
 /// The menu bar icon, an otter peeking over the waterline, and its menu: only what must be instant. Read this page
 /// (Pause while reading, with Stop), read a screen area, open Berang's window, and quit. A waiting update adds an
@@ -99,16 +99,17 @@ import Keys
     /// Shows a shortcut beside its menu item, when the key has a menu equivalent.
     private func show(_ combo: KeyCombo, on entry: NSMenuItem) {
         let special: [Int: String] = [kVK_Escape: "\u{1b}", kVK_Space: " ", kVK_Return: "\r", kVK_Tab: "\t"]
-        guard let key = special[Int(combo.key)] ?? (combo.keyName.count == 1 ? combo.keyName.lowercased() : nil) else {
+        let code = comboToCarbon(combo: combo).map { Int($0.key) }
+        guard let key = code.flatMap({ special[$0] }) ?? (combo.keyName.count == 1 ? combo.keyName.lowercased() : nil) else {
             entry.keyEquivalent = ""
             return
         }
         entry.keyEquivalent = key
         var mask: NSEvent.ModifierFlags = []
-        if combo.modifiers & UInt32(cmdKey) != 0 { mask.insert(.command) }
-        if combo.modifiers & UInt32(optionKey) != 0 { mask.insert(.option) }
-        if combo.modifiers & UInt32(controlKey) != 0 { mask.insert(.control) }
-        if combo.modifiers & UInt32(shiftKey) != 0 { mask.insert(.shift) }
+        if combo.modifiers.meta { mask.insert(.command) }
+        if combo.modifiers.alt { mask.insert(.option) }
+        if combo.modifiers.control { mask.insert(.control) }
+        if combo.modifiers.shift { mask.insert(.shift) }
         entry.keyEquivalentModifierMask = mask
     }
 }
