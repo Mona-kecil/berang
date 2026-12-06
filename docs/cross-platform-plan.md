@@ -53,6 +53,25 @@ owner's Windows 11 machine, and the owner's Omarchy laptop. Every live check dri
 follows AGENTS.md's testing rules: save and restore settings, press keys only into a window you own, capture only
 Berang's windows.
 
+## Order: a thin working version first
+
+The owner wants to use Berang on Linux and Windows early, so a thin version that reads the app in front aloud comes
+before the rest of phase 1. One agent works through it at a time, in this order:
+
+1. **C2** text cleanup in Rust, as below.
+2. **C3** the page reader in Rust, as below.
+3. **T3** Phonon and audio out in the core (`core/voice`): Phonon through the `ptts` crate and playback through `cpal`
+   at 1×. A `berang` command reads a text file aloud, on the Mac and on Linux. The Mac app doesn't switch yet; C6 and
+   C9 still do that.
+4. **T4** a thin GPUI app (`app/`): a tray menu with Read and Quit, and P2's player with Play, Pause, and Close, reading
+   through the core. A small read loop stands in for C10's state machine, which replaces it. Built for Linux,
+   Windows, and the Mac (for development). Owner review.
+5. **L1** on Omarchy: Read in the tray reads the app in front, starting with Chromium. Berang turns on the
+   accessibility bus, which is off by default. Owner review.
+6. **W1** on Windows, the same with UI Automation. Owner review.
+
+Then the rest of the table below, in its order. Shortcuts and updates still wait for the owner.
+
 ## PRs in landing order
 
 | Phase | PR | Title | Waits for | Review-gated |
