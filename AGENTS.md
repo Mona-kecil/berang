@@ -59,6 +59,7 @@ where they differ.
 ## Shipping
 
 - Branch before you commit. Merge your own pull request with a rebase once every check passes.
+- File each pull request with the `file-pr` skill, then run `pstack:make-pr-easy-to-review` on it.
 - Release only when the owner says to. To release, tag `vX.Y.Z` on main and push the tag; `release.yml` builds, signs,
   and publishes the app with its update feed. Then check that the published `appcast.xml` lists the new version.
 
