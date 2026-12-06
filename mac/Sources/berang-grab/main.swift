@@ -10,6 +10,7 @@
 // the screen) and the page address that reading positions are kept under. A window with no text in the
 // accessibility tree is read by recognizing the text on screen, when the terminal may record the screen.
 import AppKit
+import BerangCore
 import TextGrab
 
 var args = Array(CommandLine.arguments.dropFirst())
@@ -17,8 +18,8 @@ if args.first == "--replay", args.count > 1 {
     do {
         let packed = try Data(contentsOf: URL(filePath: args[1]))
         let data = try (packed as NSData).decompressed(using: .lzma) as Data
-        let blocks = try (try? JSONDecoder().decode(SavedPDF.self, from: data))?.read()
-            ?? read(saved: String(decoding: data, as: UTF8.self))
+        let json = String(decoding: data, as: UTF8.self)
+        let blocks = try (try? read(savedPDF: json)) ?? read(saved: json)
         print(markdown(blocks), terminator: "")
         exit(0)
     } catch {
@@ -29,14 +30,20 @@ if args.first == "--replay", args.count > 1 {
 if args.first == "--pdf", args.count > 1 {
     let url = URL(filePath: args[1])
     let clock = ContinuousClock.now
-    guard let pdf = SavedPDF(url: url) else {
+    guard let pdf = pdfLines(url) else {
         FileHandle.standardError.write(Data("\(args[1]) is not a PDF\n".utf8))
         exit(1)
     }
-    let blocks = pdf.read()
+    let blocks = pdfParagraphs(pages: pdf.lines, heights: pdf.heights, sizedLines: true).map(\.block)
     FileHandle.standardError.write(Data("\(blocks.count) blocks, \((ContinuousClock.now - clock) / .milliseconds(1)) ms\n".utf8))
     if args.count > 3, args[2] == "--save" {
-        try! (try! JSONEncoder().encode(pdf) as NSData).compressed(using: .lzma).write(to: URL(filePath: args[3]))
+        struct Saved: Encodable {
+            struct Line: Encodable { let t: String; let b: [Double] }
+            let heights: [Double]
+            let pages: [[Line]]
+        }
+        let saved = Saved(heights: pdf.heights, pages: pdf.lines.map { $0.map { Saved.Line(t: $0.text, b: [$0.x, $0.y, $0.width, $0.height]) } })
+        try! (try! JSONEncoder().encode(saved) as NSData).compressed(using: .lzma).write(to: URL(filePath: args[3]))
     }
     print(markdown(blocks), terminator: "")
     exit(0)
