@@ -1,0 +1,35 @@
+{
+  "threads": 4,
+  "voice": "eleanor",
+  "load_s": 0.328689042,
+  "cold_first_s": 0.184229375,
+  "sr": 24000,
+  "passages": [
+    {
+      "id": "para",
+      "first_audio_s": 0.300615333,
+      "synth_s": 1.436422458,
+      "speech_s": 28.925,
+      "audio_s": 29.675,
+      "rtf": 0.048405137590564445,
+      "rtf_speech": 0.04966024055315471,
+      "stall_s": 0.0,
+      "empty_sentences": 0,
+      "phonemes_s": 0.044214165,
+      "model_s": 1.391839916
+    },
+    {
+      "id": "long",
+      "first_audio_s": 0.221818833,
+      "synth_s": 7.203331,
+      "speech_s": 146.15,
+      "audio_s": 149.9,
+      "rtf": 0.04805424282855237,
+      "rtf_speech": 0.04928724598015737,
+      "stall_s": 0.0,
+      "empty_sentences": 0,
+      "phonemes_s": 0.21250499899999997,
+      "model_s": 6.988950458
+    }
+  ]
+}

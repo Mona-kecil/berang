@@ -1,0 +1,33 @@
+{
+ "threads": 4,
+ "load_s": 0.14184233301784843,
+ "cold_first_s": 3.782454292057082,
+ "sr": 24000,
+ "info": {
+  "model": "KittenML/kitten-tts-2-nano (Eleanor)",
+  "device": "cpu",
+  "threads_honored": true,
+  "word_timestamps": "no",
+  "native_speed": true
+ },
+ "passages": [
+  {
+   "id": "para",
+   "first_audio_s": 0.29827295895665884,
+   "synth_s": 1.3869017090182751,
+   "audio_s": 28.95,
+   "rtf": 0.0479067947847418,
+   "stall_s": 0.0,
+   "empty_sentences": 0
+  },
+  {
+   "id": "long",
+   "first_audio_s": 0.22098195797298104,
+   "synth_s": 6.977069624932483,
+   "audio_s": 146.15,
+   "rtf": 0.047739101094303675,
+   "stall_s": 0.0,
+   "empty_sentences": 0
+  }
+ ]
+}
