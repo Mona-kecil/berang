@@ -2,6 +2,8 @@
 
 use berang_text::speakable::{self, Chunk, SourceSpan, UrlStyle};
 
+mod page;
+
 uniffi::setup_scaffolding!();
 
 /// The core's version, such as "0.1.0".

@@ -18,7 +18,7 @@ if args.first == "--replay", args.count > 1 {
         let packed = try Data(contentsOf: URL(filePath: args[1]))
         let data = try (packed as NSData).decompressed(using: .lzma) as Data
         let blocks = try (try? JSONDecoder().decode(SavedPDF.self, from: data))?.read()
-            ?? read(saved: JSONDecoder().decode(SavedNode.self, from: data))
+            ?? read(saved: String(decoding: data, as: UTF8.self))
         print(markdown(blocks), terminator: "")
         exit(0)
     } catch {
@@ -70,8 +70,8 @@ do {
     var startAt = ""
     if let saveTo {
         let tree = try save(app, windowTitle: title)
-        try (JSONEncoder().encode(tree) as NSData).compressed(using: .lzma).write(to: saveTo)
-        blocks = read(saved: tree)
+        try (Data(tree.utf8) as NSData).compressed(using: .lzma).write(to: saveTo)
+        blocks = try read(saved: tree)
     } else {
         var page = try grab(app, windowTitle: title)
         // An app that draws its text without the accessibility tree is read off the screen, as Berang does.
