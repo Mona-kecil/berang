@@ -6,7 +6,7 @@ import Speakable
 import TextGrab
 import UniformTypeIdentifiers
 
-/// Reads the window the user was last in, highlighting the sentence and word being heard (Model/Player.tla).
+/// Reads the window the user was last in, highlighting the sentence and word being heard (model/Player.tla).
 @MainActor @Observable final class Player {
     enum State: Equatable {
         case idle, downloading, loading, recognizing, playing, paused
@@ -31,7 +31,7 @@ import UniformTypeIdentifiers
     }
 
     /// A file opened or dropped onto Berang's window, ready to read once the user clicks Read
-    /// (Model/Player.tla, StageOnDrop).
+    /// (model/Player.tla, StageOnDrop).
     struct StagedFile: Equatable {
         let url: URL
         let title: String
@@ -59,7 +59,7 @@ import UniformTypeIdentifiers
         let name: String
     }
 
-    /// How long the voice stays loaded once the player is idle, chosen in Settings (Model/Warm.tla).
+    /// How long the voice stays loaded once the player is idle, chosen in Settings (model/Warm.tla).
     enum KeepReady: Int, CaseIterable {
         case halfMinute = 30, minute = 60, fiveMinutes = 300, tenMinutes = 600, quarterHour = 900, always = 0
 
@@ -128,7 +128,7 @@ import UniformTypeIdentifiers
         didSet { UserDefaults.standard.set(hasRead, forKey: "hasRead") }
     }
     private(set) var stagingTitle: String?
-    /// A dropped or chosen file waiting for explicit Read (Model/Player.tla, StageOnDrop).
+    /// A dropped or chosen file waiting for explicit Read (model/Player.tla, StageOnDrop).
     private(set) var staged: StagedFile?
     private(set) var fileError: String?
     private(set) var reading: ReadingInfo?
@@ -156,7 +156,7 @@ import UniformTypeIdentifiers
     @ObservationIgnored private var stageGeneration = 0
     @ObservationIgnored private var activeMeta: (title: String, subtitle: String?, isFile: Bool)?
     /// The selection in the page being read when reading started or last moved to one, which the read shortcut
-    /// leaves alone (Model/Jump.tla, Remember).
+    /// leaves alone (model/Jump.tla, Remember).
     @ObservationIgnored private var seenSelection: Selected?
     /// The block being heard, or about to be.
     @ObservationIgnored private var index = 0
@@ -232,7 +232,7 @@ import UniformTypeIdentifiers
     }
 
     /// The read shortcut. While reading, text newly selected in the page being read moves reading there; otherwise
-    /// it pauses or resumes, like the player's button (Model/Jump.tla). Returns whether reading moved.
+    /// it pauses or resumes, like the player's button (model/Jump.tla). Returns whether reading moved.
     @discardableResult func readOrPause() -> Bool {
         if state == .playing || state == .paused, let page, let selection = selected(in: page), selection != seenSelection {
             seenSelection = selection
@@ -257,7 +257,7 @@ import UniformTypeIdentifiers
         playOn()
     }
 
-    /// Reads on from `index`, first loading the voice if a long pause let it go (Model/Warm.tla, YouResume).
+    /// Reads on from `index`, first loading the voice if a long pause let it go (model/Warm.tla, YouResume).
     private func playOn() {
         let g = generation
         task = Task {
@@ -279,7 +279,7 @@ import UniformTypeIdentifiers
         }
     }
 
-    /// Accessibility turned on, so a failure for lacking it no longer holds (Model/Permission.tla, ClearOnGrant).
+    /// Accessibility turned on, so a failure for lacking it no longer holds (model/Permission.tla, ClearOnGrant).
     func accessibilityGranted() {
         if case .failed(let failure) = state, failure.permission == .accessibility { stop() }
     }
@@ -320,7 +320,7 @@ import UniformTypeIdentifiers
     }
 
     /// Restarts the time the voice stays loaded, if the player is idle or paused with a voice. The timer can wake
-    /// before a request cancels it, so it lets the voice go only if nothing has changed since (Model/Warm.tla,
+    /// before a request cancels it, so it lets the voice go only if nothing has changed since (model/Warm.tla,
     /// Recheck).
     private func keepVoice() {
         letGoArmed += 1
@@ -396,7 +396,7 @@ import UniformTypeIdentifiers
     /// Reads the text in an area of the screen the user drags over, stopping what is playing.
     func readScreenArea() { open(.screenArea) }
 
-    /// Stages a file without speaking until the user clicks Read (Model/Player.tla, StageOnDrop).
+    /// Stages a file without speaking until the user clicks Read (model/Player.tla, StageOnDrop).
     func stageFile(_ url: URL) {
         stageGeneration += 1
         let sg = stageGeneration
@@ -435,7 +435,7 @@ import UniformTypeIdentifiers
         }
     }
 
-    /// Starts reading the staged file, from its saved spot or from the start (Model/Player.tla, YouStartStaged).
+    /// Starts reading the staged file, from its saved spot or from the start (model/Player.tla, YouStartStaged).
     /// Keeps the staged file visible until playback begins so a failed voice load can be retried from Home.
     func readStaged(fromStart: Bool = false) {
         guard let staged, let file = stagedPage else { return }
@@ -443,7 +443,7 @@ import UniformTypeIdentifiers
         open(.stagedFile(url: staged.url, page: file, fromStart: fromStart))
     }
 
-    /// Dismisses the staged file card without starting playback (Model/Player.tla, YouClearStaged).
+    /// Dismisses the staged file card without starting playback (model/Player.tla, YouClearStaged).
     func clearStaged() {
         stageGeneration += 1
         stageTask?.cancel()
@@ -459,7 +459,7 @@ import UniformTypeIdentifiers
     private enum Source { case window, screenArea, stagedFile(url: URL, page: Page, fromStart: Bool), text(String) }
 
     /// Starts a request, replacing whatever was playing or waiting. While the voice downloads or loads, the
-    /// request waits for it instead (Model/Player.tla).
+    /// request waits for it instead (model/Player.tla).
     private func open(_ source: Source) {
         if state == .downloading || state == .loading {
             pending = source
@@ -526,7 +526,7 @@ import UniformTypeIdentifiers
                             askForScreenRecording()
                             throw ScreenAreaError.drawnText(app: page.app)
                         }
-                        state = .recognizing  // Model/Player.tla, ShowRecognizing
+                        state = .recognizing  // model/Player.tla, ShowRecognizing
                         page = page.with(try await readScreen(frame))
                         guard g == generation else { return }
                     }
@@ -544,7 +544,7 @@ import UniformTypeIdentifiers
                         return
                     }
                     endPreview()
-                    state = .recognizing  // Model/Player.tla, ShowRecognizing
+                    state = .recognizing  // model/Player.tla, ShowRecognizing
                     page = try await recognizeScreenArea(captured)
                     guard g == generation else { return }
                     pageKey = nil
@@ -637,7 +637,7 @@ import UniformTypeIdentifiers
     }
 
     /// Chooses the voice to read with. While reading, the next sentence uses a voice of the same engine; a voice
-    /// of another engine stops the reading. Otherwise the voice's recorded clip plays (Model/Player.tla).
+    /// of another engine stops the reading. Otherwise the voice's recorded clip plays (model/Player.tla).
     func choose(_ engine: Engine, _ name: String) {
         let switching = engine != self.engine
         self.engine = engine

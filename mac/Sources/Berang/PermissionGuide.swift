@@ -32,7 +32,7 @@ enum Permission {
 /// The guide beside System Settings while you switch on a permission: what to switch on, and Berang's icon to drag
 /// into the list in case Berang isn't in it. It never takes focus, so System Settings keeps the keyboard.
 ///
-/// Model/Permission.tla checks:
+/// model/Permission.tla checks:
 /// - Accessibility's guide closes once the once-a-second check finds access on, and Berang comes to the front then,
 ///   once. No other guide brings Berang forward, and neither does a switch you turned on with no guide up.
 /// - A new ask replaces the guide on screen, so there is never more than one.

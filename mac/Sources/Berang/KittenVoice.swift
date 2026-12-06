@@ -18,7 +18,7 @@ enum KittenVoice {
     private static let lexicons = Kitten2.lexicons(in: folder)
 
     /// Each model file is moved in once it has fully arrived. The lexicons' download writes its listing of their
-    /// files last, so lexicons cut short don't count (Model/Update.tla).
+    /// files last, so lexicons cut short don't count (model/Update.tla).
     static var isInstalled: Bool {
         files.allSatisfy { FileManager.default.fileExists(atPath: folder.appending(path: $0.name).path) }
             && FileManager.default.fileExists(

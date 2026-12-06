@@ -19,6 +19,8 @@ bench/listen/*
 .swiftpm/
 .xcbuild/
 mac/build/
+mac/Generated/
+core/target/
 
 bench/timing/corpus.txt
 bench/timing/held-out.txt

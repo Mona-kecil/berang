@@ -86,7 +86,7 @@ public struct Selected: Equatable, Sendable {
 
 /// The text selected now in `page`, as Berang copied it, or nil when none is. The page is asked, not the window in
 /// front. A selection on a page that has changed since, by a followed link or in another tab, is in none of the
-/// copy's elements, so it is nil too (Model/Jump.tla, AskReadPage).
+/// copy's elements, so it is nil too (model/Jump.tla, AskReadPage).
 public func selected(in page: Page) -> Selected? {
     let viewport = page.viewport
     switch viewport.string(kAXRoleAttribute) {

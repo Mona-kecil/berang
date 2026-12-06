@@ -5,7 +5,7 @@ import TextGrab
 /// A floating player that never takes focus, so the app being read stays frontmost. It shows while Berang reads,
 /// gets a voice ready, or has something to say, and hides when it stops. Scrolling over it changes the speed.
 ///
-/// Model/Place.tla checks:
+/// model/Place.tla checks:
 /// - Only your drag saves the spot. macOS moving the player off a display that went away saves nothing.
 /// - Each time it shows, and whenever displays change, it goes to your spot, or to the right edge of the main display
 ///   while your spot's display is gone.

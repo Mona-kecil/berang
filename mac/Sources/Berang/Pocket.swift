@@ -15,7 +15,7 @@ enum PocketVoice {
     }
 
     /// The download writes its listing of the model's files last, once every file is in, so a download cut short
-    /// doesn't count (Model/Update.tla).
+    /// doesn't count (model/Update.tla).
     static var isInstalled: Bool {
         FileManager.default.fileExists(atPath: folder.appending(path: ".mlx-audio-snapshot.json").path)
     }

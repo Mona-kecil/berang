@@ -23,8 +23,10 @@ jobs:
       # Keeps compiled dependencies, such as MLX, between runs, so a run compiles only what changed.
       - uses: actions/cache@v4
         with:
-          path: mac/.build
-          key: swiftpm-${{ runner.os }}-${{ hashFiles('mac/Package.resolved') }}
+          path: |
+            mac/.build
+            core/target
+          key: swiftpm-${{ runner.os }}-${{ hashFiles('mac/Package.resolved', 'core/Cargo.lock') }}
           restore-keys: swiftpm-${{ runner.os }}-
       - name: Check every voice preview has a profile
         run: |
@@ -33,9 +35,25 @@ jobs:
             jq -e --arg e "$engine" --arg v "$voice" '.[$e][$v]' App/Previews/voices.json > /dev/null \
               || { echo "No profile for $engine/$voice in App/Previews/voices.json"; exit 1; }
           done
+      # The Swift package links the Rust core, so build that first.
+      - run: ../core/build-apple.sh
       # Builds every target, the app included, then runs the tests. The release workflow builds the signed app
       # alongside, on pull requests that change it.
       - run: swift test
+
+  core:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: core
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install
+      - run: cargo test --workspace
 
   cleanup:
     runs-on: ubuntu-latest
@@ -55,7 +73,7 @@ jobs:
           distribution: temurin
           java-version: "21"
       - name: Check the player, keep-ready, update, shortcut, placement, jump and permission models with TLC
-        working-directory: mac/Model
+        working-directory: model
         run: |
           curl -fsSL -o tla2tools.jar https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar
           echo "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88  tla2tools.jar" | sha256sum -c

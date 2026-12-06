@@ -1,5 +1,7 @@
 import AppKit
+import BerangCore
 
+precondition(!coreVersion().isEmpty, "The Rust core didn't load.")
 let app = NSApplication.shared
 AppMenu.install()
 let guide = PermissionGuide()

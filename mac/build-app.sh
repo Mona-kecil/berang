@@ -6,6 +6,9 @@
 set -e
 cd "$(dirname "$0")"
 
+# The Rust core, which the app links as a static library.
+../core/build-apple.sh
+
 # Xcode builds a package's scheme with code coverage on, which adds counters to every function.
 xcodebuild -scheme Berang -configuration Release -destination 'platform=macOS,arch=arm64' \
   -derivedDataPath .xcbuild -quiet CLANG_COVERAGE_MAPPING=NO build

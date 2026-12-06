@@ -3,7 +3,7 @@ import Sparkle
 
 /// Keeps Berang up to date through Sparkle: it checks the release feed once a day, and Check for Updates checks
 /// now. An update installs only once you choose to, and only if both its EdDSA signature and its code signature
-/// match this build's (Model/Update.tla). A daily check that finds one doesn't open a window over your work: the
+/// match this build's (model/Update.tla). A daily check that finds one doesn't open a window over your work: the
 /// menu bar icon gets a badge, and the menu offers the update.
 @MainActor @Observable final class Updater: NSObject, SPUStandardUserDriverDelegate {
     @ObservationIgnored private var controller: SPUStandardUpdaterController!
