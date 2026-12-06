@@ -1,4 +1,5 @@
 import AppKit
+import BerangCore
 import PDFKit
 
 // A PDF's text comes from the file: Preview's accessibility tree leaves out the text around links.
@@ -54,9 +55,9 @@ func pdfParagraphs(_ pages: [[PDFLine]], heights: [CGFloat], sizedLines: Bool = 
         withoutFootnotes(joinFragments(lines.filter { l in
             // Text set sideways, like arXiv's stamp in the margin.
             !(l.bounds.height > 3 * l.bounds.width && l.bounds.height > 40) && l.text.contains { !$0.isWhitespace }
-        }), pageHeight: heights[safe: p] ?? 0).filter { !isTableRow($0.text) }
+        }), pageHeight: heights[safe: p] ?? 0).filter { !isTableRow(text: $0.text) }
     }
-    let running = runningLines(pages.map { $0.map(\.text) })
+    let running = Set(BerangCore.runningLines(pages: pages.map { $0.map(\.text) }).map { [Int($0.page), Int($0.index)] })
     let lineHeight = median(pages.flatMap { $0.map(\.bounds.height) }) ?? 10
     // The space between lines of a paragraph. Vision's line boxes are taller than PDFKit's, so this is smaller for an image.
     // The lower quartile, as in a short text the gaps between paragraphs can be half of all gaps.
@@ -133,7 +134,7 @@ private func clean(_ paragraphs: [PDFParagraph], lineHeight: CGFloat) -> [PDFPar
     var out: [PDFParagraph] = []
     for p in paragraphs {
         let title = p.text.drop { $0.isNumber || $0 == "." || $0 == " " }.lowercased()
-        if p.kind == .heading && backMatter.contains(title) { break }
+        if p.kind == .heading && isBackMatter(heading: title) { break }
         if matches(caption, p.text) { continue }
         // Numbers with few or no words, like a chart's axis.
         let visible = p.text.filter { !$0.isWhitespace }
@@ -156,17 +157,6 @@ private func joinFragments(_ lines: [PDFLine]) -> [PDFLine] {
         }
     }
     return out
-}
-
-/// A row of a table of numbers: at least three numbers, like "67.0%" or "3.3", and as many numbers as words.
-func isTableRow(_ text: String) -> Bool {
-    let words = text.split(whereSeparator: \.isWhitespace)
-    let numbers = words.count { word in
-        let w = word.trimmingCharacters(in: CharacterSet(charactersIn: "()[],;"))
-        return w.first.map { $0.isNumber || "−-+".contains($0) } == true
-            && w.drop { !$0.isLetter }.count <= 2 && w.contains(where: \.isNumber)
-    }
-    return numbers >= 3 && numbers * 2 >= words.count
 }
 
 /// "Figure 2:", "Fig. 2.", or "Table 1:" at the start of a caption.
@@ -237,6 +227,16 @@ func readPDFFile(_ document: AXUIElement, in window: AXUIElement, app: NSRunning
     let start = visibleFrame(of: document, in: clip).map { pdfStart(paragraphs, pages: pages, heights: pdf.heights, screen: $0) } ?? 0
     return Page(app: app.localizedName ?? "", window: window.string(kAXTitleAttribute) ?? "", blocks: paragraphs.map(\.block),
                 viewport: document, clip: clip, start: start, startPoint: .screen, address: address)
+}
+
+/// The first index in `0..<count` for which `isAbove` is false. `isAbove` holds for a prefix of the indices.
+private func firstIndex(_ count: Int, notWhere isAbove: (Int) -> Bool) -> Int {
+    var low = 0, high = count
+    while low < high {
+        let mid = (low + high) / 2
+        if isAbove(mid) { low = mid + 1 } else { high = mid }
+    }
+    return low
 }
 
 /// The first paragraph at or below the top of `screen`, found from where the app shows each page.

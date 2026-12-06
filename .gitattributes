@@ -1,0 +1,3 @@
+# The page reader compares its output with these files byte for byte, so Windows checkouts keep LF.
+mac/Tests/TextGrabTests/Pages/*.md text eol=lf
+mac/Tests/TextGrabTests/Pages/*.tsv text eol=lf

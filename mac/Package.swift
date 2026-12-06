@@ -15,7 +15,7 @@ let package = Package(
         // The Rust core. core/build-apple.sh makes both from core/ffi, so run it before building.
         .binaryTarget(name: "BerangCoreFFI", path: "Generated/BerangCoreFFI.xcframework"),
         .target(name: "BerangCore", dependencies: ["BerangCoreFFI"], path: "Generated/BerangCore"),
-        .target(name: "TextGrab"),
+        .target(name: "TextGrab", dependencies: ["BerangCore"]),
         .target(name: "Timeline", dependencies: ["BerangCore"]),
         .target(name: "Keys"),
         .target(name: "Heteronyms"),
@@ -25,7 +25,7 @@ let package = Package(
             .product(name: "MLXFast", package: "mlx-swift"), .product(name: "MLXAudioCore", package: "mlx-audio-swift"),
             .product(name: "MLXAudioTTS", package: "mlx-audio-swift"), .product(name: "HuggingFace", package: "swift-huggingface"),
         ]),
-        .executableTarget(name: "berang-grab", dependencies: ["TextGrab"]),
+        .executableTarget(name: "berang-grab", dependencies: ["TextGrab", "BerangCore"]),
         .executableTarget(name: "page-viewer"),
         .executableTarget(name: "berang-say", dependencies: [
             "BerangCore", "Kitten", .product(name: "ptts", package: "xn-ptts"),
@@ -37,7 +37,7 @@ let package = Package(
             .product(name: "Sparkle", package: "Sparkle"),
         ]),
         .testTarget(name: "BerangCoreTests", dependencies: ["BerangCore"]),
-        .testTarget(name: "TextGrabTests", dependencies: ["TextGrab"], exclude: ["Pages"]),
+        .testTarget(name: "TextGrabTests", dependencies: ["TextGrab", "BerangCore"], exclude: ["Pages"]),
         .testTarget(name: "TimelineTests", dependencies: ["Timeline", "BerangCore"]),
         .testTarget(name: "KeysTests", dependencies: ["Keys"]),
         .testTarget(name: "HeteronymsTests", dependencies: ["Heteronyms"]),

@@ -7,6 +7,8 @@ publish.workspace = true
 
 [dependencies]
 fancy-regex.workspace = true
+serde.workspace = true
+serde_json.workspace = true
 
 [dev-dependencies]
-serde_json.workspace = true
+lzma-rs = "0.3"
