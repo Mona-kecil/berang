@@ -18,4 +18,5 @@ required-features = ["bindgen"]
 bindgen = ["uniffi/cli"]
 
 [dependencies]
+berang-text = { path = "../text" }
 uniffi.workspace = true

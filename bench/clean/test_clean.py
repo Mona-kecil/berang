@@ -1,6 +1,6 @@
 """Input text -> what the voice should be given. Run: python3 bench/clean/test_clean.py
 
-The cases live in cases.json, which the Swift port's tests read too.
+The cases live in cases.json, which the Rust version in core/text reads too.
 """
 import json
 import os

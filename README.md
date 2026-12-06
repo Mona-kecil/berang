@@ -249,7 +249,7 @@ Before each release, run `bench/release/check.sh`; it measures time to first wor
 
 ### Text cleanup
 
-Before text reaches the voice model, `bench/clean/clean.py` rewrites it into speakable form: money (rupiah and European amounts too), dates, times, ranges, fractions, phone numbers, units, versions, symbols, and abbreviations such as "Gov." become words, URLs become "link to example dot com", and footnotes, hashes, and markup are removed. Each spoken word keeps its position in the source text, so the reader can highlight the original `$3.5M` while saying "three point five million dollars". It uses only the Python standard library. The Mac app speaks through a Swift port in `mac/Sources/Speakable`, and both versions are tested against the cases in `bench/clean/cases.json`.
+Before text reaches the voice model, `bench/clean/clean.py` rewrites it into speakable form: money (rupiah and European amounts too), dates, times, ranges, fractions, phone numbers, units, versions, symbols, and abbreviations such as "Gov." become words, URLs become "link to example dot com", and footnotes, hashes, and markup are removed. Each spoken word keeps its position in the source text, so the reader can highlight the original `$3.5M` while saying "three point five million dollars". It uses only the Python standard library. The apps speak through a Rust port in `core/text`, and both versions are tested against the cases in `bench/clean/cases.json`.
 
 ```sh
 python3 bench/clean/test_clean.py

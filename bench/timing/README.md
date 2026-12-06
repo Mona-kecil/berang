@@ -1,6 +1,6 @@
 # Word timing
 
-Phonon gives no word timings, so Berang estimates when each word starts from the audio (`mac/Sources/Speakable/Timing.swift`). This bench compares those estimates with forced alignment of the same audio by wav2vec2, which serves as the reference.
+Phonon gives no word timings, so Berang estimates when each word starts from the audio (`core/text/src/speakable/timing.rs`). This bench compares those estimates with forced alignment of the same audio by wav2vec2, which serves as the reference.
 
 ## Results
 

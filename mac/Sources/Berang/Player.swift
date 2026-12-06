@@ -1,9 +1,10 @@
 import AVFoundation
 import AppKit
+import BerangCore
 import Observation
 import PhononTTS
-import Speakable
 import TextGrab
+import Timeline
 import UniformTypeIdentifiers
 
 /// Reads the window the user was last in, highlighting the sentence and word being heard (model/Player.tla).
@@ -681,7 +682,7 @@ import UniformTypeIdentifiers
                 guard speaks, let tts else { return }
                 speakingSample = true
                 defer { if g == generation { speakingSample = false } }
-                for chunk in prepare(voiceSampleText) {
+                for chunk in prepare(text: voiceSampleText(), urls: .domain) {
                     for try await part in tts.stream(chunk.text) {
                         try Task.checkCancellation()
                         _ = try audio.enqueue(part)
@@ -747,7 +748,7 @@ import UniformTypeIdentifiers
         }
         do {
             for b in first..<page.blocks.count {
-                for chunk in prepare(page.blocks[b].text) {
+                for chunk in prepare(text: page.blocks[b].text, urls: .domain) {
                     // Synthesis runs ahead of playback by a few seconds, enough to play on without gaps.
                     while audio.queued > lookahead { try await Task.sleep(for: .milliseconds(100)) }
                     var samples: [Float] = []
@@ -788,7 +789,7 @@ import UniformTypeIdentifiers
     private func tick() {
         guard let page, let now = timeline.heard(at: audio.position) else { return }
         if now.block != index { heard(now.block) }
-        highlight.show(page, block: now.block, sentence: now.chunk.source, word: now.word)
+        highlight.show(page, block: now.block, sentence: now.chunk.source.range, word: now.word)
     }
 
     /// Called as block `b` starts to be heard.
