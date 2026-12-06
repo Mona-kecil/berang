@@ -52,6 +52,9 @@ jobs:
         working-directory: core
     steps:
       - uses: actions/checkout@v4
+      # cpal plays audio through ALSA on Linux, and its headers are not on the runner.
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libasound2-dev
       - run: rustup toolchain install
       - run: cargo test --workspace
 
