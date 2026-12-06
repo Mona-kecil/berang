@@ -422,7 +422,7 @@ import UniformTypeIdentifiers
                 return
             }
             let file = parsed.page()
-            let saved = file.address.flatMap { self.positions[$0]?.index(in: file.blocks) }
+            let saved = file.address.flatMap { self.positions.resume($0, in: file.blocks) }
             let resumed = saved != nil && saved != file.start
             let start = resumed ? saved! : file.start
             self.stagedPage = file
@@ -574,7 +574,7 @@ import UniformTypeIdentifiers
                 index = page.start
                 top = if case .stagedFile = source { page.start } else { 0 }
                 // A file, or an unscrolled page with nothing selected, continues where the last reading stopped.
-                if resumes, let pageKey, let saved = positions[pageKey]?.index(in: page.blocks), saved != page.start {
+                if resumes, let pageKey, let saved = positions.resume(pageKey, in: page.blocks), saved != page.start {
                     index = saved
                     resumedAt = saved
                 }
@@ -773,7 +773,7 @@ import UniformTypeIdentifiers
         }
         guard g == generation else { return }
         // A page read to the end starts from the top next time.
-        if let pageKey { positions[pageKey] = nil }
+        if let pageKey { positions.forget(pageKey) }
         stop()
     }
 
@@ -796,7 +796,7 @@ import UniformTypeIdentifiers
     private func heard(_ b: Int) {
         guard let page else { return }
         index = b
-        if let pageKey { positions[pageKey] = SavedPosition(page.blocks[b], at: b) }
+        if let pageKey { positions.remember(pageKey, page.blocks[b], at: b) }
         if let meta = activeMeta {
             reading = ReadingInfo(
                 title: meta.title,

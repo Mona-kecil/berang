@@ -1,6 +1,10 @@
 //! Berang's text rules, shared by every app: what a voice should say for a page of text.
 
+pub mod epub;
+pub mod files;
 pub mod page;
+pub mod pdf;
+pub mod positions;
 pub mod speakable;
 
 /// What a voice says when chosen, and in its preview clip.

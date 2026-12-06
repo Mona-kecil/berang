@@ -1,10 +1,11 @@
 import AppKit
+import BerangCore
 @preconcurrency import ScreenCaptureKit
 import UniformTypeIdentifiers
 import Vision
 
 /// The lines of text Vision recognizes in `image`, in pixels with the origin at the bottom left, as PDF lines are.
-func ocrLines(_ image: CGImage) -> [PDFLine] {
+func ocrLines(_ image: CGImage) -> [PdfLine] {
     let request = VNRecognizeTextRequest()
     request.recognitionLevel = .accurate
     request.automaticallyDetectsLanguage = true
@@ -13,14 +14,14 @@ func ocrLines(_ image: CGImage) -> [PDFLine] {
     return (request.results ?? []).compactMap { line in
         guard let text = line.topCandidates(1).first?.string else { return nil }
         let b = line.boundingBox
-        return PDFLine(text: text, bounds: CGRect(x: b.minX * size.width, y: b.minY * size.height,
-                                                  width: b.width * size.width, height: b.height * size.height))
+        return PdfLine(text: text, x: b.minX * size.width, y: b.minY * size.height,
+                       width: b.width * size.width, height: b.height * size.height)
     }
 }
 
 /// The paragraphs Vision recognizes in `image`, joined the way a PDF's lines are.
-func ocrParagraphs(_ image: CGImage) -> [PDFParagraph] {
-    pdfParagraphs([ocrLines(image)], heights: [CGFloat(image.height)], sizedLines: false)
+func ocrParagraphs(_ image: CGImage) -> [PdfParagraph] {
+    pdfParagraphs(pages: [ocrLines(image)], heights: [Double(image.height)], sizedLines: false)
 }
 
 /// The paragraphs recognized in the image at `url`, as Sendable kind/text pairs for running Vision off the main actor.
@@ -88,27 +89,35 @@ extension Page {
     }
 }
 
+extension Block {
+    /// A block of a file, which shows no element.
+    init(file block: PageBlock) {
+        self.init(kind: block.kind == .heading ? .heading : .text, text: block.text, runs: [])
+    }
+}
+
+/// The blocks of the EPUB at `url`, a zip or a folder, and the block the main text starts at. Nil when it is not an EPUB.
+func readEpubBlocks(_ url: URL) -> (blocks: [Block], start: Int)? {
+    readEpub(path: url.path).map { book in
+        (book.blocks.map(Block.init(file:)), Int(book.start))
+    }
+}
+
 /// The blocks of a file: a PDF, an EPUB, an image, or plain text. Nil for other files.
 public func readFile(_ url: URL) -> [Block]? {
     let type = UTType(filenameExtension: url.pathExtension)
     if type?.conforms(to: .pdf) == true { return readPDF(url) }
-    if type?.conforms(to: .epub) == true || url.pathExtension.lowercased() == "epub" { return readEPUB(url)?.blocks }
+    if type?.conforms(to: .epub) == true || url.pathExtension.lowercased() == "epub" { return readEpubBlocks(url)?.blocks }
     if type?.conforms(to: .image) == true { return readImage(url) }
     if type?.conforms(to: .plainText) == true, let text = try? String(contentsOf: url, encoding: .utf8) {
-        return text.components(separatedBy: "\n\n").compactMap { p in
-            let t = p.split(whereSeparator: \.isWhitespace).joined(separator: " ")
-            return t.isEmpty ? nil : Block(kind: .text, text: t, runs: [])
-        }
+        return plainTextBlocks(text: text).map(Block.init(file:))
     }
     return nil
 }
 
 /// Text typed or pasted to listen to, one paragraph per line. It keeps no reading position.
 public func textPage(_ text: String) -> Page {
-    let blocks = text.components(separatedBy: .newlines).compactMap { line in
-        let t = line.split(whereSeparator: \.isWhitespace).joined(separator: " ")
-        return t.isEmpty ? nil : Block(kind: .text, text: t, runs: [])
-    }
+    let blocks = typedTextBlocks(text: text).map(Block.init(file:))
     return Page(app: "", window: "", blocks: blocks, viewport: AXUIElementCreateSystemWide(), clip: nil, start: 0,
                 startPoint: .screen, address: nil)
 }
@@ -129,7 +138,7 @@ public struct ParsedFile: Sendable {
 /// Parses a PDF, EPUB, image, or plain-text file into Sendable blocks off the main actor.
 public func parseFile(_ url: URL) -> ParsedFile? {
     let book: (blocks: [Block], start: Int)? = url.pathExtension.lowercased() == "epub"
-        ? readEPUB(url)
+        ? readEpubBlocks(url)
         : readFile(url).map { ($0, 0) }
     guard let book, !book.blocks.isEmpty else { return nil }
     return ParsedFile(

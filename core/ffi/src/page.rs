@@ -214,34 +214,6 @@ pub fn read_saved_page(json: String) -> Result<Reading, PageError> {
     })
 }
 
-#[uniffi::export]
-pub fn is_back_matter(heading: String) -> bool {
-    text::is_back_matter(&heading)
-}
-
-#[uniffi::export]
-pub fn is_table_row(text: String) -> bool {
-    text::is_table_row(&text)
-}
-
-#[derive(uniffi::Record)]
-pub struct LineAt {
-    pub page: u32,
-    pub index: u32,
-}
-
-/// The paragraphs, by page and index, that are running headers, footers, or page numbers.
-#[uniffi::export]
-pub fn running_lines(pages: Vec<Vec<String>>) -> Vec<LineAt> {
-    text::running_lines(&pages)
-        .into_iter()
-        .map(|(page, index)| LineAt {
-            page: page as u32,
-            index: index as u32,
-        })
-        .collect()
-}
-
 /// Where the blocks of a page are on screen.
 #[uniffi::export(with_foreign)]
 pub trait BlockExtents: Send + Sync {
