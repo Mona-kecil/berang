@@ -2,6 +2,7 @@
 
 pub mod epub;
 pub mod files;
+pub mod keys;
 pub mod page;
 pub mod pdf;
 pub mod positions;

@@ -17,7 +17,6 @@ let package = Package(
         .target(name: "BerangCore", dependencies: ["BerangCoreFFI"], path: "Generated/BerangCore"),
         .target(name: "TextGrab", dependencies: ["BerangCore"]),
         .target(name: "Timeline", dependencies: ["BerangCore"]),
-        .target(name: "Keys"),
         .target(name: "Heteronyms"),
         .target(name: "Kitten", dependencies: [
             "Heteronyms",
@@ -32,14 +31,13 @@ let package = Package(
             .product(name: "MLXAudioTTS", package: "mlx-audio-swift"), .product(name: "HuggingFace", package: "swift-huggingface"),
         ]),
         .executableTarget(name: "Berang", dependencies: [
-            "BerangCore", "TextGrab", "Timeline", "Kitten", "Keys", .product(name: "ptts", package: "xn-ptts"),
+            "BerangCore", "TextGrab", "Timeline", "Kitten", .product(name: "ptts", package: "xn-ptts"),
             .product(name: "MLXAudioTTS", package: "mlx-audio-swift"), .product(name: "HuggingFace", package: "swift-huggingface"),
             .product(name: "Sparkle", package: "Sparkle"),
         ]),
         .testTarget(name: "BerangCoreTests", dependencies: ["BerangCore"]),
         .testTarget(name: "TextGrabTests", dependencies: ["TextGrab", "BerangCore"], exclude: ["Pages"]),
         .testTarget(name: "TimelineTests", dependencies: ["Timeline", "BerangCore"]),
-        .testTarget(name: "KeysTests", dependencies: ["Keys"]),
         .testTarget(name: "HeteronymsTests", dependencies: ["Heteronyms"]),
     ]
 )

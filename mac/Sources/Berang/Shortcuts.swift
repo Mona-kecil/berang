@@ -1,6 +1,30 @@
 import AppKit
 import Carbon.HIToolbox
-import Keys
+import BerangCore
+
+extension KeyCombo {
+    /// As macOS menus show it, such as "⌥ ⇧ ⎋".
+    var display: String { comboDisplay(system: .macOs, combo: self) }
+    var keyName: String { comboKeyName(system: .macOs, key: key) }
+}
+
+extension ComboModifiers {
+    var isEmpty: Bool { !(control || alt || shift || meta) }
+}
+
+/// A combination as saved in settings, in Carbon's terms.
+private struct SavedCombo: Codable {
+    var key: UInt32
+    var modifiers: UInt32
+
+    init?(_ combo: KeyCombo) {
+        guard let carbon = comboToCarbon(combo: combo) else { return nil }
+        key = carbon.key
+        modifiers = carbon.modifiers
+    }
+
+    var combo: KeyCombo { comboFromCarbon(carbon: MacKey(key: key, modifiers: modifiers)) }
+}
 
 /// Berang's global shortcuts.
 enum ShortcutAction: String, CaseIterable, Identifiable {
@@ -18,10 +42,10 @@ enum ShortcutAction: String, CaseIterable, Identifiable {
 
     var standard: KeyCombo {
         switch self {
-        case .page: .readPage
-        case .area: .readArea
-        case .faster: .faster
-        case .slower: .slower
+        case .page: standardCombo(which: .page)
+        case .area: standardCombo(which: .area)
+        case .faster: standardCombo(which: .faster)
+        case .slower: standardCombo(which: .slower)
         }
     }
 
@@ -69,7 +93,7 @@ enum ShortcutAction: String, CaseIterable, Identifiable {
         var combos: [ShortcutAction: KeyCombo] = [:]
         for action in ShortcutAction.allCases {
             let saved = UserDefaults.standard.data(forKey: "shortcut.\(action.rawValue)")
-                .flatMap { try? JSONDecoder().decode(KeyCombo.self, from: $0) }
+                .flatMap { try? JSONDecoder().decode(SavedCombo.self, from: $0).combo }
             combos[action] = saved ?? action.standard
         }
         self.combos = combos
@@ -102,7 +126,7 @@ enum ShortcutAction: String, CaseIterable, Identifiable {
         for action in ShortcutAction.allCases where combos[action] != action.standard {
             let combo = action.standard
             guard let hotkey = Hotkey(combo, pressed: { [weak self] in self?.pressed(action) }) else {
-                notes[action] = Refusal.anotherApp.message(combo)
+                notes[action] = anotherAppMessage(system: .macOs, combo: combo)
                 continue
             }
             hotkeys[action] = action.whileReading && !reading ? nil : hotkey
@@ -138,9 +162,7 @@ enum ShortcutAction: String, CaseIterable, Identifiable {
             try? await Task.sleep(for: .milliseconds(250))
             guard let action = recording else { return }
             if let received, received.combo == combo, received.at >= seen - .milliseconds(50) { return }
-            let others = Dictionary(uniqueKeysWithValues: ShortcutAction.allCases.filter { $0 != action }.map { ($0.title, combos[$0]!) })
-            let refused = refusal(for: combo, others: others, system: Hotkey.systemCombos())
-            notes[action] = refused.map { $0.message(combo) } ?? "macOS or another app uses \(combo.display)."
+            notes[action] = refusal(of: combo, for: action) ?? "macOS or another app uses \(combo.display)."
         }
     }
 
@@ -176,6 +198,11 @@ enum ShortcutAction: String, CaseIterable, Identifiable {
         if recording != nil { offer(combos[action]!) } else { actions[action]?() }
     }
 
+    private func refusal(of combo: KeyCombo, for action: ShortcutAction) -> String? {
+        let others = ShortcutAction.allCases.filter { $0 != action }.map { NamedCombo(name: $0.title, combo: combos[$0]!) }
+        return shortcutRefusal(system: .macOs, combo: combo, others: others, found: Hotkey.systemCombos())
+    }
+
     /// A combination typed, or one of Berang's pressed, while recording.
     func offer(_ combo: KeyCombo) {
         guard let action = recording else { return }
@@ -185,20 +212,19 @@ enum ShortcutAction: String, CaseIterable, Identifiable {
             notes[action] = nil
             return
         }
-        let others = Dictionary(uniqueKeysWithValues: ShortcutAction.allCases.filter { $0 != action }.map { ($0.title, combos[$0]!) })
-        if let refused = refusal(for: combo, others: others, system: Hotkey.systemCombos()) {
-            notes[action] = refused.message(combo)
+        if let refused = refusal(of: combo, for: action) {
+            notes[action] = refused
             return
         }
         guard let hotkey = Hotkey(combo, pressed: { [weak self] in self?.pressed(action) }) else {
-            notes[action] = Refusal.anotherApp.message(combo)
+            notes[action] = anotherAppMessage(system: .macOs, combo: combo)
             return
         }
         // The old hot key, now replaced, lets go of its combination. A speed shortcut lets go of the new one too
         // while the player doesn't show.
         hotkeys[action] = action.whileReading && !reading ? nil : hotkey
         combos[action] = combo
-        UserDefaults.standard.set(try? JSONEncoder().encode(combo), forKey: "shortcut.\(action.rawValue)")
+        UserDefaults.standard.set(SavedCombo(combo).flatMap { try? JSONEncoder().encode($0) }, forKey: "shortcut.\(action.rawValue)")
         working.insert(action)
         notes[action] = nil
         finishRecording()
@@ -207,21 +233,16 @@ enum ShortcutAction: String, CaseIterable, Identifiable {
     /// The combination a key press makes, for recording.
     static func combo(_ event: NSEvent) -> KeyCombo {
         let flags = event.modifierFlags
-        var modifiers = 0
-        if flags.contains(.command) { modifiers |= cmdKey }
-        if flags.contains(.option) { modifiers |= optionKey }
-        if flags.contains(.control) { modifiers |= controlKey }
-        if flags.contains(.shift) { modifiers |= shiftKey }
-        return KeyCombo(key: UInt32(event.keyCode), modifiers: UInt32(modifiers))
+        return KeyCombo(key: comboFromCarbon(carbon: MacKey(key: UInt32(event.keyCode), modifiers: 0)).key,
+                        modifiers: ComboModifiers(control: flags.contains(.control), alt: flags.contains(.option),
+                                                  shift: flags.contains(.shift), meta: flags.contains(.command)))
     }
 
     nonisolated static func combo(_ event: CGEvent) -> KeyCombo {
         let flags = event.flags
-        var modifiers = 0
-        if flags.contains(.maskCommand) { modifiers |= cmdKey }
-        if flags.contains(.maskAlternate) { modifiers |= optionKey }
-        if flags.contains(.maskControl) { modifiers |= controlKey }
-        if flags.contains(.maskShift) { modifiers |= shiftKey }
-        return KeyCombo(key: UInt32(event.getIntegerValueField(.keyboardEventKeycode)), modifiers: UInt32(modifiers))
+        let code = UInt32(event.getIntegerValueField(.keyboardEventKeycode))
+        return KeyCombo(key: comboFromCarbon(carbon: MacKey(key: code, modifiers: 0)).key,
+                        modifiers: ComboModifiers(control: flags.contains(.maskControl), alt: flags.contains(.maskAlternate),
+                                                  shift: flags.contains(.maskShift), meta: flags.contains(.maskCommand)))
     }
 }

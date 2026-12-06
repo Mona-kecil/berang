@@ -1,5 +1,5 @@
 import Carbon.HIToolbox
-import Keys
+import BerangCore
 
 /// A key combination that works in every app. Carbon hot keys need no permission, and the key never reaches the front
 /// app. The combination is held from creation until this is released.
@@ -13,11 +13,12 @@ import Keys
 
     /// Registers `combo`, or returns nil if the system refuses it, as it does when another app holds it.
     init?(_ combo: KeyCombo, pressed: @escaping () -> Void) {
+        guard let carbon = comboToCarbon(combo: combo) else { return nil }
         self.combo = combo
         self.pressed = pressed
         id = Self.nextID
         Self.nextID += 1
-        let status = RegisterEventHotKey(combo.key, combo.modifiers, EventHotKeyID(signature: 0x6272_6E67, id: id),
+        let status = RegisterEventHotKey(carbon.key, carbon.modifiers, EventHotKeyID(signature: 0x6272_6E67, id: id),
                                          GetApplicationEventTarget(), 0, &ref)
         guard status == noErr, ref != nil else { return nil }
         var spec = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
@@ -39,14 +40,14 @@ import Keys
     }
 
     /// The combinations macOS keeps for itself and has turned on, such as ⌘ Space for Spotlight.
-    static func systemCombos() -> Set<KeyCombo> {
+    static func systemCombos() -> [KeyCombo] {
         var list: Unmanaged<CFArray>?
         guard CopySymbolicHotKeys(&list) == noErr, let keys = list?.takeRetainedValue() as? [[String: Any]] else { return [] }
-        return Set(keys.compactMap { key in
+        return keys.compactMap { key in
             guard (key[kHISymbolicHotKeyEnabled as String] as? Bool) == true,
                   let code = key[kHISymbolicHotKeyCode as String] as? Int,
                   let modifiers = key[kHISymbolicHotKeyModifiers as String] as? Int else { return nil }
-            return KeyCombo(key: UInt32(code), modifiers: UInt32(modifiers))
-        })
+            return comboFromCarbon(carbon: MacKey(key: UInt32(code), modifiers: UInt32(modifiers)))
+        }
     }
 }
