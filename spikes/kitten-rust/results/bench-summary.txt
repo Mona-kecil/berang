@@ -1,0 +1,3 @@
+rust: first audio of para 0.301 s (range 0.299 to 0.304); work per second of speech on long 0.049 (range 0.049 to 0.049); long: model 0.047 (range 0.047 to 0.048) s per s of speech, phonemes 0.001 (range 0.001 to 0.001), with pauses counted 0.048 (range 0.047 to 0.048), stall 0.000 s, empty sentences 0
+python: first audio of para 0.298 s (range 0.296 to 0.299); work per second of speech on long 0.048 (range 0.048 to 0.051)
+runs: 5 each

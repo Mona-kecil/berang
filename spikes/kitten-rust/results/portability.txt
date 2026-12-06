@@ -1,0 +1,9 @@
+cargo check --release --target x86_64-unknown-linux-gnu
+    Checking kitten-rust v0.0.0 (/Users/monakecil/github/berang/.claude/worktrees/agent-a7f9906f6b55cee23/spikes/kitten-rust)
+    Finished `release` profile [optimized] target(s) in 0.30s
+cargo check --release --target x86_64-pc-windows-msvc
+    Checking kitten-rust v0.0.0 (/Users/monakecil/github/berang/.claude/worktrees/agent-a7f9906f6b55cee23/spikes/kitten-rust)
+    Finished `release` profile [optimized] target(s) in 0.30s
+cargo check --release --target x86_64-pc-windows-gnu
+    Checking kitten-rust v0.0.0 (/Users/monakecil/github/berang/.claude/worktrees/agent-a7f9906f6b55cee23/spikes/kitten-rust)
+    Finished `release` profile [optimized] target(s) in 0.31s

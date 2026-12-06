@@ -1,0 +1,25 @@
+[package]
+name = "kitten-rust"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+anyhow = "1"
+libm = "0.2"
+misaki-rs = { version = "=0.11.0", default-features = false }
+# Two choices here decide the speed (see README).
+# 1. No `api-22` or later, which the default features turn on: ort then asks ONNX Runtime to pick a device by "max
+#    efficiency", and on a Mac that is CoreML. Kitten runs 3 to 4 times slower than on the CPU.
+# 2. `load-dynamic`, not the static ONNX Runtime that ort downloads: that build runs Kitten about 6 times slower than the
+#    official release library. The program loads the library named by ORT_DYLIB_PATH.
+ort = { version = "=2.0.0-rc.15", default-features = false, features = ["std", "load-dynamic"] }
+regex = "1"
+safetensors = "0.4"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+unicode-normalization = "0.1"
+zip = { version = "2", default-features = false, features = ["deflate"] }
+
+[profile.release]
+debug = false

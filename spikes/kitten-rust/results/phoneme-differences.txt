@@ -1,0 +1,35 @@
+cases.tsv: 48 of 50 identical
+  text:  That's where the work lives, and it helps everyone stay aligned.
+  swift: ðˌæts wˌɛɹ ðə wˈɜɹk lˈɪvz, ænd ɪt hˈɛlps ˈɛvɹiwən stˈA əlˈInd.
+  rust:  ðˈæts wˌɛɹ ðə wˈɜɹk lˈɪvz, ænd ɪt hˈɛlps ˈɛvɹiwən stˈA əlˈInd.
+  text:  I object to that plan.
+  swift: ˌI əbʤˈɛkt tə ðæt plˈæn.
+  rust:  ˌI əbʤˈɛkt tə ðˈæt plˈæn.
+held-out.tsv: 64 of 66 identical
+  text:  Who lives in that house?
+  swift: hˌu lˈɪvz ɪn ðæt hˈWs?
+  rust:  hˌu lˈɪvz ɪn ðˈæt hˈWs?
+  text:  I read that book last year.
+  swift: ˌI ɹˈɛd ðæt bˈʊk lˈæst jˈɪɹ.
+  rust:  ˌI ɹˈɛd ðˈæt bˈʊk lˈæst jˈɪɹ.
+fresh.tsv: 37 of 38 identical
+  text:  Both lives ended that night.
+  swift: bˈOθ lˈIvz ˈɛndᵻd ðæt nˈIt.
+  rust:  bˈOθ lˈIvz ˈɛndᵻd ðˈæt nˈIt.
+corpus.json: 31 of 36 identical
+  text:  Most people read faster than they can listen, but listening has one advantage reading never will.
+  swift: mˈOst pˈipᵊl ɹˈid fˈæstəɹ ðən ðA kæn lˈɪsᵊn, bˌʌt lˈɪsənɪŋ hæz wˈʌn ədvˈæntɪʤ ɹˈidɪŋ nˈɛvəɹ wɪl.
+  rust:  mˈOst pˈipᵊl ɹˈid fˈæstəɹ ðən ðA kæn lˈɪsᵊn, bˌʌt lˈɪsənɪŋ hæz wˈʌn ədvˈæntɪʤ ɹˈidɪŋ nˈɛvəɹ wˈɪl.
+  text:  For someone with dyslexia, a page of dense text can feel like a wall, and a voice turns that wall into a path.
+  swift: fˌɔɹ sˈʌmwˌʌn wɪð dəslˈɛksiə, ɐ pˈAʤ ʌv dˈɛns tˈɛkst kæn fˈil lˈIk ɐ wˈɔl, ænd ɐ vˈYs tˈɜɹnz ðæt wˈɔl ˈɪntu ɐ pˈæθ.
+  rust:  fˌɔɹ sˈʌmwˌʌn wɪð dəslˈɛksiə, ɐ pˈAʤ ʌv dˈɛns tˈɛkst kæn fˈil lˈIk ɐ wˈɔl, ænd ɐ vˈYs tˈɜɹnz ðˈæt wˈɔl ˈɪntu ɐ pˈæθ.
+  text:  That gap matters most to the people who depend on these voices every day.
+  swift: ðˌæt ɡˈæp mˈæTəɹz mˈOst tə ðə pˈipᵊl hˌu dəpˈɛnd ˌɔn ðiz vˈYsᵻz ˈɛvəɹi dˈA.
+  rust:  ðˈæt ɡˈæp mˈæTəɹz mˈOst tə ðə pˈipᵊl hˌu dəpˈɛnd ˌɔn ðiz vˈYsᵻz ˈɛvəɹi dˈA.
+  text:  Modern voices are learned from recordings rather than written as rules, and the best of them pause, lift, and land the way a careful reader would.
+  swift: mˈɑdəɹn vˈYsᵻz ɑɹ lˈɜɹnd fɹʌm ɹəkˈɔɹdɪŋz ɹˈæðəɹ ðən ɹˈɪtn æz ɹˈulz, ænd ðə bˈɛst ʌv ðˌɛm pˈɔz, lˈɪft, ænd lˈænd ðə wˈA ɐ kˈɛɹfᵊl ɹˈidəɹ wʊd.
+  rust:  mˈɑdəɹn vˈYsᵻz ɑɹ lˈɜɹnd fɹʌm ɹəkˈɔɹdɪŋz ɹˈæðəɹ ðən ɹˈɪtn æz ɹˈulz, ænd ðə bˈɛst ʌv ðˌɛm pˈɔz, lˈɪft, ænd lˈænd ðə wˈA ɐ kˈɛɹfᵊl ɹˈidəɹ wˈʊd.
+  text:  If that holds, the oldest way of reading could become available to anyone with a screen.
+  swift: ˌɪf ðæt hˈOldz, ði ˈOldᵻst wˈA ʌv ɹˈidɪŋ kʊd bəkˈʌm əvˈAləbᵊl tʊ ˈɛniwˌʌn wɪð ɐ skɹˈin.
+  rust:  ˌɪf ðˈæt hˈOldz, ði ˈOldᵻst wˈA ʌv ɹˈidɪŋ kʊd bəkˈʌm əvˈAləbᵊl tʊ ˈɛniwˌʌn wɪð ɐ skɹˈin.
+oov.tsv: 47 of 47 identical
