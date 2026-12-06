@@ -241,7 +241,7 @@ bench/bench.sh            # about 10 minutes; writes bench/results/
 python3 bench/report.py   # print the table
 ```
 
-Before each release, run `bench/release/check.sh`; it measures time to first word, word errors on hard text, highlight drift, and memory, and `bench/release/README.md` keeps the results. To compare raw and cleaned text, run `python3 bench/clean/make_corpus.py`, then `bench/clean_bench.sh`. To score the pauses at joined words, commas and sentence ends, run `bench/pauses/run.sh`; `bench/pauses/README.md` keeps the results. To build a listening page with word highlighting, run `python3 bench/listen/build.py`; it writes `bench/listen/index.html`.
+Before each release, run `bench/release/check.sh`; it measures time to first word, word errors on hard text, highlight drift, and memory, and `bench/release/README.md` keeps the results. To compare raw and cleaned text, run `python3 bench/clean/make_corpus.py`, then `bench/clean_bench.sh`. To score the pauses at joined words, commas and sentence ends, run `bench/pauses/run.sh`; `bench/pauses/README.md` keeps the results. To build a listening page with word highlighting, run `python3 bench/listen/build.py`; it writes `bench/listen/index.html`. To compare each voice as the Mac app runs it with the CPU, as on Windows and Linux, run `POCKET_MLX=<folder> bench/gpu_vs_cpu.sh` with Pocket's MLX model folder, then `python3 bench/gpu_vs_cpu.py`; [`bench/results/gpu_vs_cpu.md`](bench/results/gpu_vs_cpu.md) keeps the results.
 
 ### Text cleanup
 
