@@ -26,3 +26,5 @@ bench/timing/held-out.txt
 # Voice previews the app ships, made by berang-say previews, and the website's readings, made by berang-say site; no other audio is committed.
 !mac/App/Previews/*/*.m4a
 !site/public/assets/*/*.m4a
+
+spikes/gpui-windows/target/
