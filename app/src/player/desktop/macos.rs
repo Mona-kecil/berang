@@ -1,12 +1,10 @@
-use gpui::{App, Bounds, DisplayId, Pixels, Point, Window, point, px, size};
+use gpui::{App, Bounds, DisplayId, Pixels, Point, Window, point, px};
 use objc2::{MainThreadMarker, msg_send};
-use objc2_app_kit::{
-    NSEvent, NSFloatingWindowLevel, NSScreen, NSView, NSWindow, NSWindowStyleMask, NSWorkspace,
-};
+use objc2_app_kit::{NSEvent, NSFloatingWindowLevel, NSScreen, NSWindowStyleMask, NSWorkspace};
 use objc2_foundation::{NSPoint, NSRect, NSSize, ns_string};
-use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 
 use super::Screen;
+use crate::platform::macos::{bounds, desktop_top, ns_window};
 
 pub(super) fn screens(cx: &App) -> Vec<Screen> {
     let Some(main) = MainThreadMarker::new() else {
@@ -38,32 +36,6 @@ pub(super) fn screens(cx: &App) -> Vec<Screen> {
             })
         })
         .collect()
-}
-
-fn desktop_top() -> f64 {
-    MainThreadMarker::new()
-        .and_then(|main| NSScreen::screens(main).firstObject())
-        .map_or(0.0, |screen| screen.frame().size.height)
-}
-
-fn bounds(rect: NSRect, top: f64) -> Bounds<Pixels> {
-    Bounds::new(
-        point(
-            px(rect.origin.x as f32),
-            px((top - rect.origin.y - rect.size.height) as f32),
-        ),
-        size(px(rect.size.width as f32), px(rect.size.height as f32)),
-    )
-}
-
-fn ns_window(window: &Window) -> Option<objc2::rc::Retained<NSWindow>> {
-    let handle = HasWindowHandle::window_handle(window).ok()?;
-    let RawWindowHandle::AppKit(handle) = handle.as_raw() else {
-        return None;
-    };
-    // The window callback holds the GPUI content view alive on the AppKit thread.
-    let view = unsafe { &*handle.ns_view.cast::<NSView>().as_ptr() };
-    view.window()
 }
 
 pub(super) fn prepare(window: &Window) {

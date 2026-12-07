@@ -1,0 +1,38 @@
+//! AppKit helpers shared by the player and the highlight overlay.
+
+pub mod overlay;
+
+use gpui::{Bounds, Pixels, Window, point, px, size};
+use objc2::MainThreadMarker;
+use objc2::rc::Retained;
+use objc2_app_kit::{NSScreen, NSView, NSWindow};
+use objc2_foundation::NSRect;
+use raw_window_handle::{HasWindowHandle, RawWindowHandle};
+
+/// The height of the primary display, which AppKit measures its y axis from.
+pub(crate) fn desktop_top() -> f64 {
+    MainThreadMarker::new()
+        .and_then(|main| NSScreen::screens(main).firstObject())
+        .map_or(0.0, |screen| screen.frame().size.height)
+}
+
+/// An AppKit rectangle in top-left desktop coordinates, y down.
+pub(crate) fn bounds(rect: NSRect, top: f64) -> Bounds<Pixels> {
+    Bounds::new(
+        point(
+            px(rect.origin.x as f32),
+            px((top - rect.origin.y - rect.size.height) as f32),
+        ),
+        size(px(rect.size.width as f32), px(rect.size.height as f32)),
+    )
+}
+
+pub(crate) fn ns_window(window: &Window) -> Option<Retained<NSWindow>> {
+    let handle = HasWindowHandle::window_handle(window).ok()?;
+    let RawWindowHandle::AppKit(handle) = handle.as_raw() else {
+        return None;
+    };
+    // The window callback holds the GPUI content view alive on the AppKit thread.
+    let view = unsafe { &*handle.ns_view.cast::<NSView>().as_ptr() };
+    view.window()
+}

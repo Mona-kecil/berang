@@ -3,3 +3,6 @@ pub mod linux;
 
 #[cfg(any(target_os = "windows", test))]
 pub mod windows;
+
+#[cfg(target_os = "macos")]
+pub mod macos;

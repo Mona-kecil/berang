@@ -2,6 +2,7 @@
 mod clipboard;
 mod data;
 mod files;
+mod highlight;
 mod main_window;
 #[cfg(not(target_os = "linux"))]
 mod native;
@@ -176,6 +177,22 @@ fn session_event(event: Event, cx: &mut App) {
             }
             main_window::refresh(cx);
         }
+        #[cfg(not(target_os = "linux"))]
+        Event::Highlight {
+            block,
+            sentence,
+            word,
+            ..
+        } => highlight::show(
+            highlight::Spot {
+                block,
+                sentence,
+                word,
+            },
+            cx,
+        ),
+        #[cfg(not(target_os = "linux"))]
+        Event::HideHighlight => highlight::hide(cx),
         Event::Positions(bytes) => cx.global::<Shell>().data.store_positions(&bytes),
         #[cfg(target_os = "linux")]
         Event::Highlight {
@@ -317,6 +334,8 @@ fn initialize(data: Data, reader: Reader, cx: &mut App) {
     });
     #[cfg(target_os = "linux")]
     cx.set_global(layer::Layers::default());
+    #[cfg(not(target_os = "linux"))]
+    highlight::init(cx);
     main_window::bind_keys(cx);
 }
 
@@ -326,6 +345,8 @@ fn main() {
     let mut open_window = false;
     #[cfg(target_os = "linux")]
     let (mut send_read, mut shortcut) = (false, platform::linux::shortcut::DEFAULT_TRIGGER.into());
+    #[cfg(all(target_os = "macos", debug_assertions))]
+    let mut test_highlight = false;
     #[cfg(any(target_os = "linux", target_os = "windows"))]
     let mut save_page = None;
     while let Some(flag) = args.next() {
@@ -342,6 +363,11 @@ fn main() {
                         eprintln!("--read-shortcut needs a trigger, such as LOGO+r.");
                         std::process::exit(2);
                     });
+            }
+            #[cfg(all(target_os = "macos", debug_assertions))]
+            "--test-highlight" => {
+                highlight::grid::enable();
+                test_highlight = true;
             }
             "--log" => log_file = args.next().map(PathBuf::from),
             #[cfg(any(target_os = "linux", target_os = "windows"))]
@@ -420,6 +446,10 @@ fn main() {
             platform::linux::shortcut::install(cx, instance, shortcut);
             if open_window {
                 run(Command::ShowWindow, cx);
+            }
+            #[cfg(all(target_os = "macos", debug_assertions))]
+            if test_highlight {
+                send(SessionCommand::ReadText(highlight::grid::sample()), cx);
             }
         });
 }
