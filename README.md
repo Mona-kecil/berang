@@ -154,6 +154,8 @@ To run the model-backed Rust tests on macOS, build `berang-say`, fetch ONNX Runt
 
 Run `cargo run --locked -- --open` in `app/` to open the GPUI window
 during development. Once Berang is running, choose **Open Berang** from the tray or menu bar.
+The tray menu matches the Mac menu bar's: Read This Page (Pause or Resume while reading), Stop, Open Berang, and
+Quit Berang, with a line above them saying what is being read. It has no Read a Screen Area or Update items yet.
 Type or paste text and choose **Read Aloud**, or open a PDF, EPUB, or text file. Opening or dropping
 a file prepares it for reading. Select **Read File** to start.
 

@@ -61,6 +61,8 @@ pub enum Command {
     ReadShortcut,
     #[cfg(target_os = "linux")]
     ReadScreenArea,
+    PlayPause,
+    Stop,
     ShowWindow,
     Quit,
 }
@@ -95,6 +97,8 @@ pub fn run(command: Command, cx: &mut App) {
         Command::ReadShortcut => read(Instant::now(), true, cx),
         #[cfg(target_os = "linux")]
         Command::ReadScreenArea => send(SessionCommand::OpenArea, cx),
+        Command::PlayPause => send(SessionCommand::PlayPause, cx),
+        Command::Stop => send(SessionCommand::Stop, cx),
         Command::ShowWindow => main_window::show(cx),
         Command::Quit => {
             send(SessionCommand::Stop, cx);
@@ -131,11 +135,12 @@ fn send(command: SessionCommand, cx: &App) {
     cx.global::<Shell>().reader.session.send(command);
 }
 
+fn snapshot(cx: &App) -> Option<&Snapshot> {
+    cx.global::<Shell>().snapshot.as_ref()
+}
+
 fn player_visible(cx: &App) -> bool {
-    cx.global::<Shell>()
-        .snapshot
-        .as_ref()
-        .is_some_and(|snapshot| snapshot.status != Status::Idle)
+    snapshot(cx).is_some_and(|snapshot| snapshot.status != Status::Idle)
 }
 
 fn session_event(event: Event, cx: &mut App) {
@@ -181,6 +186,7 @@ fn session_event(event: Event, cx: &mut App) {
                 layer::unwatch(cx);
             }
             main_window::refresh(cx);
+            tray::refresh(cx);
         }
         #[cfg(not(target_os = "linux"))]
         Event::Highlight {
