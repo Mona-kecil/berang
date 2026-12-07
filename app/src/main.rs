@@ -2,6 +2,7 @@
 //!
 //! Read speaks the clipboard's text. Reading the app in front comes later, with L1 on Linux and W1 on Windows.
 
+mod clipboard;
 mod native;
 mod read;
 mod tray;
@@ -76,7 +77,7 @@ pub fn run(command: Command, cx: &mut App) {
 
 fn read(cx: &mut App) {
     let requested = Instant::now();
-    let Some(text) = cx.read_from_clipboard().and_then(|item| item.text()) else {
+    let Some(text) = clipboard::text(cx) else {
         log("the clipboard has no text");
         return;
     };

@@ -29,6 +29,8 @@ tray-icon = "0.28"
 # StatusNotifierItem over D-Bus on its own thread.
 [target.'cfg(target_os = "linux")'.dependencies]
 tray-icon = { version = "0.28", default-features = false, features = ["ksni"] }
+rustix = { version = "1", features = ["event"] }
+wl-clipboard-rs = "0.9.5"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6"
