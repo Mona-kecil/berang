@@ -18,6 +18,9 @@ pub(crate) enum Reply {
     AskedScreenRecording,
     Parsed(u64, Result<Page, String>),
     ClipFinished(u64, bool),
+    /// A read needs a permission Berang lacks: open its pane and show the guide.
+    #[cfg(target_os = "macos")]
+    Allow(berang_session::Permission),
 }
 
 #[cfg(target_os = "linux")]
@@ -133,6 +136,8 @@ impl Reader {
                         shell.data.store_preferences();
                     }
                     Reply::Parsed(id, result) => crate::send(Command::Staged { id, result }, cx),
+                    #[cfg(target_os = "macos")]
+                    Reply::Allow(permission) => crate::guide::show(permission, cx),
                     Reply::ClipFinished(id, played) => {
                         let reader = &mut cx.global_mut::<crate::Shell>().reader;
                         if reader
@@ -168,12 +173,18 @@ impl Reader {
                 id,
                 source: Source::WindowRequest(tag),
             } => {
-                // The permission guide is a later slice: until then Berang says where to turn Accessibility on.
+                // Permission.tla, Ask: reading before Berang may opens the guide beside System Settings and fails the
+                // reading, which the guide clears when it sees Accessibility on.
                 #[cfg(target_os = "macos")]
-                let untrusted = (!crate::platform::macos::grab::trusted()).then(|| Failure {
-                    message: crate::platform::macos::grab::NOT_TRUSTED.to_owned(),
-                    permission: Some(berang_session::Permission::Accessibility),
-                    transient: false,
+                let untrusted = (!crate::platform::macos::grab::trusted()).then(|| {
+                    let _ = self
+                        .replies
+                        .try_send(Reply::Allow(berang_session::Permission::Accessibility));
+                    Failure {
+                        message: crate::platform::macos::grab::NOT_TRUSTED.to_owned(),
+                        permission: Some(berang_session::Permission::Accessibility),
+                        transient: false,
+                    }
                 });
                 #[cfg(not(target_os = "macos"))]
                 let untrusted: Option<Failure> = None;

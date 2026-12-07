@@ -164,8 +164,11 @@ Accessibility API (`app/src/platform/macos`) and starts at the selected text, th
 paragraph on screen, as the Swift app does. It reads web pages in Safari and Chrome, TextEdit, and other apps that
 expose their text. Choose **Read a Screen Area** in the menu bar and drag over text, or drop an image in Berang;
 Vision recognizes the text, as in the Swift app. A screen area needs Screen Recording access, which Berang asks for
-once. PDF files, Apple Books files, and text an app draws itself wait for later slices. Without Accessibility access,
-the player says where to turn it on. In a debug build, `--read-after SECONDS` reads the app in front after a delay, so a test can bring a window forward first.
+once. Apple Books files wait for a later slice. Without Accessibility access, a read opens System Settings at the
+Accessibility pane and floats the permission guide beside it, as the Swift app does: switch Berang on, or drag the
+guide's icon into the list if Berang isn't in it. The guide closes by itself once access is on, and Berang comes to
+the front. The player's failure has an **Open Accessibility Settings** button that opens the guide again. In a debug
+build, `--read-after SECONDS` reads the app in front after a delay, so a test can bring a window forward first.
 Chrome answers the highlight's word queries with an empty rectangle, so there it marks the paragraph instead of the
 sentence and word.
 
@@ -296,9 +299,10 @@ shows a tip you've already learned, and disabling `CapShowings` lets it appear a
 - Berang comes to the front only after a grant you started from Berang, and at most once per grant;
 - never more than one guide shows;
 - a guide closes when System Settings has been gone for a moment, but waits longer until it has found Settings' window, and asking again while Settings is open finds it at once;
-- a failure shown for lacking Accessibility clears when the check finds it on.
+- a failure shown for lacking Accessibility clears when the check finds it on;
+- a guide's window can take a moment to open, and one that opens for a guide that is gone or replaced never shows.
 
-With `CloseOnGrant = FALSE`, the guide stays after the check sees access on, and TLC finds it still showing. With `FrontOnlyIfAsked = FALSE`, TLC finds Berang coming to the front for a switch you turned on yourself. With `ReplaceOldGuide = FALSE`, TLC finds two guides at once. With `WaitForLaunch = FALSE`, TLC finds the guide closing while Settings still opens. With `CloseWhenSettingsGone = FALSE`, TLC finds the guide staying after you close Settings. With `ObserveOnShow = FALSE`, TLC finds a guide shown while Settings is open that has not found its window. With `ClearOnGrant = FALSE`, TLC finds the player's failure outliving the check that found access on. Update it with any change to `PermissionGuide.swift`.
+With `CloseOnGrant = FALSE`, the guide stays after the check sees access on, and TLC finds it still showing. With `FrontOnlyIfAsked = FALSE`, TLC finds Berang coming to the front for a switch you turned on yourself. With `ReplaceOldGuide = FALSE`, TLC finds two guides at once. With `WaitForLaunch = FALSE`, TLC finds the guide closing while Settings still opens. With `CloseWhenSettingsGone = FALSE`, TLC finds the guide staying after you close Settings. With `ObserveOnShow = FALSE`, TLC finds a guide shown while Settings is open that has not found its window. With `ClearOnGrant = FALSE`, TLC finds the player's failure outliving the check that found access on. With `DropStaleWindow = FALSE`, TLC finds a window opening for a guide that a newer ask replaced. Update it with any change to `PermissionGuide.swift` or `app/src/guide.rs`.
 
 ### Brand
 

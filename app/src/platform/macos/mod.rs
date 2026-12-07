@@ -8,6 +8,7 @@ pub mod element;
 pub mod frontmost;
 pub mod geometry;
 pub mod grab;
+pub mod guide;
 pub mod ocr;
 pub mod overlay;
 pub mod pdfkit;

@@ -1,4 +1,4 @@
-use berang_session::{Command, Snapshot, Status, Voice};
+use berang_session::{Command, Permission, Snapshot, Status, Voice};
 use gpui::{
     Context, FontWeight, InteractiveElement, IntoElement, ParentElement,
     StatefulInteractiveElement, Styled, div, prelude::FluentBuilder as _, px,
@@ -79,7 +79,12 @@ impl MainWindow {
                     ))
                     .when_some(
                         snapshot.and_then(|s| s.failure.as_ref()),
-                        |area, failure| area.child(t.error(failure.message.clone())),
+                        |area, failure| {
+                            area.child(t.error(failure.message.clone()))
+                                .when_some(failure.permission, |area, permission| {
+                                    area.child(open_settings(permission, t))
+                                })
+                        },
                     ),
             )
             .child(
@@ -234,4 +239,21 @@ fn read_instruction(_cx: &gpui::App) -> &'static str {
         }
         "Choose Read in the tray to hear the current app."
     }
+}
+
+fn open_settings(permission: Permission, t: Theme) -> impl IntoElement {
+    let label = match permission {
+        Permission::Accessibility => "Open Accessibility Settings",
+        Permission::ScreenRecording => "Open Screen Recording Settings",
+    };
+    t.button("open-settings", label, true)
+        .h(px(30.0))
+        .px_3()
+        .rounded(px(9.0))
+        .bg(t.mint)
+        .text_color(t.teal)
+        .text_size(px(13.0))
+        .font_weight(FontWeight::BOLD)
+        .child(label)
+        .on_press(move |_, _, cx| crate::open_settings(permission, cx))
 }
