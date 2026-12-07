@@ -16,16 +16,29 @@ use serde::Deserialize;
 use zbus::blocking::{Connection, connection::Builder, fdo::DBusProxy};
 use zbus::proxy::CacheProperties;
 
+use super::geometry::{Page, PageGeometry};
 use super::selection::{self, Mark};
 use super::source::{Extents, Source};
 
-#[derive(Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize)]
 pub struct Target {
-    pid: u32,
-    title: String,
-    size: [f64; 2],
+    pub(super) pid: u32,
+    pub(super) title: String,
+    pub(super) size: [f64; 2],
+    pub(super) at: [f64; 2],
+    pub(super) address: String,
+    pub(super) monitor: i32,
+    pub(super) mapped: bool,
+    pub(super) hidden: bool,
+    #[serde(default = "visible_by_default")]
+    pub(super) visible: bool,
+    pub(super) xwayland: bool,
     #[serde(default)]
-    class: String,
+    pub(super) class: String,
+}
+
+fn visible_by_default() -> bool {
+    true
 }
 
 impl Target {
@@ -140,7 +153,7 @@ impl Grabber {
         Err(NoTree { pid }.into())
     }
 
-    pub fn read(&self, target: &Target, gate: &Gate, save: Option<&Path>) -> Result<String> {
+    pub fn read(&self, target: &Target, gate: &Gate, save: Option<&Path>) -> Result<Page> {
         let started = Instant::now();
         let app = self.application(target.pid)?;
         let source = Source::new(&self.bus, gate, save.is_some());
@@ -168,7 +181,8 @@ impl Grabber {
             !reading.blocks.is_empty(),
             "The active app has no readable content"
         );
-        let screen = source.extent(reading.viewport).unwrap_or(Rect {
+        let viewport_bounds = source.extent(reading.viewport);
+        let screen = viewport_bounds.unwrap_or(Rect {
             x: 0.0,
             y: 0.0,
             width: target.size[0],
@@ -206,11 +220,23 @@ impl Grabber {
             std::fs::write(path, snapshot)?;
             std::fs::write(path.with_extension("md"), page::markdown(&reading.blocks))?;
         }
-        Ok(reading.blocks[at.block as usize..]
-            .iter()
-            .map(|b| b.text.as_str())
-            .collect::<Vec<_>>()
-            .join("\n\n"))
+        let mut blocks = reading.blocks;
+        blocks.drain(..at.block as usize);
+        let geometry = (!target.xwayland && save.is_none()).then(|| {
+            PageGeometry::new(
+                &source,
+                self.bus.clone(),
+                target.clone(),
+                frame,
+                reading.viewport,
+                viewport_bounds,
+                &blocks,
+            )
+        });
+        Ok(Page {
+            paragraphs: blocks.into_iter().map(|block| block.text).collect(),
+            geometry,
+        })
     }
 }
 

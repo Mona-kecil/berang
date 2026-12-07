@@ -4,6 +4,7 @@
 
 #[cfg(not(target_os = "linux"))]
 mod clipboard;
+#[cfg(not(target_os = "linux"))]
 mod native;
 mod platform;
 mod read;
@@ -22,6 +23,8 @@ use gpui::{
 };
 use gpui_platform::application;
 
+#[cfg(target_os = "linux")]
+use platform::linux::{geometry::Track, layer};
 use read::{Finished, Job, ReadLoop, State};
 use views::Player;
 
@@ -29,6 +32,11 @@ const PLAYER_W: f32 = 64.0;
 const PLAYER_H: f32 = 200.0;
 
 static LOG: std::sync::OnceLock<Option<PathBuf>> = std::sync::OnceLock::new();
+
+#[cfg(target_os = "linux")]
+fn logging() -> bool {
+    LOG.get().is_some_and(Option::is_some)
+}
 
 /// Prints a line, and appends it to `--log FILE` so a run started with `open` can be checked.
 pub fn log(line: &str) {
@@ -118,15 +126,22 @@ fn read(
     let gate = Gate::default();
     shell.gate = Some(gate.clone());
     let session = shell.read.start();
+    #[cfg(target_os = "linux")]
+    let track = Track::default();
     let _ = shell.jobs.send(Job {
         session,
         #[cfg(not(target_os = "linux"))]
         text,
-        gate,
+        gate: gate.clone(),
         requested,
         #[cfg(any(target_os = "linux", target_os = "windows"))]
         target,
+        #[cfg(target_os = "linux")]
+        track: track.clone(),
     });
+    #[cfg(target_os = "linux")]
+    layer::start(gate, track, cx);
+    #[cfg(not(target_os = "linux"))]
     show_player(cx);
     refresh_player(cx);
 }
@@ -151,6 +166,8 @@ fn stop(cx: &mut App) {
     }
     shell.read.stop();
     hide_player(cx);
+    #[cfg(target_os = "linux")]
+    layer::hide_highlight(cx);
 }
 
 fn finished(done: Finished, cx: &mut App) {
@@ -161,6 +178,8 @@ fn finished(done: Finished, cx: &mut App) {
     if shell.read.finished(done.session) {
         shell.gate = None;
         hide_player(cx);
+        #[cfg(target_os = "linux")]
+        layer::hide_highlight(cx);
     }
 }
 
@@ -188,11 +207,17 @@ fn show_player(cx: &mut App) {
         return;
     }
     cx.global_mut::<Shell>().player.opening = true;
-    let opened = cx.open_window(player_options(cx), |window, cx| {
+    let options = player_options(cx);
+    #[cfg(target_os = "linux")]
+    let (using_layers, display) = (layer::uses_layers(cx), options.display_id);
+    let opened = cx.open_window(options, move |_window, cx| {
+        #[cfg(not(target_os = "linux"))]
         log(&format!(
             "player no_activate={}",
-            native::no_activate(window)
+            native::no_activate(_window)
         ));
+        #[cfg(target_os = "linux")]
+        log(&format!("player overlay={using_layers}"));
         cx.new(|_| Player)
     });
     cx.spawn(async move |cx| {
@@ -201,10 +226,25 @@ fn show_player(cx: &mut App) {
             cx.global_mut::<Shell>().player.opening = false;
             match result {
                 Ok(handle) => {
+                    #[cfg(target_os = "linux")]
+                    if using_layers && layer::player_display(cx) != display {
+                        let _ = handle.update(cx, |_, window, _| window.remove_window());
+                        if reading(cx) {
+                            show_player(cx);
+                        }
+                        return;
+                    }
                     cx.global_mut::<Shell>().player.handle = Some(handle.into());
                     log("player opened");
                     if cx.global::<Shell>().read.state() == State::Idle {
                         hide_player(cx);
+                    }
+                }
+                #[cfg(target_os = "linux")]
+                Err(error) if error.is::<gpui::layer_shell::LayerShellNotSupportedError>() => {
+                    layer::desktop_places_player(cx);
+                    if reading(cx) {
+                        show_player(cx);
                     }
                 }
                 Err(error) => log(&format!("player failed: {error:#}")),
@@ -223,38 +263,38 @@ fn player_options(cx: &App) -> WindowOptions {
         origin: point(screen_w - px(PLAYER_W), (screen_h - px(PLAYER_H)) / 2.0),
         size: size(px(PLAYER_W), px(PLAYER_H)),
     };
-    WindowOptions {
+    let options = WindowOptions {
         window_bounds: Some(WindowBounds::Windowed(bounds)),
         titlebar: None,
         focus: false,
         show: true,
-        kind: player_kind(),
+        kind: WindowKind::PopUp,
         is_movable: false,
         is_resizable: false,
         is_minimizable: false,
         window_background: WindowBackgroundAppearance::Transparent,
         app_id: Some("berang".into()),
         ..Default::default()
-    }
+    };
+    #[cfg(target_os = "linux")]
+    let options = if layer::uses_layers(cx) {
+        WindowOptions {
+            kind: layer::player_kind(),
+            display_id: layer::player_display(cx),
+            ..options
+        }
+    } else {
+        WindowOptions {
+            kind: WindowKind::Normal,
+            ..options
+        }
+    };
+    options
 }
 
-#[cfg(not(target_os = "linux"))]
-fn player_kind() -> WindowKind {
-    WindowKind::PopUp
-}
-
-/// Wayland: a layer-shell surface on the overlay layer, on the right edge, with no keyboard. With only RIGHT
-/// anchored the compositor centers it vertically.
 #[cfg(target_os = "linux")]
-fn player_kind() -> WindowKind {
-    use gpui::layer_shell::{Anchor, KeyboardInteractivity, Layer, LayerShellOptions};
-    WindowKind::LayerShell(LayerShellOptions {
-        namespace: "berang-player".into(),
-        layer: Layer::Overlay,
-        anchor: Anchor::RIGHT,
-        keyboard_interactivity: KeyboardInteractivity::None,
-        ..Default::default()
-    })
+fn reading(cx: &App) -> bool {
+    cx.global::<Shell>().read.state() != State::Idle
 }
 
 fn main() {
@@ -352,6 +392,8 @@ fn main() {
                 gate: None,
                 jobs,
             });
+            #[cfg(target_os = "linux")]
+            cx.set_global(layer::Layers::default());
             // A tray app: no Dock icon, never the frontmost app.
             cx.set_activation_policy(gpui::ActivationPolicy::Accessory);
             tray::install(cx);

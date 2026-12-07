@@ -101,6 +101,17 @@ impl AudioOut {
         Ok(())
     }
 
+    /// Read the heard-sample clock while the blocking adapter is synthesizing or queuing audio.
+    pub fn position_reader(&self) -> impl Fn() -> i64 + Send + Sync + 'static {
+        let gate = self.0.gate.clone();
+        let output = Arc::downgrade(&self.0.output);
+        move || {
+            output
+                .upgrade()
+                .map_or(-1, |output| heard_position(&gate, &output))
+        }
+    }
+
     pub fn finish(self) -> Result<Playback> {
         self.0.seal();
         while !self.0.gate.stopped() && !self.0.drained()? {
@@ -199,10 +210,7 @@ impl Session {
     }
 
     pub fn position(&self) -> i64 {
-        if self.gate.stopped() {
-            return -1;
-        }
-        self.output.lock().unwrap().clock.position(Instant::now())
+        heard_position(&self.gate, &self.output)
     }
 
     pub fn set_rate(&self, rate: f32) {
@@ -235,6 +243,13 @@ impl Session {
         }
         Ok(())
     }
+}
+
+fn heard_position(gate: &Gate, output: &Mutex<DeviceQueue>) -> i64 {
+    if gate.stopped() {
+        return -1;
+    }
+    output.lock().unwrap().clock.position(Instant::now())
 }
 
 impl Drop for Session {

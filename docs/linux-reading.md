@@ -54,6 +54,23 @@ The adapter reads sibling metadata concurrently in batches of at most 32. Each c
 A Read has a two-second tree budget, a 20000-node limit, and a two-million-character text limit. A cancelled or
 replaced Read cannot start playback when its tree arrives. Platform code stays in `app/src/platform/linux`.
 
+## Player and word highlight
+
+On Hyprland the player sits at the right edge of the active monitor across workspaces. The highlight uses a
+transparent overlay with an empty input region. It repaints from the sample the audio device is playing, with
+word starts estimated from the synthesized audio. Pausing holds the word while Berang continues to check its position.
+
+Chromium on Wayland reports a zero-origin frame in AT-SPI Screen coordinates. Its Window text extents start at the
+web viewport, 56 logical pixels below the frame origin in the test window. At 150% scaling, Chromium reports
+the frame in logical pixels and the viewport and text in device pixels. Berang checks the viewport against
+Hyprland's output scale before converting it. During a resize, Chromium can report a new frame before updating
+the viewport. Berang waits for those bounds to agree before drawing. It checks the word's original text and
+fresh bounds against the viewport, window, and output. If the source loses focus, the word scrolls offscreen,
+or the coordinates cannot be reconciled, the mark disappears. Reading continues.
+
+Desktops without layer-shell, such as GNOME, place the player as a normal window. Highlight geometry currently
+requires a native Wayland source on Hyprland.
+
 ## Saved pages
 
 `core/text/tests/pages/linux-chrome-wikipedia-otter.json` records the public

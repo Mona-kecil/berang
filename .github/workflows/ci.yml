@@ -255,6 +255,9 @@ jobs:
           for spec in Audio Warm Update PocketStream Place Jump Permission ReadApp ReadShortcut; do
             java -cp tla2tools.jar tlc2.TLC -checkpoint 0 -metadir "$RUNNER_TEMP/tlc-$spec" -config "$spec.cfg" -workers auto "$spec.tla"
           done
+          for config in PlaceLayer PlaceManaged; do
+            java -cp tla2tools.jar tlc2.TLC -checkpoint 0 -metadir "$RUNNER_TEMP/tlc-$config" -config "$config.cfg" -workers auto Place.tla
+          done
           sed 's/PocketPublishWhole = TRUE/PocketPublishWhole = FALSE/' Update.cfg > "$RUNNER_TEMP/Update-pocket.cfg"
           if java -cp tla2tools.jar tlc2.TLC -checkpoint 0 -metadir "$RUNNER_TEMP/tlc-pocket" -config "$RUNNER_TEMP/Update-pocket.cfg" -workers auto Update.tla > "$RUNNER_TEMP/Update-pocket.log"; then
             echo "TLC allowed an incomplete Pocket install"
