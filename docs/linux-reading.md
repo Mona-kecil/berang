@@ -7,7 +7,7 @@ article references follow the same rules as the Mac page reader. A text editor s
 visible caret, or the first paragraph on screen.
 
 If the app has no readable accessibility tree, Berang reads nothing and shows a notice that names the app and asks
-you to restart it once. It never reads the clipboard or the highlighted text, because both can be older than
+you to restart it. For Chrome-based apps it also says to turn on a setting first. It never reads the clipboard or the highlighted text, because both can be older than
 what you are looking at. Start Berang with `--log /tmp/berang.log` to see the fallback reason, tree-read time,
 starting paragraph, and time to the first audio queued. The queue entry includes how long opening the audio device, synthesis, and enqueueing took.
 
@@ -39,9 +39,9 @@ false. An app started while it was false needs a restart after Berang is running
 
 Chromium launched while the bus was disabled did not expose a tree after enabling it. Google Chrome started
 after enabling the bus on the tested Omarchy installation still exposed only an empty window frame. Starting it with
-`--force-renderer-accessibility` exposed the whole page, and `ACCESSIBILITY_ENABLED=1` did not. Add that flag to
-`~/.config/chrome-flags.conf` for Chrome, or to the Exec line of a copy of the app's `.desktop` file under
-`~/.local/share/applications` for an Electron app such as T3 Code, then restart the app.
+`--force-renderer-accessibility` exposed the whole page, and `ACCESSIBILITY_ENABLED=1` did not. Electron apps such as
+T3 Code behave the same way. The notice for an app without a tree points to
+[the steps for adding the flag](../README.md#chrome-and-electron-apps-on-linux).
 
 An app launched with `NO_AT_BRIDGE=1` cannot expose its GTK tree. Remove that variable for the app process,
 for example `env -u NO_AT_BRIDGE your-editor`. Berang cannot change another running process's environment.
