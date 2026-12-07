@@ -19,7 +19,6 @@ let package = Package(
             ]
         ),
         .target(name: "TextGrab", dependencies: ["BerangCore"]),
-        .target(name: "Timeline", dependencies: ["BerangCore"]),
         .target(name: "CoreSpeech", dependencies: ["BerangCore"]),
         .executableTarget(name: "berang-grab", dependencies: ["TextGrab", "BerangCore"]),
         .executableTarget(name: "page-viewer"),
@@ -27,11 +26,10 @@ let package = Package(
             "BerangCore", "CoreSpeech",
         ]),
         .executableTarget(name: "Berang", dependencies: [
-            "BerangCore", "TextGrab", "Timeline", "CoreSpeech",
+            "BerangCore", "TextGrab", "CoreSpeech",
             .product(name: "Sparkle", package: "Sparkle"),
         ]),
         .testTarget(name: "BerangCoreTests", dependencies: ["BerangCore"]),
         .testTarget(name: "TextGrabTests", dependencies: ["TextGrab", "BerangCore"], exclude: ["Pages"]),
-        .testTarget(name: "TimelineTests", dependencies: ["Timeline", "BerangCore"]),
     ]
 )

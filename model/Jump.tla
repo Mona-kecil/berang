@@ -1,6 +1,6 @@
 ---- MODULE Jump ----
 \* Reading from your selection, while Berang reads: select text in the page being read and press the read shortcut.
-\* Sources/Berang/Player.swift, readOrPause.
+\* core/session/src/machine.rs, jump. mac/Sources/Berang/PlayerPlatform.swift queries the copied page.
 \*
 \* Berang reads a copy of one page, taken when reading started. While it reads, the read shortcut pauses or resumes,
 \* unless you have selected text in that page since reading started or last moved: then reading moves to the
@@ -10,7 +10,8 @@
 \* it starts in among its copy's. A page that changed, by a followed link or in another tab, has elements the copy
 \* doesn't, so its selection is in none of the copy's blocks. Berang keeps the selection it last saw: the one there
 \* when reading started, or the one it moved to. A selection equal to that one is not new, and the press pauses.
-\* All of this happens at the press, on the main thread, so nothing changes in between.
+\* The frontend asks the copied page at the press. The session checks that the answer still belongs to the page
+\* being read when it handles the press.
 \*
 \* With Remember = FALSE, Berang doesn't keep the selection it saw, and TLC finds a press meant to pause moving
 \* reading back to an old selection instead. With AskReadPage = FALSE, Berang asks the window in front, and TLC

@@ -16,10 +16,11 @@ required-features = ["bindgen"]
 
 [features]
 default = ["voice"]
-voice = ["dep:berang-voice"]
+voice = ["dep:berang-voice", "dep:berang-session"]
 bindgen = ["uniffi/cli"]
 
 [dependencies]
+berang-session = { path = "../session", optional = true }
 berang-text = { path = "../text" }
 berang-voice = { path = "../voice", default-features = false, features = ["audio"], optional = true }
 uniffi.workspace = true

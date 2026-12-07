@@ -82,6 +82,15 @@ public func selected(in page: Page) -> Selected? {
     }
 }
 
+/// Detects edits to a text area and navigation in a web area that reused its Accessibility element.
+public func selectionVersion(in page: Page) -> Int? {
+    switch page.viewport.string(kAXRoleAttribute) {
+    case kAXTextAreaRole: page.viewport.string(kAXValueAttribute)?.hashValue
+    case "AXWebArea": (page.viewport.get("AXURL") as? URL)?.hashValue
+    default: nil
+    }
+}
+
 /// A text area's lines are its blocks; each block's first run starts at its line's offset.
 private func lineOffsets(_ blocks: [Block]) -> [UInt32] {
     blocks.map { UInt32(clamping: $0.runs.first?.offset ?? 0) }

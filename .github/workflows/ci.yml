@@ -284,6 +284,26 @@ jobs:
             exit 1
           fi
           grep -F 'Invariant PocketVisibleMeansWhole is violated' "$RUNNER_TEMP/Update-pocket.log"
+          while read -r spec safeguard invariant; do
+            cfg="$RUNNER_TEMP/$safeguard.cfg"
+            log="$RUNNER_TEMP/$safeguard.log"
+            sed -e "s/$safeguard = TRUE/$safeguard = FALSE/" \
+                -e "s/^INVARIANTS .*/INVARIANT $invariant/" "$spec.cfg" > "$cfg"
+            status=0
+            java -cp tla2tools.jar tlc2.TLC -checkpoint 0 -metadir "$RUNNER_TEMP/tlc-$safeguard" -config "$cfg" -workers auto "$spec.tla" > "$log" 2>&1 || status=$?
+            if [ "$status" -ne 12 ] || ! grep -qF "Invariant $invariant is violated." "$log"; then
+              cat "$log"
+              exit 1
+            fi
+          done <<'SAFEGUARDS'
+          Player Fixed NoWrongEngine
+          Player StageOnDrop NoAutoReadOnDrop
+          Player ShowRecognizing FeedbackDuringOCR
+          Warm Recheck VoiceStaysWhileUsed
+          Warm Reload VoiceStaysWhileUsed
+          Jump Remember NeverToAnOldSelection
+          Jump AskReadPage NeverToAnotherPage
+          SAFEGUARDS
           for safeguard in PublishPhononAtomically VerifyPhononDownload SerializePhononInstall; do
             cfg="$RUNNER_TEMP/$safeguard.cfg"
             log="$RUNNER_TEMP/$safeguard.log"

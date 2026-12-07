@@ -2,7 +2,7 @@ import BerangCore
 import Foundation
 
 public final class PhononVoice: Sendable {
-    private static let directory = URL.applicationSupportDirectory.appending(path: "PhononTTS", directoryHint: .isDirectory)
+    public static let directory = URL.applicationSupportDirectory.appending(path: "PhononTTS", directoryHint: .isDirectory)
 
     public static var downloadSize: Int64 { Int64(phononDownloadSize()) }
     public static var names: [String] { phononVoices(root: directory.path) }

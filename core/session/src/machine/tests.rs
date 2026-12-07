@@ -1,0 +1,252 @@
+use super::*;
+
+fn voice(engine: Engine) -> Voice {
+    Voice {
+        engine,
+        name: "Test".into(),
+    }
+}
+
+fn machine() -> Machine {
+    Machine::new(voice(Engine::Phonon), 1.0, 300, false, None)
+}
+
+fn send(player: &mut Machine, command: Command) {
+    player.command(command, |_| true);
+}
+
+fn page(selection: Option<Selection>) -> Page {
+    Page {
+        title: "Test page".into(),
+        subtitle: None,
+        key: Some("test-page".into()),
+        blocks: vec!["First paragraph.".into(), "Second paragraph.".into()],
+        start: 0,
+        resume: false,
+        selection,
+    }
+}
+
+fn press_play(player: &mut Machine) {
+    send(player, Command::PlayPause);
+    send(
+        player,
+        Command::Authorized {
+            id: player.id,
+            result: Ok(()),
+        },
+    );
+}
+
+fn finish_load(player: &mut Machine) {
+    assert_eq!(player.snapshot.status, Status::Loading);
+    assert!(player.loaded(player.id, Ok(player.snapshot.voice.clone()), &|_| true));
+}
+
+fn capture(player: &mut Machine, page: Page) {
+    send(
+        player,
+        Command::Captured {
+            id: player.id,
+            result: Ok(Some(page)),
+        },
+    );
+}
+
+fn start_text(player: &mut Machine) {
+    send(
+        player,
+        Command::ReadText("First paragraph.\nSecond paragraph.".into()),
+    );
+    if player.snapshot.status == Status::Loading {
+        finish_load(player);
+    }
+    assert_eq!(player.snapshot.status, Status::Playing);
+}
+
+fn jumped(player: &Machine) -> bool {
+    player
+        .effects
+        .iter()
+        .any(|effect| matches!(effect, Effect::Ui(event) if matches!(**event, Event::Jumped)))
+}
+
+#[test]
+fn fixed_rejects_the_old_engines_load_and_preserves_the_waiting_read() {
+    // Player.tla, Fixed=FALSE: press play, choose B during the load for A, then finish the load for A.
+    let mut player = machine();
+    press_play(&mut player);
+    let old = player.id;
+    assert_eq!(player.snapshot.status, Status::Loading);
+    send(
+        &mut player,
+        Command::Choose {
+            voice: voice(Engine::Kitten),
+            clip: Some("clip.m4a".into()),
+        },
+    );
+    assert!(!player.loaded(old, Ok(voice(Engine::Phonon)), &|_| true));
+    assert_eq!(player.loaded, None);
+    assert_eq!(player.snapshot.failure, None);
+    finish_load(&mut player);
+    let id = player.id;
+    send(&mut player, Command::Authorized { id, result: Ok(()) });
+    capture(&mut player, page(None));
+    assert_eq!(player.snapshot.status, Status::Playing);
+    assert_eq!(player.loaded, Some(Engine::Kitten));
+}
+
+#[test]
+fn stage_on_drop_requires_read_even_after_the_voice_finishes_loading() {
+    // Player.tla, StageOnDrop=FALSE: drop a file, then finish loading the voice the drop started.
+    let mut player = machine();
+    send(
+        &mut player,
+        Command::Stage {
+            path: "file:///test.txt".into(),
+            title: "Test".into(),
+        },
+    );
+    let stage = player.stage_id;
+    send(
+        &mut player,
+        Command::Staged {
+            id: stage,
+            result: Ok(page(None)),
+        },
+    );
+    assert!(
+        !player
+            .effects
+            .iter()
+            .any(|effect| matches!(effect, Effect::Load { .. } | Effect::Play { .. }))
+    );
+    assert!(!player.loaded(player.id, Ok(voice(Engine::Phonon)), &|_| true));
+    assert_eq!(player.snapshot.status, Status::Idle);
+    assert!(player.snapshot.staged.is_some());
+    send(&mut player, Command::ReadStaged { from_start: false });
+    finish_load(&mut player);
+    assert_eq!(player.snapshot.status, Status::Playing);
+    assert!(player.snapshot.staged.is_none());
+}
+
+#[test]
+fn show_recognizing_keeps_the_player_visible_during_ocr() {
+    // Player.tla, ShowRecognizing=FALSE: press play, then finish the voice load onto the OCR path.
+    let mut player = machine();
+    press_play(&mut player);
+    finish_load(&mut player);
+    let ocr = player.id;
+    send(&mut player, Command::Recognizing { id: ocr });
+    assert_eq!(player.snapshot.status, Status::Recognizing);
+    send(&mut player, Command::ReadText("The latest text.".into()));
+    send(
+        &mut player,
+        Command::Captured {
+            id: ocr,
+            result: Err("No text".to_string().into()),
+        },
+    );
+    assert_eq!(player.snapshot.status, Status::Playing);
+    assert_eq!(player.snapshot.failure, None);
+}
+
+#[test]
+fn recheck_rejects_a_timer_that_woke_before_a_new_read() {
+    // Warm.tla, Recheck=FALSE: load, stop, request a new reading, then fire the old timer.
+    let mut player = machine();
+    start_text(&mut player);
+    send(&mut player, Command::Stop);
+    let (timer, _) = player.warm.unwrap();
+    start_text(&mut player);
+    player.warm_expired(timer);
+    assert_eq!(player.loaded, Some(Engine::Phonon));
+    assert_eq!(player.snapshot.status, Status::Playing);
+}
+
+#[test]
+fn recheck_rejects_a_timer_after_choosing_always() {
+    let mut player = machine();
+    start_text(&mut player);
+    send(&mut player, Command::Stop);
+    let (timer, _) = player.warm.unwrap();
+    send(&mut player, Command::KeepReady(0));
+    player.warm_expired(timer);
+    assert_eq!(player.loaded, Some(Engine::Phonon));
+}
+
+#[test]
+fn reload_loads_before_playing_after_an_evicted_pause() {
+    // Warm.tla, Reload=FALSE: load, pause, expire the keep-ready timer, then resume.
+    let mut player = machine();
+    start_text(&mut player);
+    send(&mut player, Command::PlayPause);
+    let (timer, _) = player.warm.unwrap();
+    player.warm_expired(timer);
+    assert_eq!(player.loaded, None);
+    player.effects.clear();
+    send(&mut player, Command::PlayPause);
+    assert_eq!(player.snapshot.status, Status::Loading);
+    assert!(
+        !player
+            .effects
+            .iter()
+            .any(|effect| matches!(effect, Effect::Resume | Effect::Play { .. }))
+    );
+    finish_load(&mut player);
+    assert_eq!(player.snapshot.status, Status::Playing);
+}
+
+#[test]
+fn remember_treats_the_selection_present_at_start_as_old() {
+    // Jump.tla, Remember=FALSE: select text, start reading, then press the shortcut again.
+    let mut player = machine();
+    press_play(&mut player);
+    finish_load(&mut player);
+    let selection = Selection {
+        page: player.id,
+        block: 0,
+        text: "First".into(),
+    };
+    capture(&mut player, page(Some(selection.clone())));
+    send(&mut player, Command::ReadShortcut(Some(selection)));
+    assert_eq!(player.snapshot.status, Status::Paused);
+    assert!(!jumped(&player));
+}
+
+#[test]
+fn ask_read_page_rejects_a_selection_on_a_different_page_version() {
+    // Jump.tla, AskReadPage=FALSE: start, change the page, select text there, then press the shortcut.
+    let mut player = machine();
+    press_play(&mut player);
+    finish_load(&mut player);
+    capture(&mut player, page(None));
+    let selection = Selection {
+        page: player.id + 1,
+        block: 0,
+        text: "Changed".into(),
+    };
+    send(&mut player, Command::ReadShortcut(Some(selection)));
+    assert_eq!(player.snapshot.status, Status::Paused);
+    assert!(!jumped(&player));
+}
+
+#[test]
+fn a_new_selection_jumps_once_and_the_next_press_pauses() {
+    let mut player = machine();
+    press_play(&mut player);
+    finish_load(&mut player);
+    capture(&mut player, page(None));
+    let selection = Selection {
+        page: player.id,
+        block: 1,
+        text: "Second".into(),
+    };
+    send(&mut player, Command::ReadShortcut(Some(selection.clone())));
+    assert!(jumped(&player));
+    assert_eq!(player.snapshot.reading.as_ref().unwrap().block, 1);
+    player.effects.clear();
+    send(&mut player, Command::ReadShortcut(Some(selection)));
+    assert!(!jumped(&player));
+    assert_eq!(player.snapshot.status, Status::Paused);
+}

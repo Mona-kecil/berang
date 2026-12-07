@@ -236,9 +236,19 @@ dependencies = [
 name = "berang-ffi"
 version = "0.1.0"
 dependencies = [
+ "berang-session",
  "berang-text",
  "berang-voice",
  "uniffi",
+]
+
+[[package]]
+name = "berang-session"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "berang-text",
+ "berang-voice",
 ]
 
 [[package]]

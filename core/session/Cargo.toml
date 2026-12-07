@@ -1,0 +1,11 @@
+[package]
+name = "berang-session"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+anyhow = "1"
+berang-text = { path = "../text" }
+berang-voice = { path = "../voice", default-features = false, features = ["audio"] }

@@ -1,26 +1,9 @@
 import CoreSpeech
 import Foundation
 
-/// What the player reads with: an engine's model, conditioned on one of its voices.
-protocol Speech: AnyObject, Sendable {
-    func setVoice(_ name: String) async throws
-    /// Speaks `text`, yielding mono audio at `Engine.sampleRate` as it is generated.
-    func stream(_ text: String) -> AsyncThrowingStream<[Float], Error>
-}
-
-extension PhononVoice: Speech {}
-
 /// The voice engines Berang speaks with, each downloaded on first use.
 enum Engine: String, CaseIterable, Sendable {
     case phonon, kitten, pocket
-
-    /// Every engine speaks mono audio at this rate.
-    static let sampleRate = 24_000.0
-
-    /// Returns free allocator pages after the voice and its weights are released.
-    static func releaseMemory() {
-        malloc_zone_pressure_relief(nil, 0)
-    }
 
     var title: String {
         switch self {
@@ -34,16 +17,16 @@ enum Engine: String, CaseIterable, Sendable {
     var size: Int64 {
         switch self {
         case .phonon: PhononVoice.downloadSize
-        case .kitten: KittenVoice.downloadSize
-        case .pocket: PocketVoice.downloadSize
+        case .kitten: KittenSpeech.downloadSize
+        case .pocket: PocketSpeech.downloadSize
         }
     }
 
     var isInstalled: Bool {
         switch self {
         case .phonon: !PhononVoice.names.isEmpty
-        case .kitten: KittenVoice.isInstalled
-        case .pocket: PocketVoice.isInstalled
+        case .kitten: KittenSpeech.isInstalled()
+        case .pocket: PocketSpeech.isInstalled()
         }
     }
 
@@ -51,8 +34,8 @@ enum Engine: String, CaseIterable, Sendable {
     var voices: [String] {
         switch self {
         case .phonon: PhononVoice.names
-        case .kitten: KittenVoice.names
-        case .pocket: PocketVoice.names
+        case .kitten: KittenSpeech.voices()
+        case .pocket: PocketSpeech.voices()
         }
     }
 
@@ -78,23 +61,6 @@ enum Engine: String, CaseIterable, Sendable {
         case .phonon: "default"
         case .kitten: "eleanor"
         case .pocket: "alba"
-        }
-    }
-
-    /// Downloads the engine. `progress` gets the fraction downloaded, in steps of a hundredth, on the main actor.
-    func install(progress: @escaping @MainActor (Double) -> Void) async throws {
-        switch self {
-        case .phonon: try await PhononVoice.install(progress: progress)
-        case .kitten: try await KittenVoice.install(progress: progress)
-        case .pocket: try await PocketVoice.install(progress: progress)
-        }
-    }
-
-    func load() async throws -> any Speech {
-        switch self {
-        case .phonon: try await PhononVoice.load()
-        case .kitten: try await KittenVoice.load()
-        case .pocket: try await PocketVoice.load()
         }
     }
 }

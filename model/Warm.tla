@@ -1,11 +1,11 @@
 ---- MODULE Warm ----
-\* How long the player keeps its voice loaded, Sources/Berang/Player.swift (`keepReady`). When the player goes idle
+\* How long the player keeps its voice loaded, core/session/src/machine.rs and runtime.rs. When the player goes idle
 \* or pauses with a voice loaded, a timer starts for the time chosen in Settings; when it fires, the player lets the
 \* voice go, and the next request loads it again. A paused reading lets go too: it drops the audio it made ahead,
 \* and play loads the voice before it reads on. "Always" keeps the voice until Berang quits.
 \*
-\* The timer is a task that sleeps, so leaving idle cancels it too late if it has already woken and waits for the
-\* main actor. When it runs, it checks that nothing has happened since it was armed.
+\* A timer can wake just as a new command comes in. When it runs, it checks that nothing has happened since it
+\* was armed.
 \*
 \* Safeguard constants (TRUE in Warm.cfg):
 \* - Recheck = FALSE: the timer lets the voice go without checking, and breaks VoiceStaysWhileUsed or AlwaysKeeps.

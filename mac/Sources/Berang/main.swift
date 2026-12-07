@@ -8,12 +8,13 @@ let guide = PermissionGuide()
 let player = Player(guide: guide)
 let tips = Tips()
 let shortcuts = Shortcuts(actions: [
-    .page: { if player.readOrPause() { tips.learn(.jump) } },
+    .page: { player.readOrPause() },
     .area: { player.readScreenArea(); tips.learn(.area) },
     .faster: { player.nudge(0.1); tips.learn(.speed) },
     .slower: { player.nudge(-0.1); tips.learn(.speed) },
 ])
 player.showing = { shortcuts.reading = $0 }
+player.jumped = { tips.learn(.jump) }
 player.began = { tips.readingStarted(app: $0) }
 let panel = PlayerPanel(player: player, shortcuts: shortcuts, tips: tips)
 final class Opener: NSObject, NSApplicationDelegate {

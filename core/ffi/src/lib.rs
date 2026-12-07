@@ -13,6 +13,8 @@ mod page;
 mod phonon;
 #[cfg(feature = "voice")]
 mod pocket;
+#[cfg(feature = "voice")]
+mod session;
 
 uniffi::setup_scaffolding!();
 

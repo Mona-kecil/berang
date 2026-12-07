@@ -1,5 +1,5 @@
 ---- MODULE Player ----
-\* Berang's player, Sources/Berang/Player.swift. Each request (press play, read an area, read text, start a staged
+\* Berang's player, core/session/src/{machine,runtime,speech}.rs. Each request (press play, read an area, read text, start a staged
 \* file, skip) runs as a task that steps through stages. Dropping or opening a file stages it in the window without
 \* playing until you click Read. A request replaces the work before it, replaced work changes nothing, and a request
 \* made while the voice downloads or loads waits for it (whereas a request during OCR replaces the OCR at once).

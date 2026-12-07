@@ -256,14 +256,6 @@ struct PlayerView: View {
         .focusEffectDisabled()
         .onChange(of: player.state == .idle) { _, idle in if idle { showsSpeed = false } }
         .onChange(of: dock.dragging) { _, dragging in if dragging { showsSpeed = false } }
-        .task(id: player.state) {
-            guard case .failed(let failure) = player.state,
-                  failure.message == ScreenAreaError.noText.description else { return }
-            try? await Task.sleep(for: .seconds(4))
-            if !Task.isCancelled, case .failed(let current) = player.state, current == failure {
-                player.stop()
-            }
-        }
     }
 
     private var bar: some View {

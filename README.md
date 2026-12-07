@@ -152,6 +152,10 @@ To run the model-backed Rust tests on macOS, build `berang-say`, fetch ONNX Runt
 
 ### Player model
 
+`core/session` owns playback requests, voice preparation, staged files, and reading progress. It sends events to the
+frontend for permission checks, page capture, preview clips, and rendering. The Mac player receives those events on
+the main actor. Reading progress comes from the audio device's clock on the Rust session thread.
+
 `model/Player.tla` is a TLA+ model of the player: what each request does, step by step, while the voice downloads, loads, waits for an area, or reads. It has two engines, so it covers switching between them. TLC checks that Berang:
 
 - never reads two things at once;
@@ -162,7 +166,9 @@ To run the model-backed Rust tests on macOS, build `berang-say`, fetch ONNX Runt
 - stages dropped or opened files in the window instead of speaking unprompted;
 - keeps the player visible in a recognizing state while OCR runs on a screen area or drawn-text window.
 
-With `Fixed = FALSE`, it checks choosing voices as it worked before, and TLC finds Berang asking one engine for another engine's voice. With `StageOnDrop = FALSE`, dropping a file speaks immediately and violates `NoAutoReadOnDrop`. With `ShowRecognizing = FALSE`, OCR runs with the player hidden and violates `FeedbackDuringOCR`. CI runs it; to run it yourself, see the command at the top of the file. Update it with any change to how `Player.swift` handles requests.
+With `Fixed = FALSE`, it checks choosing voices as it worked before, and TLC finds Berang asking one engine for another engine's voice. With `StageOnDrop = FALSE`, dropping a file speaks immediately and violates `NoAutoReadOnDrop`. With `ShowRecognizing = FALSE`, OCR runs with the player hidden and violates `FeedbackDuringOCR`. CI checks Player, Jump, and Warm with their safeguards on and flips each safeguard off in turn. The Rust tests in
+`core/session/src/machine/tests.rs` replay those counterexamples against the same transitions used by the app. To run
+TLC locally, see the command at the top of each model.
 
 ### Audio model
 
