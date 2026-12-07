@@ -1,5 +1,5 @@
 import Foundation
-import KittenSpeech
+import CoreSpeech
 
 extension KittenSpeech: Speech {}
 

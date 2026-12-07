@@ -6,9 +6,6 @@ let package = Package(
     platforms: [.macOS(.v15)],
     dependencies: [
         .package(url: "https://github.com/gradium-ai/xn-ptts.git", exact: "0.7.1"),
-        .package(url: "https://github.com/Blaizzy/mlx-audio-swift.git", exact: "0.2.1"),
-        .package(url: "https://github.com/ml-explore/mlx-swift.git", exact: "0.33.0"),
-        .package(url: "https://github.com/huggingface/swift-huggingface.git", exact: "1.0.1"),
         .package(url: "https://github.com/sparkle-project/Sparkle.git", exact: "2.10.1"),
     ],
     targets: [
@@ -18,17 +15,15 @@ let package = Package(
                 linkerSettings: [.linkedFramework("Security"), .linkedFramework("SystemConfiguration")]),
         .target(name: "TextGrab", dependencies: ["BerangCore"]),
         .target(name: "Timeline", dependencies: ["BerangCore"]),
-        .target(name: "KittenSpeech", dependencies: ["BerangCore"]),
+        .target(name: "CoreSpeech", dependencies: ["BerangCore"]),
         .executableTarget(name: "berang-grab", dependencies: ["TextGrab", "BerangCore"]),
         .executableTarget(name: "page-viewer"),
         .executableTarget(name: "berang-say", dependencies: [
-            "BerangCore", "KittenSpeech", .product(name: "ptts", package: "xn-ptts"),
-            .product(name: "MLXAudioTTS", package: "mlx-audio-swift"), .product(name: "MLX", package: "mlx-swift"),
+            "BerangCore", "CoreSpeech", .product(name: "ptts", package: "xn-ptts"),
         ]),
         .executableTarget(name: "Berang", dependencies: [
-            "BerangCore", "TextGrab", "Timeline", "KittenSpeech", .product(name: "ptts", package: "xn-ptts"),
-            .product(name: "MLXAudioTTS", package: "mlx-audio-swift"), .product(name: "HuggingFace", package: "swift-huggingface"),
-            .product(name: "Sparkle", package: "Sparkle"), .product(name: "MLX", package: "mlx-swift"),
+            "BerangCore", "TextGrab", "Timeline", "CoreSpeech", .product(name: "ptts", package: "xn-ptts"),
+            .product(name: "Sparkle", package: "Sparkle"),
         ]),
         .testTarget(name: "BerangCoreTests", dependencies: ["BerangCore"]),
         .testTarget(name: "TextGrabTests", dependencies: ["TextGrab", "BerangCore"], exclude: ["Pages"]),

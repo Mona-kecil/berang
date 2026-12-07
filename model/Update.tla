@@ -7,28 +7,26 @@
 \* Relaunch, or when you quit.
 \*
 \* Quitting or relaunching cuts any engine download short, leaving some of its files on disk. Berang decides whether
-\* an engine is installed by looking for one file, `Proof(e)`. The engine must be whole whenever that file is there.
+\* an engine is installed at the step given by Proof(e). The engine must be whole at that point.
 \* Otherwise Berang tries to read with a broken engine and never offers the download again.
 \*
-\* With Fixed = FALSE, the model checks the code before this change:
-\*   - Pocket looked for its weights, which arrive before its voices.
-\*   - Kitten looked for its word list's folder, which exists before the files in it.
-\*   - Phonon removed its folder and then copied the new one in file by file.
+\* With KittenPublishWhole or PocketPublishWhole off, a staged file can look installed.
+\* With Fixed off, Phonon appears installed before all bundle files are copied.
 \* Check: java -cp tla2tools.jar tlc2.TLC -config Update.cfg Update.tla
 EXTENDS Naturals, Sequences
-CONSTANTS Fixed, KittenPublishWhole
+CONSTANTS Fixed, KittenPublishWhole, PocketPublishWhole
 
 Engines == {"phonon", "kitten", "pocket"}
 \* What an engine's install writes, in order.
 Steps(e) ==
-    CASE e = "pocket" -> <<"weights", "voices", "manifest">>
+    CASE e = "pocket" -> <<"models staged", "embeddings staged", "verified directory published">>
       [] e = "kitten" -> <<"model staged", "phonemizer staged", "verified directory published">>
       [] e = "phonon" -> IF Fixed THEN <<"bundle">> ELSE <<"bundle.json", "every file begun", "every file whole">>
 \* The step whose file Berang takes as proof the engine is installed.
 Proof(e) ==
     CASE e = "kitten" -> IF KittenPublishWhole THEN Len(Steps(e)) ELSE 1
+      [] e = "pocket" -> IF PocketPublishWhole THEN Len(Steps(e)) ELSE 1
       [] Fixed -> Len(Steps(e))
-      [] e = "pocket" -> 1
       [] e = "phonon" -> 2
 
 VARIABLES running, reading, written, fetching, version, feed, updater, archive, installedFrom, automatic
@@ -132,6 +130,7 @@ Next ==
 \* download again.
 InstalledMeansWhole == \A e \in Engines : Installed(e) /\ fetching # e => Whole(e)
 KittenVisibleMeansWhole == Installed("kitten") => Whole("kitten")
+PocketVisibleMeansWhole == Installed("pocket") => Whole("pocket")
 \* Only a build with both signatures intact replaces the app.
 OnlySignedBuilds == installedFrom \in {"release", "signed"}
 \* An update never goes back to an older build.

@@ -62,25 +62,9 @@ impl Model {
             "Kitten's Eleanor voice is missing."
         );
 
-        let override_path = std::env::var_os("ORT_DYLIB_PATH").filter(|path| !path.is_empty());
-        let library_name = format!(
-            "{}onnxruntime{}",
-            std::env::consts::DLL_PREFIX,
-            std::env::consts::DLL_SUFFIX
-        );
-        let runtime = runtime
-            .or(override_path.as_deref().map(Path::new))
-            .unwrap_or(Path::new(&library_name));
-        let environment = ort::init_from(runtime)
-            .with_context(|| {
-                format!(
-                    "Kitten couldn't load ONNX Runtime at {}.",
-                    runtime.display()
-                )
-            })?
-            .build()?;
+        let environment = crate::onnx::environment(runtime, "Kitten")?;
         let threads = std::thread::available_parallelism().map_or(1, |n| n.get().min(8));
-        let session = open_session(&environment, &folder.join(MODEL_FILE), threads)?;
+        let session = crate::onnx::open(&environment, &folder.join(MODEL_FILE), threads)?;
         Ok(Self {
             session,
             vocab,
@@ -130,18 +114,6 @@ impl Model {
         );
         Ok(trim_and_fade(audio, durations, keep_start))
     }
-}
-
-fn open_session(
-    environment: &ort::environment::Environment,
-    path: &Path,
-    threads: usize,
-) -> ort::Result<Session> {
-    Session::builder(environment)?
-        .with_intra_threads(threads)?
-        .with_intra_op_spinning(false)?
-        .with_inter_threads(1)?
-        .commit_from_file(path)
 }
 
 fn trim_and_fade(audio: &[f32], durations: &[i64], keep_start: bool) -> Vec<f32> {

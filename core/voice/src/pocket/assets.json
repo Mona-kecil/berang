@@ -1,0 +1,15 @@
+[
+  {"path":"flow_lm_flow_int8.onnx","size":9962530,"sha256":"8d627d235c44a597da908e1085ebe241cbbe358964c502c5a5063d18851a5529"},
+  {"path":"flow_lm_main_int8.onnx","size":76341627,"sha256":"fd5cdd7f7ab05f638af0011b9561fe95f3d86bae7be7504e921ae3d2874b5da5"},
+  {"path":"mimi_decoder_int8.onnx","size":22684077,"sha256":"501e16f51cf3fb91bd2928ee2a10c96d3461544eff329aafca10489e990b450c"},
+  {"path":"text_conditioner.onnx","size":16388363,"sha256":"80ea69f46d8153a9bd42373723cedae4c88ccbde0e052c2a96e9e8f19445adf1"},
+  {"path":"tokenizer.model","size":59339,"sha256":"d461765ae179566678c93091c5fa6f2984c31bbe990bf1aa62d92c64d91bc3f6"},
+  {"path":"embeddings/alba.safetensors","size":512088,"sha256":"ad234695323e4030336b6afc8a050c97e3110603e11ecd8226d9562488300a50","source":"embedding"},
+  {"path":"embeddings/azelma.safetensors","size":659544,"sha256":"ef33fad34437cb187d2702f0a946d8ba7a01efdb8efbc8088c770d49c181ba73","source":"embedding"},
+  {"path":"embeddings/cosette.safetensors","size":512088,"sha256":"ca8926c4f234afa9d722173967e7bebdc6269538ca5910d65f41c3c1317717d3","source":"embedding"},
+  {"path":"embeddings/eponine.safetensors","size":573528,"sha256":"bb31940f62da665391de139da2e57d740757df26b73d7ec24152c78a3b8ac0c5","source":"embedding"},
+  {"path":"embeddings/fantine.safetensors","size":540760,"sha256":"b6918a2ece002d2d9037ff53c4ea38730175e8798786658b0958443edf49d355","source":"embedding"},
+  {"path":"embeddings/javert.safetensors","size":512088,"sha256":"2e857904ee76657e083b0e92664d21bd133e37df320af6eb04f752e679422d91","source":"embedding"},
+  {"path":"embeddings/jean.safetensors","size":512088,"sha256":"329530f87ce503061acefca8669300963420ff97e43647a326aa46bd987b983c","source":"embedding"},
+  {"path":"embeddings/marius.safetensors","size":512088,"sha256":"33f75e45fac0005630671f4b1bb632d51b6a083b18417de94855bbd7596a0630","source":"embedding"}
+]

@@ -22,7 +22,7 @@ Prefer not to use Terminal? Download `Berang.zip` from the [latest release](http
 When Berang first opens, its window walks you through what it needs:
 
 1. **Let me read other apps**: Accessibility, so Berang can read the text in other apps. Click Allow. Berang opens System Settings and floats a small guide beside it: switch Berang on. If Berang isn't in the list, drag the guide's icon into it. When it's on, Berang comes back to the front.
-2. **Pick my voice.** Hear each one, then download its engine once: Kitten (32 MB, 10 voices), Phonon (137 MB, 38 voices), or Pocket (240 MB, 8 voices). Setup starts on Eleanor, a Kitten voice.
+2. **Pick my voice.** Hear each one, then download its engine once: Kitten (32 MB, 10 voices), Phonon (137 MB, 38 voices), or Pocket (130 MB, 8 voices). Setup starts on Eleanor, a Kitten voice.
 
 Berang asks for Screen Recording the first time you read a screen area or an app that draws its own text, with the same guide. After you switch it on, choose Quit & Reopen when macOS offers it.
 
@@ -85,7 +85,12 @@ In PDFs and Apple Books, Berang highlights the paragraph rather than the word. V
 
 ## Privacy
 
-Berang reads and speaks on your Mac. It connects to the internet only to download a voice engine, once: Phonon from the [Phonon release](https://github.com/gradium-ai/xn-ptts/releases/tag/v0.7.1), checked against a known fingerprint; Kitten, if you choose one of its voices, from [KittenML](https://huggingface.co/KittenML/kitten-tts-2-nano) with its word lists from [Hugging Face](https://huggingface.co/beshkenadze/kitten-tts-g2p); and Pocket, if you choose one of its voices, from [Hugging Face](https://huggingface.co/mlx-community/pocket-tts). Once a day, it also checks [GitHub](https://github.com/Mona-kecil/berang/releases) for a new version. The check sends nothing about you or your Mac. It asks for two permissions:
+Berang reads and speaks on your Mac. It uses the internet to download voice engines and check for updates.
+Berang checks the files against known fingerprints. [Phonon release](https://github.com/gradium-ai/xn-ptts/releases/tag/v0.7.1) · [Kitten model](https://huggingface.co/KittenML/kitten-tts-2-nano) · [Kitten word lists](https://huggingface.co/beshkenadze/kitten-tts-g2p) · [Pocket model](https://huggingface.co/lookbe/pocket-tts-onnx) · [Pocket voice embeddings](https://huggingface.co/mlx-community/pocket-tts)
+
+Berang checks for a new version once a day. The check sends nothing about you or your Mac. [Berang releases](https://github.com/Mona-kecil/berang/releases)
+
+Berang asks for two permissions.
 
 - **Accessibility**, to read the text of other apps, and to see which keys you press while you record a shortcut.
 - **Screen Recording**, only if you use ⌥⇧⎋ or read an app that draws its own text. Berang recognizes the text on your Mac and keeps no images.
@@ -122,6 +127,15 @@ open mac/build/Berang.app
 ### Rust core
 
 Berang is moving its logic into a Rust core in `core/`, so it can also run on Windows and Linux. The Mac app links the core as a static library, so the app stays one file. `core/build-apple.sh` builds it into `mac/Generated`, which git ignores, and `mac/build-app.sh` runs it first. Run it yourself before `swift test`. Test the core on any system with `cargo test` in `core/`. To hear Phonon read a text file on the CPU, run `cargo run --release -p berang-voice --bin berang -- file.txt` in `core/`. The first run downloads the voice, about 60 MB, and `--silent` skips the speakers. On Linux it needs ALSA's headers (`libasound2-dev`).
+
+Pocket runs on the CPU through ONNX Runtime. It uses the INT8 export of Kyutai's Pocket TTS 100M under CC BY 4.0.
+On upgrade, download Pocket again to get the CPU weights. Berang can reuse the verified voice embeddings from the
+previous download. The streaming loop follows the reference implementation. [PocketTTS.cpp](https://github.com/VolgaGerm/PocketTTS.cpp)
+
+To run the model-backed Rust tests on macOS, build `berang-say`, fetch ONNX Runtime with
+`core/fetch-onnx-runtime.sh`, and set `ORT_DYLIB_PATH` to the resulting library. Run
+`berang-say install-pocket /path/to/pocket`. In `core/`, run
+`BERANG_POCKET_ROOT=/path/to/pocket cargo test -p berang-voice --test pocket -- --ignored`.
 
 ### Player model
 
@@ -214,7 +228,15 @@ With `CloseOnGrant = FALSE`, the guide stays after the check sees access on, and
 - no update installs an older build;
 - only you stop the reading.
 
-With `Fixed = FALSE`, TLC finds a Pocket download cut short after its first file, which left Pocket looking installed but unable to load. With `KittenPublishWhole = FALSE`, TLC reports Kitten as ready while its files are still being staged. Berang verifies Kitten's files before publishing the entire directory with one rename.
+With `KittenPublishWhole = FALSE` or `PocketPublishWhole = FALSE`, TLC reports the corresponding voice as ready
+while its files are still being staged. Berang checks each file's size and SHA-256 before publishing the directory
+with one rename.
+
+### Pocket stream model
+
+`model/PocketStream.tla` checks the handoff between Pocket's latent generator and audio decoder. The generator can
+queue one batch, and cancelling a read drops queued batches before the next read. With `BoundQueue = FALSE`, TLC finds
+two batches waiting. With `DropOnCancel = FALSE`, TLC finds the previous read's audio playing after a restart.
 
 ### Releases
 
@@ -228,7 +250,7 @@ A `v*` tag makes the release workflow build, sign, and zip the app. It also writ
 
 ### Kitten in Rust
 
-Kitten TTS 2 nano runs in `core/voice/src/kitten` using the official ONNX Runtime CPU library and KittenML's int8 model. `mac/build-app.sh` bundles and signs the runtime. Pocket still uses MLX and `mlx-audio-swift`.
+Kitten TTS 2 nano runs in `core/voice/src/kitten` using the official ONNX Runtime CPU library and KittenML's int8 model. `mac/build-app.sh` bundles and signs the runtime.
 
 The first download after an update reuses Kitten's existing configuration, voices, and Misaki files when their checksums match. The ONNX checkpoint lives in `Kitten/onnx-2-nano-en`.
 
@@ -260,7 +282,7 @@ bench/bench.sh            # about 10 minutes; writes bench/results/
 python3 bench/report.py   # print the table
 ```
 
-Before each release, run `bench/release/check.sh`; it measures time to first word, word errors on hard text, highlight drift, and memory, and `bench/release/README.md` keeps the results. To compare raw and cleaned text, run `python3 bench/clean/make_corpus.py`, then `bench/clean_bench.sh`. To score the pauses at joined words, commas and sentence ends, run `bench/pauses/run.sh`; `bench/pauses/README.md` keeps the results. To build a listening page with word highlighting, run `python3 bench/listen/build.py`; it writes `bench/listen/index.html`. To compare each voice as the Mac app runs it with the CPU, as on Windows and Linux, run `POCKET_MLX=<folder> bench/gpu_vs_cpu.sh` with Pocket's MLX model folder, then `python3 bench/gpu_vs_cpu.py`; [`bench/results/gpu_vs_cpu.md`](bench/results/gpu_vs_cpu.md) keeps the results.
+Before each release, run `bench/release/check.sh`; it measures time to first word, word errors on hard text, highlight drift, and memory, and `bench/release/README.md` keeps the results. To compare raw and cleaned text, run `python3 bench/clean/make_corpus.py`, then `bench/clean_bench.sh`. To score the pauses at joined words, commas and sentence ends, run `bench/pauses/run.sh`; `bench/pauses/README.md` keeps the results. To build a listening page with word highlighting, run `python3 bench/listen/build.py`; it writes `bench/listen/index.html`. The comparison from before the Rust voice migration is in [Mac app vs CPU, per voice](bench/results/gpu_vs_cpu.md).
 
 ### Text cleanup
 

@@ -20,7 +20,7 @@ jobs:
         working-directory: mac
     steps:
       - uses: actions/checkout@v4
-      # Keeps compiled dependencies, such as MLX, between runs, so a run compiles only what changed.
+      # Keep compiled dependencies between runs so a run compiles only what changed.
       - uses: actions/cache@v4
         with:
           path: |
@@ -114,6 +114,13 @@ jobs:
           java -cp tla2tools.jar tlc2.TLC -config Player.cfg -workers auto Player.tla
           java -cp tla2tools.jar tlc2.TLC -config Warm.cfg -workers auto Warm.tla
           java -cp tla2tools.jar tlc2.TLC -config Update.cfg -workers auto Update.tla
+          sed 's/PocketPublishWhole = TRUE/PocketPublishWhole = FALSE/' Update.cfg > /tmp/Update-pocket.cfg
+          if java -cp tla2tools.jar tlc2.TLC -config /tmp/Update-pocket.cfg -workers auto Update.tla > /tmp/Update-pocket.log; then
+            echo "TLC allowed an incomplete Pocket install"
+            exit 1
+          fi
+          grep -F 'Invariant PocketVisibleMeansWhole is violated' /tmp/Update-pocket.log
+          java -cp tla2tools.jar tlc2.TLC -config PocketStream.cfg -workers auto PocketStream.tla
           java -cp tla2tools.jar tlc2.TLC -config Shortcuts.cfg -workers auto Shortcuts.tla
           java -cp tla2tools.jar tlc2.TLC -config Place.cfg -workers auto Place.tla
           java -cp tla2tools.jar tlc2.TLC -config Jump.cfg -workers auto Jump.tla

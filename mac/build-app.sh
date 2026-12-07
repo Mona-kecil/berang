@@ -1,5 +1,5 @@
 #!/bin/sh
-# Build build/Berang.app and sign it. Needs Xcode, because MLX's Metal shaders don't build with `swift build`.
+# Build build/Berang.app with Xcode and sign it.
 # Signs with SIGN_IDENTITY if set, else the Berang certificate that releases use, else a Developer ID, else an
 # Apple Development certificate, else ad hoc. A certificate keeps the Accessibility permission across rebuilds;
 # an ad hoc signature loses it on every build. VERSION, if set, becomes the app's version.
@@ -24,11 +24,7 @@ fi
 cp .xcbuild/Build/Products/Release/Berang "$app/Contents/MacOS/"
 # Symbols for crash reports stay in .xcbuild/Build/Products/Release/Berang.dSYM.
 strip -S -x "$app/Contents/MacOS/Berang"
-# Package resources, such as MLX's Metal shaders, which the app finds in Contents/Resources.
 mkdir -p "$app/Contents/Resources"
-for bundle in .xcbuild/Build/Products/Release/*.bundle; do
-  [ -e "$bundle" ] && cp -R "$bundle" "$app/Contents/Resources/"
-done
 # Sparkle, which updates the app. Berang isn't sandboxed, so it needs none of Sparkle's XPC services.
 sparkle=$app/Contents/Frameworks/Sparkle.framework
 mkdir -p "$app/Contents/Frameworks"

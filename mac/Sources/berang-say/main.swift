@@ -20,14 +20,12 @@
 //                                            phonemes, and prints whether the word sounds as the case says, then
 //                                            how many do. <cache> defaults to the lexicons Berang installed.
 //        berang-say time <phonon|kitten|pocket> <corpus.json> [pocket-folder]  Times the voice as the app runs it, as
-//                                            bench/adapters time the CPU versions, and prints JSON. Run it from its
-//                                            build folder, where MLX's shaders are. For Kitten, set ORT_DYLIB_PATH
-//                                            to the official runtime and BERANG_KITTEN_ROOT to use another model folder.
+//                                            in bench/adapters, and prints JSON. Set ORT_DYLIB_PATH for Kitten and
+//                                            Pocket, and BERANG_KITTEN_ROOT to use another Kitten model folder.
+//        berang-say install-pocket [folder]   Downloads Pocket's ONNX checkpoint to the app's model folder or <folder>.
 import BerangCore
 import Foundation
-import KittenSpeech
-import MLX
-import MLXAudioTTS
+import CoreSpeech
 import PhononTTS
 
 struct Entry: Codable {
@@ -55,6 +53,7 @@ let usages = [
     "previews": "previews <dir> [pocket-folder [kitten-folder]]",
     "site": "site <text-file> [<dir> <voice> ...]",
     "install-kitten": "install-kitten [folder]",
+    "install-pocket": "install-pocket [folder]",
     "kitten-g2p": "kitten-g2p <g2p-ref.json> <cache>",
     "sounds": "sounds <cases.tsv> [<cache>]",
     "time": "time <phonon|kitten|pocket> <corpus.json> [pocket-folder]",
@@ -128,15 +127,8 @@ func time(_ engine: String, corpus: URL, pocketFolder: URL?) async throws {
             for try await part in kitten.stream(text) where part.contains(where: { $0 != 0 }) { yield(part) }
         }
     case "pocket":
-        guard let pocketFolder else { usage("time") }
-        Memory.cacheLimit = 256 * 1024 * 1024
-        let model = try await TTS.loadModel(modelRepo: pocketFolder.path)
-        synth = { text, yield in
-            for try await event in model.generateStream(
-                text: text, voice: "alba", refAudio: nil, refText: nil, language: nil,
-                generationParameters: model.defaultGenerationParameters, streamingInterval: 0.08
-            ) { if case .audio(let chunk) = event { yield(chunk.asArray(Float.self)) } }
-        }
+        let pocket = try await PocketSpeech.load(from: pocketFolder ?? PocketSpeech.directory)
+        synth = { text, yield in for try await part in pocket.stream(text) { yield(part) } }
     default: usage("time")
     }
     let load = ContinuousClock.now - loadClock
@@ -182,6 +174,11 @@ do {
         let folder = args.count == 3 ? URL(filePath: args[2]) : kittenFolder
         try await KittenSpeech.install(at: folder) { _ in }
         print(folder.path)
+    case "install-pocket":
+        guard (2 ... 3).contains(args.count) else { usage("install-pocket") }
+        let folder = args.count == 3 ? URL(filePath: args[2]) : PocketSpeech.directory
+        try await PocketSpeech.install(at: folder) { _ in }
+        print(folder.path)
     case "kitten-g2p":
         guard args.count == 4 else { usage("kitten-g2p") }
         struct Line: Decodable { let text: String; let phonemes: String }
@@ -224,17 +221,12 @@ do {
         print("phonon: \(phonon.voices.count) voices")
         if args.count > 3 {
             let folder = URL(filePath: args[3])
-            let pocket = try await TTS.loadModel(modelRepo: folder.path)
-            let names = try FileManager.default.contentsOfDirectory(atPath: folder.appending(path: "embeddings").path)
-                .filter { $0.hasSuffix(".safetensors") }.map { String($0.dropLast(".safetensors".count)) }.sorted()
+            let pocket = try await PocketSpeech.load(from: folder)
+            let names = PocketSpeech.voices(at: folder)
             for voice in names {
+                try await pocket.setVoice(voice)
                 var samples: [Float] = []
-                for try await event in pocket.generateStream(
-                    text: voiceSampleText(), voice: voice, refAudio: nil, refText: nil, language: nil,
-                    generationParameters: pocket.defaultGenerationParameters, streamingInterval: 0.32
-                ) {
-                    if case .audio(let chunk) = event { samples += chunk.asArray(Float.self) }
-                }
+                for try await part in pocket.stream(voiceSampleText()) { samples += part }
                 try writePreview(samples, to: dir.appending(path: "pocket/\(voice).m4a"))
             }
             print("pocket: \(names.count) voices")

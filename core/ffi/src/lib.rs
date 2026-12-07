@@ -6,6 +6,7 @@ mod files;
 mod keys;
 mod kitten;
 mod page;
+mod pocket;
 
 uniffi::setup_scaffolding!();
 

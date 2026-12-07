@@ -1,5 +1,4 @@
 import Foundation
-import MLX
 import PhononTTS
 
 /// What the player reads with: an engine's model, conditioned on one of its voices.
@@ -18,11 +17,8 @@ enum Engine: String, CaseIterable, Sendable {
     /// Every engine speaks mono audio at this rate.
     static let sampleRate = 24_000.0
 
-    /// Hands back what a voice let go of: the GPU buffers MLX keeps for reuse, and the pages malloc keeps free.
-    /// Call it once nothing holds the voice. A voice's `deinit` is too early, as its weights are freed after it and
-    /// would fill the cache again.
+    /// Returns free allocator pages after the voice and its weights are released.
     static func releaseMemory() {
-        Memory.clearCache()
         malloc_zone_pressure_relief(nil, 0)
     }
 
@@ -39,7 +35,7 @@ enum Engine: String, CaseIterable, Sendable {
         switch self {
         case .phonon: 137_000_000
         case .kitten: KittenVoice.downloadSize
-        case .pocket: 240_000_000
+        case .pocket: PocketVoice.downloadSize
         }
     }
 
