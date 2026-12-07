@@ -21,7 +21,7 @@ use gpui::{
 use crate::{Shell, files, log, send, voices};
 use input::{Edited, Input};
 pub use theme::ButtonPress;
-use theme::Theme;
+pub(crate) use theme::Theme;
 
 actions!(main_window, [Tab, BackTab, Back, Settings]);
 

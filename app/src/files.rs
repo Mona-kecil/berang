@@ -8,8 +8,9 @@ use berang_text::{
 };
 use pdf_extract::{Document, MediaBox, OutputDev, OutputError, Transform};
 
+/// The file's name without its extension, as the Mac app shows it ("River" for "River.txt").
 pub fn title(path: &Path) -> String {
-    path.file_name()
+    path.file_stem()
         .unwrap_or(path.as_os_str())
         .to_string_lossy()
         .into_owned()
@@ -177,6 +178,14 @@ impl OutputDev for PdfPages {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_title_drops_the_extension_only() {
+        assert_eq!(title(Path::new("/books/River.txt")), "River");
+        assert_eq!(title(Path::new("/books/River.final.pdf")), "River.final");
+        assert_eq!(title(Path::new("/books/River")), "River");
+        assert_eq!(title(Path::new("/books/.notes")), ".notes");
+    }
 
     #[test]
     fn a_pdf_with_a_text_layer_uses_the_shared_paragraph_reader() {

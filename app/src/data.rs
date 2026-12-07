@@ -1,4 +1,3 @@
-use std::collections::BTreeMap;
 use std::io::Write as _;
 use std::path::{Path, PathBuf};
 
@@ -13,7 +12,7 @@ pub struct Data {
     pub preferences: Preferences,
 }
 
-#[derive(Deserialize, Serialize, PartialEq)]
+#[derive(Deserialize, Serialize)]
 #[serde(default)]
 pub struct Preferences {
     engine: String,
@@ -21,7 +20,9 @@ pub struct Preferences {
     pub speed: f32,
     pub keep_seconds: u32,
     pub has_read: bool,
-    pub tips_shown: BTreeMap<String, u8>,
+    #[serde(flatten)]
+    pub tips: crate::tips::History,
+    pub player_spots: crate::player::Memory,
 }
 
 impl Default for Preferences {
@@ -32,7 +33,8 @@ impl Default for Preferences {
             speed: 1.0,
             keep_seconds: 60,
             has_read: false,
-            tips_shown: BTreeMap::new(),
+            tips: Default::default(),
+            player_spots: Default::default(),
         }
     }
 }

@@ -258,6 +258,17 @@ With `SaveOnAnyMove = TRUE`, Berang saves every move of the player, and TLC find
 
 `PlaceLayer.cfg` checks the Linux overlay. The player stays on the active monitor, and the mark requires both a visible source and a word at the heard sample. `PlaceManaged.cfg` checks the normal-window fallback on desktops without layer-shell. With `FollowActiveOutput = FALSE`, the player can stay on the previous monitor. With `VerifyHighlight = FALSE`, a mark can survive when its source is hidden or layer-shell is unavailable.
 
+`model/PlaceMemory.tla` checks how the GPUI player remembers a drop on each display. It prefers the last display you
+chose and uses the primary display's right edge while that display is gone. TLC catches an automatic move being saved
+with `SaveOnlyOnDrag = FALSE`, a missed return with `RestoreOnConnect = FALSE`, and a drop erasing another display's
+spot with `KeepOtherSpots = FALSE`. Wayland compositors can choose the player's output separately.
+
+### Player tips model
+
+`model/PlayerTips.tla` checks that GPUI shows tips that fit the reading, retires them when used or dismissed, and
+shows each tip up to three times. Disabling `OwnTimer` lets an old timer clear a new tip. Disabling `HonorLearned`
+shows a tip you've already learned, and disabling `CapShowings` lets it appear a fourth time.
+
 ### Permission model
 
 `model/Permission.tla` models the guide that floats beside System Settings while you switch on Accessibility or Screen Recording: you click Allow, open and close System Settings, switch the permission on and off, and close the guide, while Berang checks once a second and looks for Settings' window many times a second. TLC checks that:

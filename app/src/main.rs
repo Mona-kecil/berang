@@ -6,10 +6,10 @@ mod main_window;
 #[cfg(not(target_os = "linux"))]
 mod native;
 mod platform;
+mod player;
 mod read;
 mod tips;
 mod tray;
-mod views;
 mod voices;
 
 use std::io::Write as _;
@@ -19,20 +19,15 @@ use std::time::Instant;
 use berang_session::{Command as SessionCommand, Event, Snapshot, Status};
 #[cfg(any(target_os = "windows", target_os = "linux"))]
 use berang_voice::audio::Gate;
-use gpui::{
-    AnyWindowHandle, App, AppContext, Bounds, Global, QuitMode, WindowBackgroundAppearance,
-    WindowBounds, WindowKind, WindowOptions, point, px, size,
-};
+use gpui::{AnyWindowHandle, App, AppContext, Global, QuitMode};
 use gpui_platform::application;
 
 use data::Data;
 #[cfg(target_os = "linux")]
 use platform::linux::layer;
+use player::Player;
 use read::{Capture, Reader};
-use views::Player;
-
-const PLAYER_W: f32 = 64.0;
-const PLAYER_H: f32 = 200.0;
+use tips::Tip;
 
 static LOG: std::sync::OnceLock<Option<PathBuf>> = std::sync::OnceLock::new();
 
@@ -64,8 +59,6 @@ pub enum Command {
     #[cfg(target_os = "linux")]
     ReadShortcut,
     ShowWindow,
-    Toggle,
-    Close,
     Quit,
 }
 
@@ -81,7 +74,8 @@ struct Shell {
     data: Data,
     reader: Reader,
     snapshot: Option<Snapshot>,
-    tip: Option<&'static str>,
+    tip: Option<Tip>,
+    pick_tip: bool,
     tip_timer: Option<gpui::Task<()>>,
 }
 
@@ -97,8 +91,6 @@ pub fn run(command: Command, cx: &mut App) {
         #[cfg(target_os = "linux")]
         Command::ReadShortcut => read(Instant::now(), true, cx),
         Command::ShowWindow => main_window::show(cx),
-        Command::Toggle => send(SessionCommand::PlayPause, cx),
-        Command::Close => send(SessionCommand::Stop, cx),
         Command::Quit => {
             send(SessionCommand::Stop, cx);
             cx.quit();
@@ -137,12 +129,7 @@ fn player_visible(cx: &App) -> bool {
     cx.global::<Shell>()
         .snapshot
         .as_ref()
-        .is_some_and(|snapshot| {
-            matches!(
-                snapshot.status,
-                Status::Playing | Status::Paused | Status::Failed
-            )
-        })
+        .is_some_and(|snapshot| snapshot.status != Status::Idle)
 }
 
 fn session_event(event: Event, cx: &mut App) {
@@ -157,6 +144,7 @@ fn session_event(event: Event, cx: &mut App) {
             {
                 shell.tip = None;
                 shell.tip_timer = None;
+                shell.pick_tip = false;
             }
             if let Some(error) = &snapshot.failure {
                 log(&format!("reading failed: {}", error.message));
@@ -165,7 +153,13 @@ fn session_event(event: Event, cx: &mut App) {
                 log(&format!("session {:?}", snapshot.status));
             }
             shell.data.update(&snapshot);
+            let file = snapshot.reading.as_ref().map(|reading| reading.file);
             shell.snapshot = Some(*snapshot);
+            if shell.pick_tip
+                && let Some(file) = file
+            {
+                begin_tip(file, cx);
+            }
             if player_visible(cx) {
                 #[cfg(target_os = "linux")]
                 {
@@ -196,23 +190,46 @@ fn session_event(event: Event, cx: &mut App) {
         Event::DiscardPage => cx.global::<Shell>().reader.track.clear(),
         Event::Began { .. } => {
             let shell = cx.global_mut::<Shell>();
-            shell.tip = tips::next(&mut shell.data.preferences.tips_shown);
-            shell.data.store_preferences();
+            shell.tip = None;
             shell.tip_timer = None;
-            if shell.tip.is_some() {
-                let timer = cx.spawn(async move |cx| {
-                    cx.background_executor()
-                        .timer(std::time::Duration::from_secs(12))
-                        .await;
-                    cx.update(|cx| {
-                        cx.global_mut::<Shell>().tip = None;
-                        refresh_player(cx);
-                    });
-                });
-                cx.global_mut::<Shell>().tip_timer = Some(timer);
-            }
+            shell.pick_tip = true;
         }
         event => cx.global_mut::<Shell>().reader.platform_event(event),
+    }
+}
+
+/// PlayerTips.tla, Begin and Expire. Dropping the old task cancels its timer.
+fn begin_tip(file: bool, cx: &mut App) {
+    let shell = cx.global_mut::<Shell>();
+    shell.pick_tip = false;
+    shell.tip = shell.data.preferences.tips.next(file);
+    if shell.tip.is_none() {
+        return;
+    }
+    shell.data.store_preferences();
+    let timer = cx.spawn(async move |cx| {
+        cx.background_executor()
+            .timer(std::time::Duration::from_secs(12))
+            .await;
+        cx.update(|cx| {
+            let shell = cx.global_mut::<Shell>();
+            shell.tip = None;
+            shell.tip_timer = None;
+            refresh_player(cx);
+        });
+    });
+    cx.global_mut::<Shell>().tip_timer = Some(timer);
+}
+
+pub(crate) fn learn_tip(tip: Tip, cx: &mut App) {
+    let shell = cx.global_mut::<Shell>();
+    if shell.data.preferences.tips.learn(tip) {
+        shell.data.store_preferences();
+    }
+    if shell.tip == Some(tip) {
+        shell.tip = None;
+        shell.tip_timer = None;
+        cx.defer(refresh_player);
     }
 }
 
@@ -240,18 +257,18 @@ fn show_player(cx: &mut App) {
         return;
     }
     cx.global_mut::<Shell>().player.opening = true;
-    let options = player_options(cx);
+    let options = player::options(cx);
     #[cfg(target_os = "linux")]
     let (using_layers, display) = (layer::uses_layers(cx), options.display_id);
-    let opened = cx.open_window(options, move |_window, cx| {
+    let opened = cx.open_window(options, move |window, cx| {
         #[cfg(not(target_os = "linux"))]
         log(&format!(
             "player no_activate={}",
-            native::no_activate(_window)
+            native::no_activate(window)
         ));
         #[cfg(target_os = "linux")]
         log(&format!("player overlay={using_layers}"));
-        cx.new(|_| Player)
+        cx.new(|cx| Player::new(window, cx))
     });
     cx.spawn(async move |cx| {
         let result = opened.await;
@@ -287,44 +304,6 @@ fn show_player(cx: &mut App) {
     .detach();
 }
 
-fn player_options(cx: &App) -> WindowOptions {
-    let screen = cx.primary_display().map(|display| display.bounds().size);
-    let (screen_w, screen_h) = screen
-        .map(|s| (s.width, s.height))
-        .unwrap_or((px(1440.0), px(900.0)));
-    let bounds = Bounds {
-        origin: point(screen_w - px(PLAYER_W), (screen_h - px(PLAYER_H)) / 2.0),
-        size: size(px(PLAYER_W), px(PLAYER_H)),
-    };
-    let options = WindowOptions {
-        window_bounds: Some(WindowBounds::Windowed(bounds)),
-        titlebar: None,
-        focus: false,
-        show: true,
-        kind: WindowKind::PopUp,
-        is_movable: false,
-        is_resizable: false,
-        is_minimizable: false,
-        window_background: WindowBackgroundAppearance::Transparent,
-        app_id: Some("berang".into()),
-        ..Default::default()
-    };
-    #[cfg(target_os = "linux")]
-    let options = if layer::uses_layers(cx) {
-        WindowOptions {
-            kind: layer::player_kind(),
-            display_id: layer::player_display(cx),
-            ..options
-        }
-    } else {
-        WindowOptions {
-            kind: WindowKind::Normal,
-            ..options
-        }
-    };
-    options
-}
-
 fn initialize(data: Data, reader: Reader, cx: &mut App) {
     cx.set_global(Shell {
         player: Slot::default(),
@@ -333,6 +312,7 @@ fn initialize(data: Data, reader: Reader, cx: &mut App) {
         reader,
         snapshot: None,
         tip: None,
+        pick_tip: false,
         tip_timer: None,
     });
     #[cfg(target_os = "linux")]

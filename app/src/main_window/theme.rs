@@ -4,7 +4,7 @@ use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AccessibleAction, App, BoxShadow, Div, ElementId, FontWeight, InteractiveElement, IntoElement,
     ParentElement, Rgba, Role, SharedString, Stateful, StatefulInteractiveElement, Styled, Window,
-    WindowAppearance, div, point, px, rgb,
+    WindowAppearance, div, point, px, rgb, rgba,
 };
 
 #[derive(Clone, Copy)]
@@ -18,6 +18,9 @@ pub struct Theme {
     pub alert: Rgba,
     pub orange: Rgba,
     pub orange_edge: Rgba,
+    pub glass: Rgba,
+    pub hair: Rgba,
+    pub floating_shadow: Rgba,
 }
 
 impl Theme {
@@ -37,6 +40,9 @@ impl Theme {
             alert: color(0xB42318, 0xFF8A80),
             orange: rgb(0xE0661F),
             orange_edge: rgb(0xA74B16),
+            glass: rgba(if dark { 0x5F5F5FFA } else { 0xF6F6F4F5 }),
+            hair: rgba(if dark { 0xFFFFFF1F } else { 0x123B3A1F }),
+            floating_shadow: rgba(if dark { 0x00000066 } else { 0x123B3A2E }),
         }
     }
 

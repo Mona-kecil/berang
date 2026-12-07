@@ -272,7 +272,7 @@ jobs:
         if: matrix.suite == 'fast'
         working-directory: model
         run: |
-          for spec in Audio Warm Update PocketStream Place Jump Permission ReadApp ReadShortcut MainWindow; do
+          for spec in Audio Warm Update PocketStream Place Jump Permission ReadApp ReadShortcut MainWindow PlaceMemory PlayerTips; do
             java -cp tla2tools.jar tlc2.TLC -checkpoint 0 -metadir "$RUNNER_TEMP/tlc-$spec" -config "$spec.cfg" -workers auto "$spec.tla"
           done
           for config in PlaceLayer PlaceManaged; do
@@ -306,7 +306,22 @@ jobs:
           MainWindow OneWindow SingleWindow
           MainWindow StopOnLeave PreviewInVoices
           MainWindow TagCapture ReadOriginalTarget
+          PlaceMemory SaveOnlyOnDrag SavedIsYours
+          PlaceMemory RestoreOnConnect AtYourSpot
+          PlaceMemory KeepOtherSpots KeepsOtherSpots
+          PlayerTips OwnTimer NewTipSurvives
+          PlayerTips HonorLearned LearnedRetires
+          PlayerTips CapShowings ThreeShowings
           SAFEGUARDS
+          cfg="$RUNNER_TEMP/Place-any-move.cfg"
+          log="$RUNNER_TEMP/Place-any-move.log"
+          sed 's/SaveOnAnyMove = FALSE/SaveOnAnyMove = TRUE/' Place.cfg > "$cfg"
+          status=0
+          java -cp tla2tools.jar tlc2.TLC -checkpoint 0 -metadir "$RUNNER_TEMP/tlc-Place-any-move" -config "$cfg" -workers auto Place.tla > "$log" 2>&1 || status=$?
+          if [ "$status" -ne 12 ] || ! grep -qF 'Invariant SavedIsYours is violated.' "$log"; then
+            cat "$log"
+            exit 1
+          fi
           for safeguard in PublishPhononAtomically VerifyPhononDownload SerializePhononInstall; do
             cfg="$RUNNER_TEMP/$safeguard.cfg"
             log="$RUNNER_TEMP/$safeguard.log"

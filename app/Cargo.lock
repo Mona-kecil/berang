@@ -667,6 +667,8 @@ dependencies = [
  "gpui",
  "gpui_platform",
  "objc2 0.6.3",
+ "objc2-app-kit 0.3.2",
+ "objc2-foundation 0.3.2",
  "pdf-extract",
  "raw-window-handle",
  "serde",
