@@ -4,8 +4,8 @@
 
 Berang moves to Rust. A Rust core takes over everything that isn't drawing windows: text cleanup, the page reader's
 rules, files, voices, audio, and the player's state machine. The Swift Mac app switches to that core first, so Mac
-users prove it in daily use. Then one GPUI app is built on the core and ships on Windows 11, then on Linux (Wayland).
-Last, if GPUI holds up, the Mac also moves to the GPUI app and the Swift app is retired.
+users prove it in daily use. One GPUI app runs on the same core. Omarchy and macOS reach beta first. Windows is
+in alpha: the first reader is merged, and real hardware testing is still ahead.
 
 Facts this plan stands on:
 
@@ -24,12 +24,10 @@ Facts this plan stands on:
 
 ## Decisions still open
 
-Shortcuts (G3, W2, L2) and updates (W5, L5) wait until the owner brings them back. The spikes leave both out.
+Shortcut work is open on Omarchy (L2). Mac and Windows shortcuts (G3 and W2) stay paused.
 
 - **Windows signing.** Without a code-signing certificate, SmartScreen warns on every download. Azure Trusted Signing
   costs about $10 a month. W5 needs the owner's choice.
-- **Linux packaging.** An AUR package fits Omarchy and Arch. AppImage covers other distributions and can update
-  itself. Flatpak's sandbox gets in the way of reading other apps. L5 needs the owner's choice.
 
 ## Linux target: Hyprland on Omarchy
 
@@ -40,8 +38,9 @@ only Linux desktop the owner can test on:
   Mac.
 - Omarchy ships `xdg-desktop-portal-hyprland`, so the shortcut and screen-area capture go through portals. Its bar
   has a tray.
-- Hyprland shows no dialog for global shortcuts. An app registers named actions, and the user binds keys to them in
-  the Hyprland config (`~/.config/hypr/bindings.lua` on Omarchy). Berang's Settings must work with that, not around it.
+- Berang registers a read action through the GlobalShortcuts portal. If the portal is unavailable, the user can
+  bind `berang-app --read` in Hyprland.
+- Berang ships through the AUR. Updates come through pacman and AUR helpers. Linux needs no in-app updater.
 
 GNOME and KDE stay supported in code (a normal player window on GNOME, layer-shell on KDE), but nobody tests them live.
 README says so until someone does.
@@ -49,30 +48,22 @@ README says so until someone does.
 ## Test machines
 
 Unit tests run on GitHub's macOS, Windows, and Ubuntu runners. Live checks need a desktop session: the owner's Mac, the
-owner's Windows 11 machine, and the owner's Omarchy laptop. Every live check drives the app with the `cua-driver` skill, which works on all three, and
-follows AGENTS.md's testing rules: save and restore settings, press keys only into a window you own, capture only
-Berang's windows.
+owner's Omarchy laptop, and eventually a Windows 11 machine. Follow AGENTS.md's testing rules. Save and restore
+settings, press keys only into a window you own, and capture only Berang's windows.
 
-## Order: a thin working version first
+## Order
 
-The owner wants to use Berang on Linux and Windows early, so a thin version that reads the app in front aloud comes
-before the rest of phase 1. One agent works through it at a time, in this order:
+The Rust text and shortcut work (C2–C5), Phonon with audio out (T3), and the thin GPUI app (T4) are merged.
+The thin app reads other apps on Omarchy (L1) and on Windows in alpha (W1).
 
-1. **C2** text cleanup in Rust, as below.
-2. **C3** the page reader in Rust, as below.
-3. **T3** Phonon and audio out in the core (`core/voice`): Phonon through the `ptts` crate and playback through `cpal`
-   at 1×. A `berang` command reads a text file aloud, on the Mac and on Linux. The Mac app doesn't switch yet; C6 and
-   C9 still do that.
-4. **T4** a thin GPUI app (`app/`): a tray menu with Read and Quit, and P2's player with Play, Pause, and Close, reading
-   through the core. A small read loop stands in for C10's state machine, which replaces it. Built for Linux,
-   Windows, and the Mac (for development). Owner review.
-5. **L1** on Omarchy: Read in the tray reads the app in front, starting with Chromium. Berang turns on the
-   accessibility bus, which is off by default. Owner review.
-6. **W1** on Windows, the same with UI Automation. Owner review.
+1. Land the voice and audio PRs.
+2. Run two tracks in parallel.
+   - Mac: C10, then G1–G4, then M1–M3. The shortcut part of G3 stays paused.
+   - Omarchy: L3, L2, L4, then L5.
+3. Release the Omarchy and macOS betas.
+4. Do Windows W2–W5 last. W2 stays paused until the owner reopens shortcut work there.
 
-Then the rest of the table below, in its order. Shortcuts and updates still wait for the owner.
-
-## PRs in landing order
+## PRs by phase
 
 | Phase | PR | Title | Waits for | Review-gated |
 |---|---|---|---|---|
@@ -80,54 +71,34 @@ Then the rest of the table below, in its order. Shortcuts and updates still wait
 | 0 | P2 | Spike: GPUI windows on three systems | trunk | yes |
 | 0 | P3 | Spike: Kitten in Rust | trunk | yes |
 | 1 | C1 | Rust workspace, linked into the Mac app | trunk | |
-| 1 | C2 | Text cleanup in Rust | C1 | |
-| 1 | C3 | Page reader in Rust | C1 | |
-| 1 | C4 | Files and reading positions in Rust | C1 | |
-| 1 | C5 | Shortcut rules in Rust | C1 | |
+| 1 | C2 | Text cleanup in Rust ✓ | C1 | |
+| 1 | C3 | Page reader in Rust ✓ | C1 | |
+| 1 | C4 | Files and reading positions in Rust ✓ | C1 | |
+| 1 | C5 | Shortcut rules in Rust ✓ | C1 | |
 | 1 | C6 | Phonon through the core | C1 | yes |
 | 1 | C7 | Kitten through the core | C1, C2, P3 | yes |
 | 1 | C8 | Pocket through the core | C1 | yes |
 | 1 | C9 | Audio out in Rust | C1 | yes |
 | 1 | C10 | Player state machine in Rust | C2–C9 | yes |
+| Thin app | T3 | Phonon and audio out ✓ | C2, C3 | |
+| Thin app | T4 | GPUI tray and floating player ✓ | T3, P2 | yes |
 | 2 | G1 | GPUI app: window, voices, settings | C10, P2 | yes |
 | 2 | G2 | GPUI app: floating player and tips | G1 | yes |
-| 2 | G3 | GPUI app: tray menu and shortcuts | G1, C5 | yes |
+| 2 | G3 | GPUI app: tray menu and Mac shortcuts (shortcuts paused) | G1, C5 | yes |
 | 2 | G4 | GPUI app: highlight overlay | G2 | yes |
-| 3 | W1 | Windows: read other apps | C3, G1 | |
+| 3 | W1 | Windows: read other apps ✓ (alpha) | C3, G1 | |
 | 3 | W2 | Windows: shortcuts | G3 | yes |
 | 3 | W3 | Windows: highlight | W1, G4 | yes |
 | 3 | W4 | Windows: screen area and images | G1 | |
 | 3 | W5 | Windows: installer, signing, updates | W1–W4 | yes |
-| 4 | L1 | Linux: read other apps | C3, G1 | |
-| 4 | L2 | Linux: shortcuts through the desktop portal | G3 | yes |
-| 4 | L3 | Linux: player placement and highlight on Hyprland | G2, G4, L1 | yes |
-| 4 | L4 | Linux: screen area and images | G1 | |
-| 4 | L5 | Linux: package and updates | L1–L4 | yes |
+| 4 | L1 | Linux: read other apps ✓ | C3, G1 | |
+| 4 | L2 | Linux: shortcuts through the desktop portal | L3 | yes |
+| 4 | L3 | Linux: player placement and highlight on Hyprland | L1 | yes |
+| 4 | L4 | Linux: screen area and images | L2 | |
+| 4 | L5 | Linux: AUR package | L4 | yes |
 | 5 | M1 | Mac adapters in Rust | G1–G4 | |
 | 5 | M2 | Mac parity check | M1 | yes |
 | 5 | M3 | Retire the Swift app | M2 | yes |
-
-### Dependency graph
-
-```
-trunk ─┬─ P1
-       ├─ P2 ───────────────────────────────┐
-       ├─ P3 ──────────────┐                │
-       └─ C1 ─┬─ C2 ───────┼─ C7 ─┐         │
-              ├─ C3 ─────────────┐│         │
-              ├─ C4 ─────────────┤│         │
-              ├─ C5 ─────────────┤│         │
-              ├─ C6 ─────────────┤│         │
-              ├─ C8 ─────────────┤│         │
-              └─ C9 ─────────────┴┴─ C10 ───┴─ G1 ─┬─ G2 ─ G4
-                                                   ├─ G3
-                                                   ├─ W1..W5, L1..L5 (each per its row above)
-                                                   └─ M1 ─ M2 ─ M3   (after G2, G3, G4)
-```
-
-P1, P2, P3, and C1 branch from trunk and are independent. C2 through C9 each branch from trunk after C1 and are
-independent of each other, except C7, which needs C2 and P3. C10 needs all of C2 to C9. Windows and Linux PRs are
-independent of each other, so W and L can run in parallel.
 
 ### Where the code lives
 
@@ -211,7 +182,7 @@ grows by 50 MB.
 - [ ] Perf: app launch to menu bar icon, measured 5 times on trunk and branch; fails if 10% slower. App size grows
   under 5 MB.
 
-### C2 · Text cleanup in Rust
+### C2 · Text cleanup in Rust (merged)
 
 - [ ] Waits for: C1
 - [ ] Files: `core/text/src/speakable/**`, `core/ffi`, `mac/Sources/Speakable/**` (deleted),
@@ -223,7 +194,7 @@ grows by 50 MB.
 - [ ] Live: read a page with money, dates, and a URL in Safari; the highlight lands on each source word.
 - [ ] Perf: the shared perf box.
 
-### C3 · Page reader in Rust
+### C3 · Page reader in Rust (merged)
 
 - [ ] Waits for: C1
 - [ ] Files: `core/text/src/page/**`, `core/ffi`, `mac/Sources/TextGrab/TextGrab.swift`, `Start.swift`,
@@ -239,7 +210,7 @@ grows by 50 MB.
 - [ ] Perf: time from ⌥⎋ to blocks on `chrome-wikipedia-otter`, live, 5 runs each side. Fails above trunk + 30 ms,
   because a snapshot now reads the tree up front.
 
-### C4 · Files and reading positions in Rust
+### C4 · Files and reading positions in Rust (merged)
 
 - [ ] Waits for: C1
 - [ ] Files: `core/text/src/{epub,pdf,positions}/**`, `core/ffi`, `mac/Sources/TextGrab/{EPUB,PDF,PDFText,Positions,OCR}.swift`,
@@ -251,7 +222,7 @@ grows by 50 MB.
 - [ ] Live: drop an EPUB and a PDF on Berang's window, read, quit, reopen; both resume at the saved paragraph.
 - [ ] Perf: time to stage a 300-page PDF and a 1 MB EPUB, 5 runs; fails at 20% slower.
 
-### C5 · Shortcut rules in Rust
+### C5 · Shortcut rules in Rust (merged)
 
 - [ ] Waits for: C1
 - [ ] Files: `core/text/src/keys/**`, `core/ffi`, `mac/Sources/Keys/**` (deleted), `mac/Tests/KeysTests/**`,
@@ -330,7 +301,7 @@ grows by 50 MB.
 
 ## Phase 2: the GPUI app
 
-Developed and tested on the Mac, where the owner works, but shipped first on Windows. Each PR follows `Theme.swift`'s
+Developed and tested on the Mac. Each PR follows `Theme.swift`'s
 colors and fonts as GPUI theme tokens, and AGENTS.md's motion rules, including Reduce Motion.
 
 ### G1 · Window, voices, settings
@@ -362,12 +333,10 @@ colors and fonts as GPUI theme tokens, and AGENTS.md's motion rules, including R
 - [ ] Waits for: G1, C5
 - [ ] Files: `app/src/tray.rs`, `app/src/shortcuts.rs`, `app/src/platform/*/hotkey.rs`
 - [ ] Change: the menu bar or tray menu, and registering shortcuts in the order Shortcuts.tla requires.
-- [ ] Result: the read shortcut starts reading from any app. ⌥⎋ stays on the Mac. Alt+Esc is taken on Windows,
-  where it switches windows, so the owner picks the Windows and Linux default from two or three free combinations.
+- [ ] Result: the tray menu works on every system. When Mac shortcut work resumes, ⌥⎋ reads from any app.
 - [ ] Unit: the SafeOrder and Release safeguards, replayed against the Rust code.
 - [ ] Live: change the shortcut while another app holds the new keys; the old one keeps working.
 - [ ] Perf: none.
-- [ ] Owner review: the default shortcut on Windows and Linux.
 
 ### G4 · Highlight overlay
 
@@ -385,7 +354,7 @@ colors and fonts as GPUI theme tokens, and AGENTS.md's motion rules, including R
 
 ## Phase 3: Windows 11
 
-### W1 · Read other apps
+### W1 · Read other apps (merged, alpha)
 
 - [ ] Waits for: C3, G1
 - [ ] Files: `app/src/platform/windows/grab.rs`, `core/text/tests/pages/windows-*`
@@ -445,7 +414,7 @@ colors and fonts as GPUI theme tokens, and AGENTS.md's motion rules, including R
 
 ## Phase 4: Linux on Wayland
 
-### L1 · Read other apps
+### L1 · Read other apps (merged)
 
 - [ ] Waits for: C3, G1
 - [ ] Files: `app/src/platform/linux/grab.rs`, `core/text/tests/pages/linux-*`
@@ -459,23 +428,17 @@ colors and fonts as GPUI theme tokens, and AGENTS.md's motion rules, including R
 
 ### L2 · Shortcuts through the desktop portal
 
-- [ ] Waits for: G3
-- [ ] Files: `app/src/platform/linux/hotkey.rs`, `model/Portal.tla`, `model/Portal.cfg`, `ci.yml`, `README.md`
-- [ ] Change: on Wayland, Berang registers its actions (read, read an area, faster, slower) with the GlobalShortcuts
-  portal. On Hyprland, the keys come from the user's config, so Settings shows the line to add to `bindings.lua` with
-  a copy button, and marks an action as working once it has fired. GNOME and KDE show their own dialog instead. A new
-  model covers what Shortcuts.tla doesn't: keys Berang doesn't choose, which can change or disappear while it runs.
-  Faster and slower still act only while Berang reads.
-- [ ] Result: on Omarchy, after the owner adds one line, the shortcut reads from any app.
-- [ ] Unit: TLC passes `Portal.tla`, and finds a broken rule with each safeguard off.
-- [ ] Live: on Omarchy, copy the line from Settings into `bindings.lua`, reload Hyprland, and press it in Chromium.
-  Then remove the line and reload; Settings no longer shows it as working after the next press does nothing.
-- [ ] Perf: none.
-- [ ] Owner review: how Settings explains binding on Hyprland. Prototype two or three options first, per AGENTS.md.
+- [ ] Waits for: L3
+- [ ] Files: `app/src/platform/linux/`, `model/`, `ci.yml`, `docs/linux-reading.md`
+- [ ] Change: register Read with the GlobalShortcuts portal. Offer a Hyprland bind to `berang-app --read` when
+  the portal is unavailable.
+- [ ] Result: press the shortcut to read the app in front. Press again to stop.
+- [ ] Unit: TLC passes with the safeguards on and finds a broken rule with each safeguard off.
+- [ ] Live: use the shortcut in Chromium on Omarchy and confirm where it starts and that a second press stops it.
 
 ### L3 · Player placement and highlight on Hyprland
 
-- [ ] Waits for: G2, G4, L1
+- [ ] Waits for: L1
 - [ ] Files: `app/src/platform/linux/{layer,geometry}.rs`, `model/Place.tla`
 - [ ] Change: on desktops with layer-shell (Hyprland, KDE, Sway), the player and highlight are layer-shell windows on
   the overlay layer, which Hyprland doesn't tile. Without layer-shell (GNOME), the player is a normal window and there
@@ -489,7 +452,7 @@ colors and fonts as GPUI theme tokens, and AGENTS.md's motion rules, including R
 
 ### L4 · Screen area and images
 
-- [ ] Waits for: G1
+- [ ] Waits for: L2
 - [ ] Files: `app/src/platform/linux/{capture,ocr}.rs`
 - [ ] Change: the Screenshot portal for the area, and the `ocrs` crate for recognizing text, downloaded with the
   first voice.
@@ -498,15 +461,13 @@ colors and fonts as GPUI theme tokens, and AGENTS.md's motion rules, including R
 - [ ] Live: as in W4, on Omarchy.
 - [ ] Perf: as in W4.
 
-### L5 · Package and updates
+### L5 · AUR package
 
-- [ ] Waits for: L1 to L4
-- [ ] Files: `app/packaging/linux/**`, `release.yml`, `install.sh`, `README.md`
-- [ ] Change: the AUR package or AppImage the owner picks, updating through `appcast.xml` or the package manager.
-- [ ] Result: a release tag publishes the Linux build.
-- [ ] Unit: none.
-- [ ] Live: install on Omarchy, update from an old build, and read a page.
-- [ ] Perf: none.
+- [ ] Waits for: L4
+- [ ] Files: `packaging/aur/`, `README.md`
+- [ ] Change: package Berang for Arch and Omarchy through the AUR.
+- [ ] Result: install and update Berang through pacman and AUR helpers.
+- [ ] Live: install on Omarchy, start Berang from the launcher, and read a page.
 - [ ] Owner review: install experience.
 
 ---
@@ -552,8 +513,7 @@ colors and fonts as GPUI theme tokens, and AGENTS.md's motion rules, including R
 - Whether GPUI's windows behave on all three systems. P2 answers this.
 - CPU speed on ordinary Windows and Linux laptops. Everything above was measured on an M1. A slower x86 laptop could
   push Pocket past the 3× limit; L1 measures it on the owner's Omarchy machine.
-- Whether Chromium and Electron apps on Linux expose their text once Berang registers on the accessibility bus. L1
-  answers this.
+- Which Electron apps expose their text after Berang registers on the accessibility bus.
 - GNOME and KDE. The code supports them, but no one tests them live.
 - Whether macOS keeps the Accessibility permission when M3 replaces the binary under the same bundle ID and
   certificate. M3's live check answers this.
