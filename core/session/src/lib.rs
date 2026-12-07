@@ -129,6 +129,15 @@ pub struct Snapshot {
 pub enum Source {
     Window,
     Area,
+    /// A frontend already recorded the target of this window read. The tag travels through preparation.
+    WindowRequest(u64),
+}
+
+/// A voice selection can be silent, or can play a clip with a synthesized sample as fallback.
+#[derive(Clone, Debug)]
+pub enum VoiceChoice {
+    Silent(Voice),
+    Audition { voice: Voice, clip: Option<String> },
 }
 
 /// Requests and replies from the frontend. Reply IDs come from the matching event (model/Player.tla, Live).
@@ -136,6 +145,8 @@ pub enum Source {
 pub enum Command {
     PlayPause,
     ReadShortcut(Option<Selection>),
+    ReadWindow(u64),
+    ReadWindowShortcut(u64),
     OpenArea,
     ReadText(String),
     Stop,
@@ -148,6 +159,7 @@ pub enum Command {
         voice: Voice,
         clip: Option<String>,
     },
+    SelectVoice(Voice),
     Preview {
         voice: Voice,
         clip: String,
@@ -159,7 +171,7 @@ pub enum Command {
     },
     Download {
         engine: Engine,
-        then: Option<(Voice, Option<String>)>,
+        then: Option<VoiceChoice>,
     },
     Stage {
         path: String,

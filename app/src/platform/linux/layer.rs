@@ -2,7 +2,7 @@
 
 use std::time::Duration;
 
-use berang_voice::audio::{Gate, VOICE_RATE};
+use berang_voice::audio::Gate;
 use gpui::ParentElement as _;
 use gpui::layer_shell::{Anchor, KeyboardInteractivity, Layer, LayerShellOptions};
 use gpui::{
@@ -25,16 +25,23 @@ pub struct Layers {
     mark: Option<Mark>,
     highlight: Option<WindowHandle<Highlight>>,
     highlight_opening: bool,
+    watching: Option<Gate>,
 }
 
 impl Global for Layers {}
 
-pub fn start(gate: Gate, track: Track, cx: &mut App) {
-    hide_highlight(cx);
+/// Shows the player for a reading and, on Hyprland, keeps it and the highlight on the focused output until
+/// `unwatch`. Watching again while one is running changes nothing.
+pub fn watch(track: Track, cx: &mut App) {
+    if cx.global::<Layers>().watching.is_some() {
+        return;
+    }
     let Some(socket) = hyprland_socket().filter(|_| uses_layers(cx)) else {
         crate::show_player(cx);
         return;
     };
+    let gate = Gate::default();
+    cx.global_mut::<Layers>().watching = Some(gate.clone());
     cx.spawn(async move |cx| {
         let executor = cx.background_executor().clone();
         while !gate.stopped() {
@@ -58,6 +65,13 @@ pub fn start(gate: Gate, track: Track, cx: &mut App) {
         }
     })
     .detach();
+}
+
+pub fn unwatch(cx: &mut App) {
+    if let Some(gate) = cx.global_mut::<Layers>().watching.take() {
+        gate.stop();
+    }
+    hide_highlight(cx);
 }
 
 pub fn uses_layers(cx: &App) -> bool {
@@ -121,7 +135,7 @@ fn update(next: Placement, cx: &mut App) {
 fn set_mark(mark: Option<Mark>, cx: &mut App) {
     let layers = cx.global_mut::<Layers>();
     let changed = match (&layers.mark, &mark) {
-        (Some(old), Some(next)) => old.start != next.start || old.rects != next.rects,
+        (Some(old), Some(next)) => old.serial != next.serial || old.rects != next.rects,
         (None, None) => false,
         _ => true,
     };
@@ -187,7 +201,7 @@ fn show_highlight(monitor: &Monitor, cx: &mut App) {
             match opened {
                 Ok(handle)
                     if uses_layers(cx)
-                        && crate::reading(cx)
+                        && crate::player_visible(cx)
                         && player_display(cx) == Some(display) =>
                 {
                     cx.global_mut::<Layers>().highlight = Some(handle);
@@ -204,7 +218,7 @@ fn show_highlight(monitor: &Monitor, cx: &mut App) {
 
 struct Highlight {
     output: berang_text::page::start::Rect,
-    last_word: Option<i64>,
+    last_word: Option<u64>,
 }
 
 impl Render for Highlight {
@@ -213,14 +227,14 @@ impl Render for Highlight {
         if let Some(mark) = &cx.global::<Layers>().mark
             && mark.monitor.rect() == self.output
         {
-            if self.last_word != Some(mark.start) {
-                self.last_word = Some(mark.start);
+            if self.last_word != Some(mark.serial) {
+                self.last_word = Some(mark.serial);
                 if crate::logging() {
-                    let lag_ms = (mark.sample - mark.start) as f64 * 1000.0 / f64::from(VOICE_RATE)
+                    let lag_ms = mark.measured.duration_since(mark.heard).as_secs_f64() * 1000.0
                         + mark.measured.elapsed().as_secs_f64() * 1000.0;
                     crate::log(&format!(
-                        "highlight word sample={} lag_ms={lag_ms:.1} {:?}",
-                        mark.start, mark.rects
+                        "highlight word={} lag_ms={lag_ms:.1} {:?}",
+                        mark.serial, mark.rects
                     ));
                 }
             }

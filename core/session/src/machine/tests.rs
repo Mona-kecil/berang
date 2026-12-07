@@ -64,11 +64,18 @@ fn start_text(player: &mut Machine) {
     assert_eq!(player.snapshot.status, Status::Playing);
 }
 
+fn ui(effect: &Effect) -> Option<&Event> {
+    match effect {
+        Effect::Ui(event) => Some(event),
+        _ => None,
+    }
+}
+
 fn jumped(player: &Machine) -> bool {
     player
         .effects
         .iter()
-        .any(|effect| matches!(effect, Effect::Ui(event) if matches!(**event, Event::Jumped)))
+        .any(|effect| matches!(ui(effect), Some(Event::Jumped)))
 }
 
 #[test]
@@ -249,4 +256,59 @@ fn a_new_selection_jumps_once_and_the_next_press_pauses() {
     send(&mut player, Command::ReadShortcut(Some(selection)));
     assert!(!jumped(&player));
     assert_eq!(player.snapshot.status, Status::Paused);
+}
+
+#[test]
+fn a_capture_keeps_its_tag_across_voice_loading() {
+    let mut player = machine();
+    send(&mut player, Command::ReadWindow(11));
+    let id = player.id;
+    send(&mut player, Command::Authorized { id, result: Ok(()) });
+    finish_load(&mut player);
+    assert!(player.effects.iter().any(|effect| matches!(
+        ui(effect),
+        Some(Event::Capture { id: command_id, source: Source::WindowRequest(11) })
+            if *command_id == id
+    )));
+}
+
+#[test]
+fn a_silent_voice_install_does_not_play_an_audition() {
+    let mut player = machine();
+    let kitten = voice(Engine::Kitten);
+    player.command(
+        Command::Download {
+            engine: kitten.engine,
+            then: Some(VoiceChoice::Silent(kitten.clone())),
+        },
+        |_| false,
+    );
+    player.installed(player.id, kitten.engine, Ok(()), &|_| true);
+    assert_eq!(player.snapshot.voice, kitten);
+    assert_eq!(player.snapshot.status, Status::Idle);
+    assert!(!player.effects.iter().any(|effect| matches!(
+        (effect, ui(effect)),
+        (_, Some(Event::PlayClip { .. })) | (Effect::Play { .. } | Effect::Load { .. }, _)
+    )));
+}
+
+#[test]
+fn a_second_shortcut_press_stops_a_read_still_waiting_for_text() {
+    let mut player = machine();
+    send(&mut player, Command::ReadWindowShortcut(1));
+    assert!(player.work.is_some());
+    send(&mut player, Command::ReadWindowShortcut(2));
+    assert!(player.work.is_none());
+    assert_eq!(player.snapshot.status, Status::Idle);
+    send(&mut player, Command::ReadWindowShortcut(3));
+    assert!(player.work.is_some());
+}
+
+#[test]
+fn a_shortcut_press_after_a_failure_reads_again() {
+    let mut player = machine();
+    player.fail("No text.".to_owned().into());
+    assert_eq!(player.snapshot.status, Status::Failed);
+    send(&mut player, Command::ReadWindowShortcut(1));
+    assert!(player.work.is_some());
 }

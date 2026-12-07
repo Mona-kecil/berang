@@ -9,7 +9,7 @@ visible caret, or the first paragraph on screen.
 If the app has no readable accessibility tree, Berang reads nothing and shows a notice that names the app and asks
 you to restart it. For Chrome-based apps it also says to turn on a setting first. It never reads the clipboard or the highlighted text, because both can be older than
 what you are looking at. Start Berang with `--log /tmp/berang.log` to see the fallback reason, tree-read time,
-starting paragraph, and time to the first audio queued. The queue entry includes how long opening the audio device, synthesis, and enqueueing took.
+starting paragraph, and the time until the page was captured.
 
 ## Build and run
 
@@ -57,8 +57,8 @@ replaced Read cannot start playback when its tree arrives. Platform code stays i
 ## Player and word highlight
 
 On Hyprland the player sits at the right edge of the active monitor across workspaces. The highlight uses a
-transparent overlay with an empty input region. It repaints from the sample the audio device is playing, with
-word starts estimated from the synthesized audio. Pausing holds the word while Berang continues to check its position.
+transparent overlay with an empty input region. It repaints from the word the session reports from the sample the
+audio device is playing, with word starts estimated from the synthesized audio. Pausing holds the word while Berang continues to check its position.
 
 Chromium on Wayland reports a zero-origin frame in AT-SPI Screen coordinates. Its Window text extents start at the
 web viewport, 56 logical pixels below the frame origin in the test window. At 150% scaling, Chromium reports

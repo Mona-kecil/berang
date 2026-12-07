@@ -150,6 +150,19 @@ To run the model-backed Rust tests on macOS, build `berang-say`, fetch ONNX Runt
 `berang-say install-pocket /path/to/pocket`. In `core/`, run
 `BERANG_POCKET_ROOT=/path/to/pocket cargo test -p berang-voice --test pocket -- --ignored`.
 
+### GPUI app
+
+Run `cargo run --locked -- --open` in `app/` to open the GPUI window
+during development. Once Berang is running, choose **Open Berang** from the tray or menu bar.
+Type or paste text and choose **Read Aloud**, or open a PDF, EPUB, or text file. Opening or dropping
+a file prepares it for reading. Select **Read File** to start.
+
+Kitten and Pocket need ONNX Runtime. On Apple silicon, run
+`core/fetch-onnx-runtime.sh /tmp/berang-onnx` and set
+`ORT_DYLIB_PATH=/tmp/berang-onnx/libonnxruntime.dylib` before launching. On Linux and Windows,
+set `ORT_DYLIB_PATH` to the installed CPU runtime library. Set `BERANG_DATA_DIR` to a temporary
+directory to try downloads with an empty voice library.
+
 ### Player model
 
 `core/session` owns playback requests, voice preparation, staged files, and reading progress. It sends events to the
@@ -206,6 +219,13 @@ and Close cancelling a pending read. Windows captures the target before the menu
 The worker uses that target and checks cancellation before speaking. TLC checks `SafeRead`.
 Turning off `SnapshotTarget` reads the other window. Turning off `RespectCancel` speaks after Close.
 Turning off `CaptureBeforeMenu` makes Windows record the tray as the target.
+
+### Main window model
+
+[`model/MainWindow.tla`](model/MainWindow.tla) covers repeated tray requests to open the window,
+previews when leaving Voices, and foreground capture while a voice loads. TLC checks that only one
+window opens, previews stop when leaving Voices, and each read uses its original target. CI turns
+off `OneWindow`, `StopOnLeave`, and `TagCapture` in turn and checks the corresponding failure.
 
 ### Jump model
 

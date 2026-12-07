@@ -1,0 +1,140 @@
+use std::collections::BTreeMap;
+use std::io::Write as _;
+use std::path::{Path, PathBuf};
+
+use berang_session::{Engine, Snapshot, Voice, VoicePaths};
+use serde::{Deserialize, Serialize};
+
+use crate::voices::{ENGINES, default_voice, installed};
+
+pub struct Data {
+    root: PathBuf,
+    pub paths: VoicePaths,
+    pub preferences: Preferences,
+}
+
+#[derive(Deserialize, Serialize, PartialEq)]
+#[serde(default)]
+pub struct Preferences {
+    engine: String,
+    voice: String,
+    pub speed: f32,
+    pub keep_seconds: u32,
+    pub has_read: bool,
+    pub tips_shown: BTreeMap<String, u8>,
+}
+
+impl Default for Preferences {
+    fn default() -> Self {
+        Self {
+            engine: String::new(),
+            voice: String::new(),
+            speed: 1.0,
+            keep_seconds: 60,
+            has_read: false,
+            tips_shown: BTreeMap::new(),
+        }
+    }
+}
+
+impl Data {
+    pub fn load() -> Self {
+        let data_dir = dirs::data_local_dir().unwrap_or_else(std::env::temp_dir);
+        let override_dir = std::env::var_os("BERANG_DATA_DIR").map(PathBuf::from);
+        let root = override_dir
+            .clone()
+            .unwrap_or_else(|| data_dir.join("Berang"));
+        let phonon = if cfg!(target_os = "macos") && override_dir.is_none() {
+            data_dir.join("PhononTTS")
+        } else {
+            root.join("Phonon")
+        };
+        Self::at(root, phonon)
+    }
+
+    pub(crate) fn at(root: PathBuf, phonon: PathBuf) -> Self {
+        let paths = VoicePaths {
+            phonon,
+            kitten: root.join("Kitten"),
+            pocket: root.join("Pocket"),
+            runtime: None,
+        };
+        let preferences = std::fs::read(root.join("gpui-settings.json"))
+            .ok()
+            .and_then(|bytes| serde_json::from_slice(&bytes).ok())
+            .unwrap_or_default();
+        Self {
+            root,
+            paths,
+            preferences,
+        }
+    }
+
+    pub fn voice(&self) -> Voice {
+        let engine = match self.preferences.engine.as_str() {
+            "Phonon" => Some(Engine::Phonon),
+            "Kitten" => Some(Engine::Kitten),
+            "Pocket" => Some(Engine::Pocket),
+            _ => None,
+        };
+        if let Some(engine) = engine {
+            return Voice {
+                engine,
+                name: self.preferences.voice.clone(),
+            };
+        }
+        default_voice(
+            ENGINES
+                .into_iter()
+                .find(|engine| !installed(&self.paths, *engine).is_empty())
+                .unwrap_or(Engine::Phonon),
+        )
+    }
+
+    pub fn positions(&self) -> Option<Vec<u8>> {
+        std::fs::read(self.root.join("gpui-positions.json")).ok()
+    }
+
+    pub fn store_positions(&self, bytes: &[u8]) {
+        self.store("gpui-positions.json", bytes);
+    }
+
+    pub fn update(&mut self, snapshot: &Snapshot) {
+        let engine = crate::voices::engine_name(snapshot.voice.engine);
+        let settings = &mut self.preferences;
+        if settings.engine == engine
+            && settings.voice == snapshot.voice.name
+            && settings.speed == snapshot.speed
+            && settings.keep_seconds == snapshot.keep_seconds
+            && settings.has_read == snapshot.has_read
+        {
+            return;
+        }
+        settings.engine = engine.into();
+        settings.voice.clone_from(&snapshot.voice.name);
+        settings.speed = snapshot.speed;
+        settings.keep_seconds = snapshot.keep_seconds;
+        settings.has_read = snapshot.has_read;
+        self.store_preferences();
+    }
+
+    pub fn store_preferences(&self) {
+        if let Ok(bytes) = serde_json::to_vec(&self.preferences) {
+            self.store("gpui-settings.json", &bytes);
+        }
+    }
+
+    fn store(&self, name: &str, bytes: &[u8]) {
+        if let Err(error) = replace(&self.root, name, bytes) {
+            crate::log(&format!("Couldn't save {name}: {error}"));
+        }
+    }
+}
+
+fn replace(root: &Path, name: &str, bytes: &[u8]) -> std::io::Result<()> {
+    std::fs::create_dir_all(root)?;
+    let mut temp = tempfile::NamedTempFile::new_in(root)?;
+    temp.write_all(bytes)?;
+    temp.persist(root.join(name))?;
+    Ok(())
+}

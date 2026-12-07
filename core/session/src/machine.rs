@@ -24,7 +24,7 @@ enum Request {
     },
     Install {
         engine: Engine,
-        then: Option<(Voice, Option<String>)>,
+        then: Option<VoiceChoice>,
     },
 }
 
@@ -143,6 +143,20 @@ impl Machine {
                     self.play_pause(&installed);
                 }
             }
+            // MainWindow.tla, ReadOriginalTarget: a later UI request cannot change this target.
+            Command::ReadWindow(tag) => {
+                self.open(Request::Capture(Source::WindowRequest(tag)), &installed);
+            }
+            // ReadShortcut.tla, StopOnSecondPress. Authorizing and picking also count as a read.
+            Command::ReadWindowShortcut(tag) => {
+                if self.work.is_some()
+                    || matches!(self.snapshot.status, Status::Playing | Status::Paused)
+                {
+                    self.stop();
+                } else {
+                    self.open(Request::Capture(Source::WindowRequest(tag)), &installed);
+                }
+            }
             Command::OpenArea => self.open(Request::Capture(Source::Area), &installed),
             Command::ReadText(text) => self.open(Request::Text(text), &installed),
             Command::Stop => self.stop(),
@@ -161,7 +175,10 @@ impl Machine {
             Command::Speed(speed) => self.set_speed(speed),
             Command::Nudge(delta) => self.set_speed(self.snapshot.speed + delta),
             Command::KeepReady(seconds) => self.snapshot.keep_seconds = seconds,
-            Command::Choose { voice, clip } => self.choose(voice, clip, &installed),
+            Command::Choose { voice, clip } => {
+                self.choose(VoiceChoice::Audition { voice, clip }, &installed);
+            }
+            Command::SelectVoice(voice) => self.choose(VoiceChoice::Silent(voice), &installed),
             Command::Preview { voice, clip } => {
                 if !self.preparing() {
                     self.stop();
@@ -338,8 +355,11 @@ impl Machine {
                 {
                     self.snapshot.download_error = None;
                 }
-                self.snapshot.downloading_voice =
-                    then.as_ref().map(|(voice, _)| voice.name.clone());
+                self.snapshot.downloading_voice = then.as_ref().map(|choice| match choice {
+                    VoiceChoice::Silent(voice) | VoiceChoice::Audition { voice, .. } => {
+                        voice.name.clone()
+                    }
+                });
                 *engine
             }
             _ => self.snapshot.voice.engine,
@@ -397,8 +417,8 @@ impl Machine {
                     self.begin(latest, installed);
                 } else if let Request::Install { then, .. } = request {
                     self.snapshot.status = Status::Idle;
-                    if let Some((voice, clip)) = then {
-                        self.choose(voice, clip, installed);
+                    if let Some(choice) = then {
+                        self.choose(choice, installed);
                     }
                 } else {
                     self.prepare(request, installed);
@@ -515,7 +535,11 @@ impl Machine {
     }
 
     /// Player.tla, YouChooseVoiceNow. Same-engine voice changes affect the next synthesized sentence.
-    fn choose(&mut self, voice: Voice, clip: Option<String>, installed: &impl Fn(Engine) -> bool) {
+    fn choose(&mut self, choice: VoiceChoice, installed: &impl Fn(Engine) -> bool) {
+        let (voice, audition) = match choice {
+            VoiceChoice::Silent(voice) => (voice, None),
+            VoiceChoice::Audition { voice, clip } => (voice, Some(Request::Audition { clip })),
+        };
         if !installed(voice.engine) {
             return;
         }
@@ -528,7 +552,7 @@ impl Machine {
                 self.effects.push(Effect::Condition(voice.name));
             }
             Status::Downloading => {
-                if let Some(clip) = clip {
+                if let Some(Request::Audition { clip: Some(clip) }) = audition {
                     self.play_clip(voice, clip);
                 }
             }
@@ -550,10 +574,14 @@ impl Machine {
                 self.pending = waiting;
                 self.snapshot.failure = None;
                 self.snapshot.status = Status::Idle;
-                if let Some(path) = clip.as_ref() {
+                if let Some(Request::Audition { clip: Some(path) }) = audition.as_ref() {
                     self.play_clip(voice, path.clone());
                 }
-                self.prepare(Request::Audition { clip }, installed);
+                if let Some(audition) = audition {
+                    self.prepare(audition, installed);
+                } else if switching {
+                    self.release();
+                }
                 if !self.preparing()
                     && let Some(latest) = self.pending.take()
                 {

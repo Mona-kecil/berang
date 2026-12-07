@@ -8,6 +8,7 @@ use zbus::Connection;
 
 use crate::{Command, log, run};
 
+use super::RegisteredReadShortcut;
 use super::instance::Instance;
 use super::notice::{self, APP_ID};
 
@@ -15,12 +16,27 @@ const READ: &str = "read";
 pub const DEFAULT_TRIGGER: &str = "LOGO+r";
 const EXEC_BIND: &str = "bind = SUPER, R, exec, berang-app --read";
 
+enum Notice {
+    Command(Command),
+    Registered(bool),
+}
+
 pub fn install(cx: &mut App, instance: Instance, trigger: String) {
     let (commands, requests) = async_channel::bounded(16);
     cx.background_spawn(listen(trigger, commands)).detach();
     cx.spawn(async move |cx| {
-        while let Ok(command) = requests.recv().await {
-            cx.update(|cx| run(command, cx));
+        while let Ok(notice) = requests.recv().await {
+            cx.update(|cx| match notice {
+                Notice::Command(command) => run(command, cx),
+                Notice::Registered(registered) => {
+                    if registered {
+                        cx.set_global(RegisteredReadShortcut);
+                    } else if cx.has_global::<RegisteredReadShortcut>() {
+                        cx.remove_global::<RegisteredReadShortcut>();
+                    }
+                    crate::main_window::refresh(cx);
+                }
+            });
         }
     })
     .detach();
@@ -38,8 +54,9 @@ pub fn install(cx: &mut App, instance: Instance, trigger: String) {
     .detach();
 }
 
-async fn listen(trigger: String, commands: async_channel::Sender<Command>) {
+async fn listen(trigger: String, commands: async_channel::Sender<Notice>) {
     if let Err(error) = portal(&trigger, &commands).await {
+        let _ = commands.send(Notice::Registered(false)).await;
         log(&format!(
             "Read shortcut unavailable: {error:#}. Add this Hyprland binding. {EXEC_BIND}"
         ));
@@ -47,7 +64,7 @@ async fn listen(trigger: String, commands: async_channel::Sender<Command>) {
     }
 }
 
-async fn portal(trigger: &str, commands: &async_channel::Sender<Command>) -> Result<()> {
+async fn portal(trigger: &str, commands: &async_channel::Sender<Notice>) -> Result<()> {
     // Use a dedicated connection. The portal sends Activated only to the session's owner.
     let connection = Connection::session().await?;
     ashpd::register_host_app_with_connection(connection.clone(), APP_ID.try_into()?)
@@ -74,9 +91,15 @@ async fn portal(trigger: &str, commands: &async_channel::Sender<Command>) -> Res
     } else {
         log(&format!("Read shortcut: {}", read.trigger_description()));
     }
+    let _ = commands.send(Notice::Registered(true)).await;
     async {
         while let Some(event) = activated.next().await {
-            if event.shortcut_id() == READ && commands.send(Command::ReadShortcut).await.is_err() {
+            if event.shortcut_id() == READ
+                && commands
+                    .send(Notice::Command(Command::ReadShortcut))
+                    .await
+                    .is_err()
+            {
                 return Ok(());
             }
         }

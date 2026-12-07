@@ -1,4 +1,4 @@
-//! Resolve the word at the audio device's clock to the original AT-SPI text.
+//! Resolve the word the session reports to the original AT-SPI text.
 
 use std::collections::HashMap;
 use std::io::{Read as _, Write as _};
@@ -9,8 +9,7 @@ use std::time::{Duration, Instant};
 
 use atspi::{CoordType, ObjectRefOwned};
 use berang_text::page::{NodeId, PageBlock, PageRun, PageSource, start::Rect};
-use berang_text::speakable::{Chunk, SourceSpan, word_starts};
-use berang_voice::audio::VOICE_RATE;
+use berang_text::speakable::SourceSpan;
 use futures_util::{future::try_join_all, try_join};
 use serde::{Deserialize, de::DeserializeOwned};
 use zbus::{Connection, Proxy, blocking, proxy::CacheProperties};
@@ -345,61 +344,63 @@ fn query<T: DeserializeOwned>(socket: &Path, request: &[u8]) -> Option<T> {
 struct Word {
     block: usize,
     span: SourceSpan,
-    start: i64,
+    /// Counts the words heard so far, so the same span read twice is still a new word.
+    serial: u64,
+    heard: Instant,
 }
 
 struct Reading {
+    id: u64,
     page: Arc<PageGeometry>,
-    clock: Arc<dyn Fn() -> i64 + Send + Sync>,
-    words: Vec<Word>,
-    end: i64,
+    word: Option<Word>,
+    serial: u64,
 }
 
-/// The playback worker publishes word timings before queuing their samples. The window
-/// worker reads the device clock independently of synthesis and audio queue backpressure.
+/// The session reports each word as it is heard, keyed by the page it belongs to. The window worker resolves
+/// that word against the app's geometry on its own clock, independently of synthesis.
 #[derive(Clone, Default)]
 pub struct Track(Arc<Mutex<Option<Reading>>>);
 
 impl Track {
-    pub fn start(&self, page: PageGeometry, clock: impl Fn() -> i64 + Send + Sync + 'static) {
+    /// Keeps the geometry of page `id` until the session discards it or another page replaces it.
+    pub fn begin(&self, id: u64, page: PageGeometry) {
         *self.0.lock().unwrap() = Some(Reading {
+            id,
             page: Arc::new(page),
-            clock: Arc::new(clock),
-            words: Vec::new(),
-            end: 0,
+            word: None,
+            serial: 0,
         });
     }
 
-    pub fn append(&self, block: usize, chunk: &Chunk, samples: &[f32]) {
-        if samples.is_empty() {
-            return;
-        }
-        let starts = word_starts(&chunk.text, samples, f64::from(VOICE_RATE));
-        if let Some(reading) = self.0.lock().unwrap().as_mut() {
-            reading
-                .words
-                .extend(starts.into_iter().zip(&chunk.words).map(|(offset, &span)| {
-                    Word {
-                        block,
-                        span,
-                        start: reading.end
-                            + ((offset * f64::from(VOICE_RATE)).round() as i64)
-                                .min(samples.len() as i64 - 1),
-                    }
-                }));
-            reading.end += samples.len() as i64;
+    /// The word being heard on page `id`. A page that isn't the one held changes nothing.
+    pub fn heard(&self, id: u64, block: u32, word: Option<SourceSpan>) {
+        if let Some(reading) = self.0.lock().unwrap().as_mut()
+            && reading.id == id
+        {
+            reading.serial += 1;
+            reading.word = word.map(|span| Word {
+                block: block as usize,
+                span,
+                serial: reading.serial,
+                heard: Instant::now(),
+            });
         }
     }
 
-    fn heard(&self) -> Option<(Arc<PageGeometry>, Word, i64)> {
+    pub fn hide(&self) {
+        if let Some(reading) = self.0.lock().unwrap().as_mut() {
+            reading.word = None;
+        }
+    }
+
+    pub fn clear(&self) {
+        *self.0.lock().unwrap() = None;
+    }
+
+    fn current(&self) -> Option<(Arc<PageGeometry>, Word)> {
         let lock = self.0.lock().unwrap();
         let reading = lock.as_ref()?;
-        let at = (reading.clock)();
-        let index = reading
-            .words
-            .partition_point(|word| word.start <= at)
-            .checked_sub(1)?;
-        (at < reading.end).then(|| (reading.page.clone(), reading.words[index], at))
+        Some((reading.page.clone(), reading.word?))
     }
 }
 
@@ -412,8 +413,8 @@ pub struct Placement {
 pub struct Mark {
     pub monitor: Monitor,
     pub rects: Vec<Rect>,
-    pub start: i64,
-    pub sample: i64,
+    pub serial: u64,
+    pub heard: Instant,
     pub measured: Instant,
 }
 
@@ -427,7 +428,7 @@ pub async fn placement(socket: &Path, track: &Track) -> Placement {
 }
 
 async fn mark(socket: &Path, track: &Track, monitors: &[Monitor]) -> Option<Mark> {
-    let (page, word, _) = track.heard()?;
+    let (page, word) = track.current()?;
     let active: Target = query(socket, b"j/activewindow")?;
     if !active.same_window(&page.target) || !active.showing() {
         return None;
@@ -445,12 +446,12 @@ async fn mark(socket: &Path, track: &Track, monitors: &[Monitor]) -> Option<Mark
     {
         return None;
     }
-    let (_, heard, sample) = track.heard()?;
-    (heard == word).then(|| Mark {
+    let (_, current) = track.current()?;
+    (current == word).then(|| Mark {
         monitor: monitor.clone(),
         rects,
-        start: word.start,
-        sample,
+        serial: word.serial,
+        heard: word.heard,
         measured: Instant::now(),
     })
 }

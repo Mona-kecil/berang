@@ -9,3 +9,9 @@ mod roles;
 mod selection;
 pub mod shortcut;
 mod source;
+
+/// Present while the GlobalShortcuts session from PR #125 has registered Read.
+/// The registration owner sets it on success and removes it when that session ends.
+pub(crate) struct RegisteredReadShortcut;
+
+impl gpui::Global for RegisteredReadShortcut {}

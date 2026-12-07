@@ -1,0 +1,237 @@
+use berang_session::{Command, Snapshot, Status, Voice};
+use gpui::{
+    Context, FontWeight, InteractiveElement, IntoElement, ParentElement,
+    StatefulInteractiveElement, Styled, div, prelude::FluentBuilder as _, px,
+};
+
+use super::theme::edge;
+use super::{ButtonPress, MainWindow, Page, Theme};
+use crate::{send, voices};
+
+impl MainWindow {
+    pub(super) fn home(
+        &self,
+        current: &Voice,
+        snapshot: Option<&Snapshot>,
+        t: Theme,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement {
+        let text = self.draft.read(cx).text();
+        let busy =
+            snapshot.is_some_and(|s| matches!(s.status, Status::Downloading | Status::Loading));
+        let ready = self.has_engine(current.engine);
+        let can_read = !text.trim().is_empty() && ready && !busy;
+        let instruction = read_instruction(cx);
+        let title = voices::title(&current.name);
+        let voice_label = if ready {
+            format!("Change voice, {title}")
+        } else {
+            "Choose a voice".into()
+        };
+        div()
+            .flex()
+            .flex_col()
+            .size_full()
+            .child(
+                div().flex().justify_end().child(
+                    t.quiet("settings", "Settings", "⚙")
+                        .h(px(30.0))
+                        .text_size(px(18.0))
+                        .on_press(
+                            cx.listener(|this, _, window, cx| this.go(Page::Settings, window, cx)),
+                        ),
+                ),
+            )
+            .child(
+                div()
+                    .flex_1()
+                    .flex()
+                    .flex_col()
+                    .justify_center()
+                    .items_center()
+                    .gap(px(15.0))
+                    .pt(px(if cfg!(target_os = "macos") { 38.0 } else { 0.0 }))
+                    .child(self.file_area(snapshot, t, ready && !busy, cx))
+                    .child(
+                        div()
+                            .id("read-from-tray")
+                            .role(gpui::Role::Label)
+                            .aria_label(instruction)
+                            .text_size(px(13.5))
+                            .font_weight(FontWeight::BOLD)
+                            .text_color(t.soft)
+                            .child(instruction),
+                    )
+                    .child(
+                        div()
+                            .w_full()
+                            .mt_4()
+                            .child(t.card(12.0, 3.0).child(self.draft.clone())),
+                    )
+                    .child(t.chunky("read-text", "Read Aloud", true, can_read).when(
+                        can_read,
+                        |button| {
+                            button.on_press(cx.listener(|this, _, _, cx| {
+                                let text = this.draft.read(cx).text().to_owned();
+                                send(Command::ReadText(text), cx);
+                            }))
+                        },
+                    ))
+                    .when_some(
+                        snapshot.and_then(|s| s.failure.as_ref()),
+                        |area, failure| area.child(t.error(failure.message.clone())),
+                    ),
+            )
+            .child(
+                t.button("voice-card", voice_label, true)
+                    .w_full()
+                    .mb(px(14.0))
+                    .rounded(px(22.0))
+                    .p(px(22.0))
+                    .bg(t.card)
+                    .shadow(edge(t.edge, 6.0))
+                    .active(move |style| style.shadow(edge(t.edge, 1.0)))
+                    .justify_between()
+                    .text_align(gpui::TextAlign::Left)
+                    .on_press(cx.listener(|this, _, window, cx| this.go(Page::Voices, window, cx)))
+                    .child(
+                        div()
+                            .flex()
+                            .flex_col()
+                            .min_w_0()
+                            .child(
+                                div()
+                                    .text_size(px(24.0))
+                                    .font_weight(FontWeight::EXTRA_BOLD)
+                                    .child(if ready {
+                                        title
+                                    } else {
+                                        "Choose a voice".into()
+                                    }),
+                            )
+                            .when(ready, |card| {
+                                card.child(
+                                    div()
+                                        .text_size(px(14.0))
+                                        .font_weight(FontWeight::BOLD)
+                                        .text_color(t.soft)
+                                        .truncate()
+                                        .child(voices::summary(current)),
+                                )
+                            }),
+                    )
+                    .child(div().text_size(px(18.0)).text_color(t.soft).child("›")),
+            )
+    }
+
+    fn file_area(
+        &self,
+        snapshot: Option<&Snapshot>,
+        t: Theme,
+        enabled: bool,
+        cx: &mut Context<Self>,
+    ) -> gpui::Div {
+        let error = snapshot.and_then(|s| s.file_error.clone()).or_else(|| {
+            self.file_picker_error
+                .then(|| "Berang couldn't open the file. Try dropping it in the window.".into())
+        });
+        let close = |id, label, cx: &Context<Self>| {
+            t.quiet(id, label, "×")
+                .on_press(cx.listener(|_, _, _, cx| send(Command::ClearStaged, cx)))
+        };
+        if let Some(file) = snapshot.and_then(|s| s.staged.as_ref()) {
+            return t
+                .card(22.0, 6.0)
+                .w_full()
+                .p_4()
+                .flex()
+                .flex_col()
+                .gap_2()
+                .child(
+                    div()
+                        .flex()
+                        .justify_between()
+                        .items_start()
+                        .child(
+                            div()
+                                .font_weight(FontWeight::EXTRA_BOLD)
+                                .text_size(px(19.0))
+                                .line_clamp(2)
+                                .child(file.title.clone()),
+                        )
+                        .child(close("close-file", "Close file", cx)),
+                )
+                .when(file.resumed, |card| {
+                    card.child(div().text_color(t.teal).text_size(px(13.0)).child(format!(
+                        "Resume at {}%",
+                        file.start.saturating_mul(100) / file.total.max(1)
+                    )))
+                })
+                .child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .gap_3()
+                        .child(
+                            t.chunky(
+                                "read-file",
+                                if file.resumed { "Resume" } else { "Read File" },
+                                true,
+                                enabled,
+                            )
+                            .when(enabled, |b| {
+                                b.on_press(cx.listener(|_, _, _, cx| {
+                                    send(Command::ReadStaged { from_start: false }, cx)
+                                }))
+                            }),
+                        )
+                        .when(file.resumed && enabled, |row| {
+                            row.child(
+                                t.quiet("start-over", "Start file over", "Start over")
+                                    .on_press(cx.listener(|_, _, _, cx| {
+                                        send(Command::ReadStaged { from_start: true }, cx)
+                                    })),
+                            )
+                        }),
+                );
+        }
+        if let Some(title) = snapshot.and_then(|s| s.staging_title.as_ref()) {
+            return t
+                .card(22.0, 6.0)
+                .w_full()
+                .p_4()
+                .flex()
+                .items_center()
+                .justify_between()
+                .child(div().truncate().child(format!("Opening {title}…")))
+                .child(close("cancel-file", "Cancel opening file", cx));
+        }
+        div()
+            .flex()
+            .flex_col()
+            .items_center()
+            .gap_2()
+            .child(
+                t.chunky("choose-file", "Choose a File…", false, !self.file_picker)
+                    .when(!self.file_picker, |button| {
+                        button.on_press(
+                            cx.listener(|this, _, window, cx| this.choose_file(window, cx)),
+                        )
+                    }),
+            )
+            .when_some(error, |area, error| area.child(t.error(error)))
+    }
+}
+
+fn read_instruction(_cx: &gpui::App) -> &'static str {
+    #[cfg(target_os = "macos")]
+    return "Choose Read in the menu bar to hear copied text.";
+    #[cfg(not(target_os = "macos"))]
+    {
+        #[cfg(target_os = "linux")]
+        if _cx.has_global::<crate::platform::linux::RegisteredReadShortcut>() {
+            return "Press Super+R in any app to hear it.";
+        }
+        "Choose Read in the tray to hear the current app."
+    }
+}

@@ -272,7 +272,7 @@ jobs:
         if: matrix.suite == 'fast'
         working-directory: model
         run: |
-          for spec in Audio Warm Update PocketStream Place Jump Permission ReadApp ReadShortcut; do
+          for spec in Audio Warm Update PocketStream Place Jump Permission ReadApp ReadShortcut MainWindow; do
             java -cp tla2tools.jar tlc2.TLC -checkpoint 0 -metadir "$RUNNER_TEMP/tlc-$spec" -config "$spec.cfg" -workers auto "$spec.tla"
           done
           for config in PlaceLayer PlaceManaged; do
@@ -303,6 +303,9 @@ jobs:
           Warm Reload VoiceStaysWhileUsed
           Jump Remember NeverToAnOldSelection
           Jump AskReadPage NeverToAnotherPage
+          MainWindow OneWindow SingleWindow
+          MainWindow StopOnLeave PreviewInVoices
+          MainWindow TagCapture ReadOriginalTarget
           SAFEGUARDS
           for safeguard in PublishPhononAtomically VerifyPhononDownload SerializePhononInstall; do
             cfg="$RUNNER_TEMP/$safeguard.cfg"

@@ -1,207 +1,313 @@
-//! The read loop: idle, reading, paused. It stands in for the player state machine of C10.
+//! GPUI services for the shared session. The session owns playback, staging, and request order.
 
-use std::sync::mpsc;
+use std::path::Path;
 use std::time::Instant;
 
-use anyhow::{Result, ensure};
-use berang_text::speakable::{UrlStyle, prepare};
-use berang_voice::audio::{AudioOut, Gate, VOICE_RATE};
-use berang_voice::phonon::Phonon;
+use berang_session::{Command, Event, Failure, Options, Page, Session, Source};
+use berang_voice::audio::Gate;
+use gpui::App;
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum State {
-    #[default]
-    Idle,
-    Reading,
-    Paused,
+use crate::{data::Data, files, voices};
+
+pub(crate) enum Reply {
+    Session(Box<Event>),
+    Captured(u64, Result<Option<Page>, Failure>),
+    Parsed(u64, Result<Page, String>),
+    ClipFinished(u64, bool),
 }
 
-/// The state, and which reading it belongs to, so that a reading replaced by a newer one can't end it.
-#[derive(Default)]
-pub struct ReadLoop {
-    state: State,
-    session: u64,
-}
+#[cfg(target_os = "linux")]
+pub type Target = crate::platform::linux::grab::Target;
+#[cfg(target_os = "linux")]
+use crate::platform::linux::geometry::Track;
+#[cfg(target_os = "windows")]
+pub type Target = crate::platform::windows::grab::Target;
+#[cfg(target_os = "macos")]
+pub type Target = ();
 
-impl ReadLoop {
-    pub fn state(&self) -> State {
-        self.state
-    }
-
-    /// Starts a reading, replacing any in progress, and returns its id.
-    pub fn start(&mut self) -> u64 {
-        self.session += 1;
-        self.state = State::Reading;
-        self.session
-    }
-
-    /// Pauses a reading, or resumes a paused one. Idle stays idle.
-    pub fn toggle(&mut self) -> State {
-        self.state = match self.state {
-            State::Reading => State::Paused,
-            State::Paused => State::Reading,
-            State::Idle => State::Idle,
-        };
-        self.state
-    }
-
-    /// Ends the reading `session` if it is the current one. Returns whether it was.
-    pub fn finished(&mut self, session: u64) -> bool {
-        let current = session == self.session && self.state != State::Idle;
-        if current {
-            self.state = State::Idle;
-        }
-        current
-    }
-
-    pub fn stop(&mut self) {
-        self.session += 1;
-        self.state = State::Idle;
-    }
-}
-
-pub struct Job {
-    pub session: u64,
+pub struct Capture {
+    /// Linux reads only the app in front, so a read without one says why.
+    #[cfg(target_os = "linux")]
+    pub target: Result<Target, String>,
     #[cfg(not(target_os = "linux"))]
-    pub text: String,
-    pub gate: Gate,
+    pub target: Option<Target>,
+    #[cfg(not(target_os = "linux"))]
+    pub clipboard: String,
     pub requested: Instant,
-    #[cfg(target_os = "linux")]
-    pub target: std::result::Result<crate::platform::linux::grab::Target, String>,
-    #[cfg(target_os = "linux")]
-    pub track: crate::platform::linux::geometry::Track,
-    #[cfg(target_os = "windows")]
-    pub target: Option<crate::platform::windows::grab::Target>,
 }
 
-pub struct Finished {
-    pub session: u64,
-    pub error: Option<String>,
+pub struct Reader {
+    pub session: Session,
+    replies: async_channel::Sender<Reply>,
+    captures: std::sync::mpsc::Sender<(u64, Capture, Gate)>,
+    capture_gate: Gate,
+    parse_gate: Gate,
+    clip: Option<(u64, Gate)>,
+    pending: Option<(u64, Capture)>,
+    authorized: Option<(u64, Capture)>,
+    next_tag: u64,
+    /// Where the spoken word is on screen, for the highlight.
+    #[cfg(target_os = "linux")]
+    pub track: Track,
 }
 
-/// Runs readings one after another on a thread of their own, so the voice and the speaker never
-/// block the window. The voice loads once, at start, so the first Read doesn't wait for it.
-pub fn spawn() -> (mpsc::Sender<Job>, async_channel::Receiver<Finished>) {
-    let (jobs, queue) = mpsc::channel::<Job>();
-    let (done, finished) = async_channel::unbounded();
+impl Reader {
+    pub fn start(data: &Data) -> (Self, async_channel::Receiver<Reply>) {
+        let (replies, events) = async_channel::unbounded();
+        let session = Session::new(
+            Options {
+                voice: data.voice(),
+                speed: data.preferences.speed,
+                keep_seconds: data.preferences.keep_seconds,
+                has_read: data.preferences.has_read,
+                paths: data.paths.clone(),
+                positions: data.positions(),
+            },
+            {
+                let replies = replies.clone();
+                move |event| {
+                    let _ = replies.try_send(Reply::Session(Box::new(event)));
+                }
+            },
+        );
+        #[cfg(target_os = "linux")]
+        berang_voice::phonon::Phonon::use_physical_cores();
+
+        #[cfg(target_os = "linux")]
+        let track = Track::default();
+        let captures = spawn_grabber(
+            replies.clone(),
+            #[cfg(target_os = "linux")]
+            track.clone(),
+        );
+        let reader = Self {
+            session,
+            replies,
+            captures,
+            capture_gate: Gate::default(),
+            parse_gate: Gate::default(),
+            clip: None,
+            pending: None,
+            authorized: None,
+            next_tag: 0,
+            #[cfg(target_os = "linux")]
+            track,
+        };
+        (reader, events)
+    }
+
+    pub fn observe(events: async_channel::Receiver<Reply>, cx: &mut App) {
+        cx.spawn(async move |cx| {
+            while let Ok(reply) = events.recv().await {
+                cx.update(|cx| match reply {
+                    Reply::Session(event) => crate::session_event(*event, cx),
+                    Reply::Captured(id, result) => {
+                        crate::send(Command::Captured { id, result }, cx);
+                    }
+                    Reply::Parsed(id, result) => crate::send(Command::Staged { id, result }, cx),
+                    Reply::ClipFinished(id, played) => {
+                        let reader = &mut cx.global_mut::<crate::Shell>().reader;
+                        if reader
+                            .clip
+                            .as_ref()
+                            .is_some_and(|(active, _)| *active == id)
+                        {
+                            reader.clip = None;
+                        }
+                        reader.session.send(Command::ClipFinished { id, played });
+                    }
+                });
+            }
+        })
+        .detach();
+    }
+
+    /// ReadApp.tla and MainWindow.tla. Associate the target with this request before voice preparation.
+    pub fn read(&mut self, capture: Capture, shortcut: bool) {
+        self.next_tag += 1;
+        let tag = self.next_tag;
+        self.pending = Some((tag, capture));
+        self.session.send(if shortcut {
+            Command::ReadWindowShortcut(tag)
+        } else {
+            Command::ReadWindow(tag)
+        });
+    }
+
+    pub fn platform_event(&mut self, event: Event) {
+        match event {
+            Event::Authorize {
+                id,
+                source: Source::WindowRequest(tag),
+            } => {
+                let result = if self
+                    .pending
+                    .as_ref()
+                    .is_some_and(|(pending, _)| *pending == tag)
+                {
+                    self.authorized = self.pending.take();
+                    Ok(())
+                } else {
+                    Err("Press Read again in the app you want to hear."
+                        .to_owned()
+                        .into())
+                };
+                self.session.send(Command::Authorized { id, result });
+            }
+            Event::Authorize { id, .. } => self.session.send(Command::Authorized {
+                id,
+                result: Err("Open text or a file to read.".to_owned().into()),
+            }),
+            Event::Capture {
+                id,
+                source: Source::WindowRequest(tag),
+            } => {
+                if let Some((_, capture)) = self
+                    .authorized
+                    .take_if(|(authorized, _)| *authorized == tag)
+                {
+                    let _ = self.captures.send((id, capture, self.capture_gate.clone()));
+                } else {
+                    self.session.send(Command::Captured {
+                        id,
+                        result: Err("Press Read again in the app you want to hear."
+                            .to_owned()
+                            .into()),
+                    });
+                }
+            }
+            Event::CancelCapture => std::mem::take(&mut self.capture_gate).stop(),
+            Event::Parse { id, path } => {
+                let replies = self.replies.clone();
+                let gate = self.parse_gate.clone();
+                std::thread::spawn(move || {
+                    if gate.stopped() {
+                        return;
+                    }
+                    let result = files::parse(Path::new(&path)).map_err(|error| {
+                        crate::log(&format!("file open failed: {error:#}"));
+                        error.to_string()
+                    });
+                    if !gate.stopped() {
+                        let _ = replies.try_send(Reply::Parsed(id, result));
+                    }
+                });
+            }
+            Event::CancelParse => std::mem::take(&mut self.parse_gate).stop(),
+            Event::PlayClip { id, path } => {
+                if let Some((_, old)) = self.clip.take() {
+                    old.stop();
+                }
+                let gate = Gate::default();
+                self.clip = Some((id, gate.clone()));
+                let replies = self.replies.clone();
+                std::thread::spawn(move || {
+                    let result = voices::play_clip(&path, gate.clone());
+                    let played = result.is_ok() || gate.stopped();
+                    if !played && let Err(error) = result {
+                        crate::log(&format!("voice preview failed: {error:#}"));
+                    }
+                    let _ = replies.try_send(Reply::ClipFinished(id, played));
+                });
+            }
+            Event::StopClip { id } => {
+                if let Some((_, gate)) = self.clip.take_if(|(active, _)| *active == id) {
+                    gate.stop();
+                }
+            }
+            _ => {}
+        }
+    }
+}
+
+fn spawn_grabber(
+    replies: async_channel::Sender<Reply>,
+    #[cfg(target_os = "linux")] track: Track,
+) -> std::sync::mpsc::Sender<(u64, Capture, Gate)> {
+    let (sender, queue) = std::sync::mpsc::channel::<(u64, Capture, Gate)>();
     std::thread::spawn(move || {
         // Accessibility stays on while Berang runs, so an app started afterwards exposes its tree.
         #[cfg(target_os = "linux")]
-        let linux_grabber = crate::platform::linux::grab::Grabber::connect()
+        let mut grabber = crate::platform::linux::grab::Grabber::connect()
             .map_err(|error| crate::log(&format!("AT-SPI unavailable at start: {error:#}")))
             .ok();
-        let loading = Instant::now();
-        #[cfg(target_os = "linux")]
-        Phonon::use_physical_cores();
-        let voice = Phonon::load(None).map_err(|e| format!("{e:#}"));
-        #[cfg(any(target_os = "linux", target_os = "windows"))]
-        let _ = prepare("Ready.", UrlStyle::Domain);
-        #[cfg(any(target_os = "linux", target_os = "windows"))]
-        let voice = voice.and_then(|voice| {
-            voice
-                .speak("Ready.", |_| Ok(()))
-                .map_err(|error| format!("{error:#}"))?;
-            Ok(voice)
-        });
-        crate::log(&format!(
-            "voice ready in {:.2} s",
-            loading.elapsed().as_secs_f64()
-        ));
         #[cfg(target_os = "windows")]
         let mut grabber = None;
-        #[cfg(target_os = "linux")]
-        let mut grabber = linux_grabber;
-        for job in queue {
-            if job.gate.stopped() {
+
+        for (id, capture, gate) in queue {
+            if gate.stopped() {
                 continue;
             }
             #[cfg(target_os = "linux")]
-            let page = {
-                let grabbed = (|| -> Result<_> {
-                    let target = job
-                        .target
-                        .as_ref()
-                        .map_err(|s| anyhow::anyhow!(s.clone()))?;
-                    if grabber.is_none() {
-                        grabber = Some(crate::platform::linux::grab::Grabber::connect()?);
-                    }
-                    grabber
-                        .as_ref()
-                        .expect("connected")
-                        .read(target, &job.gate, None)
-                })();
-                if job.gate.stopped() {
-                    continue;
-                }
-                match grabbed {
-                    Ok(page) => page,
-                    Err(error) => {
-                        unreadable(&error, &job, &mut grabber);
-                        let _ = done.send_blocking(Finished {
-                            session: job.session,
-                            error: None,
-                        });
-                        continue;
-                    }
-                }
-            };
-            #[cfg(target_os = "windows")]
-            let text = {
-                let grabbed = (|| -> Result<String> {
-                    let target = job.target.as_ref().ok_or_else(|| {
-                        anyhow::anyhow!("No other app was in front before the tray menu opened")
-                    })?;
-                    if grabber.is_none() {
-                        grabber = Some(crate::platform::windows::grab::Grabber::connect()?);
-                    }
-                    grabber
-                        .as_ref()
-                        .expect("connected")
-                        .read(target, &job.gate, None)
-                })();
-                if job.gate.stopped() {
-                    continue;
-                }
-                match grabbed {
-                    Ok(text) => text,
-                    Err(error) => {
-                        crate::log(&format!(
-                            "UI Automation unavailable, using clipboard: {error:#}"
-                        ));
-                        job.text.clone()
-                    }
-                }
-            };
-            #[cfg(not(any(target_os = "linux", target_os = "windows")))]
-            let text = &job.text;
-            #[cfg(target_os = "linux")]
-            let paragraphs = page.paragraphs.iter().map(String::as_str);
-            #[cfg(target_os = "windows")]
-            let paragraphs = text.split("\n\n");
-            #[cfg(not(any(target_os = "linux", target_os = "windows")))]
-            let paragraphs = std::iter::once(text.as_str());
-            if job.gate.stopped() {
-                continue;
+            let result = linux_page(&mut grabber, id, capture, &gate, &track);
+            #[cfg(not(target_os = "linux"))]
+            let result = text_page(
+                #[cfg(target_os = "windows")]
+                &mut grabber,
+                capture,
+                &gate,
+            );
+            if !gate.stopped() {
+                let _ = replies.try_send(Reply::Captured(id, result));
             }
-            let result = match &voice {
-                Ok(voice) => speak(
-                    voice,
-                    &job,
-                    paragraphs,
-                    #[cfg(target_os = "linux")]
-                    page.geometry,
-                )
-                .map_err(|e| format!("{e:#}")),
-                Err(error) => Err(error.clone()),
-            };
-            let error = result.err().filter(|_| !job.gate.stopped());
-            let _ = done.send_blocking(Finished {
-                session: job.session,
-                error,
-            });
         }
     });
-    (jobs, finished)
+    sender
+}
+
+/// ReadApp.tla: the app in front is read through AT-SPI. Nothing is read when that fails, because the clipboard
+/// and the highlighted text outlive what the user was looking at.
+#[cfg(target_os = "linux")]
+fn linux_page(
+    grabber: &mut Option<crate::platform::linux::grab::Grabber>,
+    id: u64,
+    capture: Capture,
+    gate: &Gate,
+    track: &Track,
+) -> Result<Option<Page>, Failure> {
+    use crate::platform::linux::grab::Grabber;
+
+    let read = (|| {
+        let target = capture
+            .target
+            .as_ref()
+            .map_err(|error| anyhow::anyhow!(error.clone()))?;
+        if grabber.is_none() {
+            *grabber = Some(Grabber::connect()?);
+        }
+        grabber
+            .as_ref()
+            .expect("connected")
+            .read(target, gate, None)
+    })();
+    if gate.stopped() {
+        return Ok(None);
+    }
+    match read {
+        Ok(page) => {
+            crate::log(&format!(
+                "captured {} blocks in {:.0} ms",
+                page.paragraphs.len(),
+                capture.requested.elapsed().as_secs_f64() * 1000.0
+            ));
+            if let Some(geometry) = page.geometry {
+                track.begin(id, geometry);
+            }
+            Ok(Some(Page {
+                title: "Current app".into(),
+                subtitle: None,
+                key: None,
+                blocks: page.paragraphs,
+                start: 0,
+                resume: false,
+                selection: None,
+            }))
+        }
+        Err(error) => {
+            unreadable(&error, &capture, grabber);
+            Ok(None)
+        }
+    }
 }
 
 /// An app Berang couldn't read through AT-SPI: tell the user, and read nothing.
@@ -209,7 +315,7 @@ pub fn spawn() -> (mpsc::Sender<Job>, async_channel::Receiver<Finished>) {
 #[cfg(target_os = "linux")]
 fn unreadable(
     error: &anyhow::Error,
-    job: &Job,
+    capture: &Capture,
     grabber: &mut Option<crate::platform::linux::grab::Grabber>,
 ) {
     use crate::platform::linux::fallback::{Notice, Why, notice};
@@ -223,7 +329,7 @@ fn unreadable(
     } else {
         Why::Other
     };
-    let app = job
+    let app = capture
         .target
         .as_ref()
         .map_or_else(|_| "that app".into(), |target| target.app_name());
@@ -236,133 +342,60 @@ fn unreadable(
     }
 }
 
-fn speak<'a>(
-    voice: &Phonon,
-    job: &Job,
-    paragraphs: impl Iterator<Item = &'a str>,
-    #[cfg(target_os = "linux")] geometry: Option<crate::platform::linux::geometry::PageGeometry>,
-) -> Result<()> {
-    ensure!(
-        voice.sample_rate() == VOICE_RATE,
-        "The voice makes {} Hz audio, not {VOICE_RATE} Hz.",
-        voice.sample_rate()
-    );
-    let preparing = Instant::now();
-    let chunks = paragraphs.enumerate().flat_map(|(block, paragraph)| {
-        prepare(paragraph, UrlStyle::Domain)
-            .into_iter()
-            .map(move |chunk| (block, chunk))
-    });
-    let mut chunks = chunks.peekable();
-    ensure!(chunks.peek().is_some(), "The text has nothing to read.");
-    crate::log(&format!(
-        "first paragraph prepared in {:.1} ms",
-        preparing.elapsed().as_secs_f64() * 1000.0
-    ));
-    let opening = Instant::now();
-    let mut out = AudioOut::open_with(job.gate.clone())?;
-    #[cfg(target_os = "linux")]
-    let tracking = geometry
-        .map(|page| job.track.start(page, out.position_reader()))
-        .is_some();
-    let open_ms = opening.elapsed().as_secs_f64() * 1000.0;
-    let mut first = true;
-    for (_block, chunk) in chunks {
-        if job.gate.stopped() {
-            return Ok(());
-        }
-        let synthesizing = Instant::now();
-        let mut enqueue = |pcm: &[f32]| {
-            let synthesized = first.then(Instant::now);
-            out.enqueue(pcm)?;
-            if let Some(synthesized) = synthesized {
-                first = false;
-                let synth_ms = (synthesized - synthesizing).as_secs_f64() * 1000.0;
-                let enqueue_ms = synthesized.elapsed().as_secs_f64() * 1000.0;
-                let ms = job.requested.elapsed().as_secs_f64() * 1000.0;
-                crate::log(&format!(
-                    "first audio queued {ms:.0} ms after Read (open {open_ms:.1} ms, synth {synth_ms:.1} ms, enqueue {enqueue_ms:.2} ms)",
-                ));
+#[cfg(not(target_os = "linux"))]
+fn text_page(
+    #[cfg(target_os = "windows")] grabber: &mut Option<crate::platform::windows::grab::Grabber>,
+    capture: Capture,
+    gate: &Gate,
+) -> Result<Option<Page>, Failure> {
+    let title = "Clipboard";
+    let text = capture.clipboard;
+    #[cfg(target_os = "windows")]
+    let (title, text) = if let Some(target) = capture.target {
+        let result = (|| {
+            if grabber.is_none() {
+                *grabber = Some(crate::platform::windows::grab::Grabber::connect()?);
             }
-            Ok(())
-        };
-        #[cfg(target_os = "linux")]
-        if tracking {
-            let mut samples = Vec::new();
-            voice.speak(&chunk.text, |pcm| {
-                ensure!(!job.gate.stopped(), "Playback was stopped.");
-                samples.extend_from_slice(pcm);
-                Ok(())
-            })?;
-            job.track.append(_block, &chunk, &samples);
-            enqueue(&samples)?;
-            continue;
+            grabber.as_ref().unwrap().read(&target, gate, None)
+        })();
+        match result {
+            Ok(captured) if !captured.trim().is_empty() => ("Current app", captured),
+            Err(error) => {
+                *grabber = None;
+                crate::log(&format!("couldn't read the current app: {error:#}"));
+                (title, text)
+            }
+            _ => (title, text),
         }
-        voice.speak(&chunk.text, &mut enqueue)?;
+    } else {
+        (title, text)
+    };
+    #[cfg(target_os = "macos")]
+    let _ = capture.target;
+    if gate.stopped() {
+        return Ok(None);
     }
-    let played = out.finish()?;
+    let blocks: Vec<_> = berang_text::files::plain_text_blocks(&text)
+        .into_iter()
+        .map(|block| block.text)
+        .collect();
+    if blocks.is_empty() {
+        return Err("Select text in an app or copy it, then press Read again."
+            .to_owned()
+            .into());
+    }
     crate::log(&format!(
-        "played {:.1} s, {} underruns, {} device errors",
-        played.played.as_secs_f64(),
-        played.underruns,
-        played.device_errors
+        "captured {} blocks in {:.0} ms",
+        blocks.len(),
+        capture.requested.elapsed().as_secs_f64() * 1000.0
     ));
-    Ok(())
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn starts_idle_and_a_read_makes_it_reading() {
-        let mut reads = ReadLoop::default();
-        assert_eq!(reads.state(), State::Idle);
-        reads.start();
-        assert_eq!(reads.state(), State::Reading);
-    }
-
-    #[test]
-    fn the_button_pauses_and_resumes() {
-        let mut reads = ReadLoop::default();
-        reads.start();
-        assert_eq!(reads.toggle(), State::Paused);
-        assert_eq!(reads.toggle(), State::Reading);
-    }
-
-    #[test]
-    fn the_button_does_nothing_when_idle() {
-        let mut reads = ReadLoop::default();
-        assert_eq!(reads.toggle(), State::Idle);
-    }
-
-    #[test]
-    fn the_end_of_the_text_goes_back_to_idle() {
-        let mut reads = ReadLoop::default();
-        let id = reads.start();
-        reads.toggle();
-        assert!(reads.finished(id));
-        assert_eq!(reads.state(), State::Idle);
-    }
-
-    #[test]
-    fn a_read_replaces_the_one_in_progress_and_the_old_one_ending_changes_nothing() {
-        let mut reads = ReadLoop::default();
-        let old = reads.start();
-        reads.toggle();
-        let new = reads.start();
-        assert_eq!(reads.state(), State::Reading);
-        assert!(!reads.finished(old));
-        assert_eq!(reads.state(), State::Reading);
-        assert!(reads.finished(new));
-    }
-
-    #[test]
-    fn close_stops_and_the_stopped_reading_ending_changes_nothing() {
-        let mut reads = ReadLoop::default();
-        let id = reads.start();
-        reads.stop();
-        assert_eq!(reads.state(), State::Idle);
-        assert!(!reads.finished(id));
-    }
+    Ok(Some(Page {
+        title: title.into(),
+        subtitle: None,
+        key: None,
+        blocks,
+        start: 0,
+        resume: false,
+        selection: None,
+    }))
 }

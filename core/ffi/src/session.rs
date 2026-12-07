@@ -1,6 +1,6 @@
 //! Swift's bindings for the cross-platform player.
 
-use berang_session::{Command, Options, Session, VoicePaths, speed_step};
+use berang_session::{Command, Options, Session, VoiceChoice, VoicePaths, speed_step};
 use berang_session::{
     DownloadFailure as SessionDownloadFailure, Engine as SessionEngine, Event as SessionEvent,
     Failure as SessionFailure, Page as SessionPage, Permission as SessionPermission,
@@ -116,6 +116,7 @@ pub struct SessionSnapshot {
 pub enum SessionSource {
     Window,
     Area,
+    WindowRequest(u64),
 }
 
 #[uniffi::remote(Enum)]
@@ -273,7 +274,7 @@ impl PlayerSession {
     ) {
         self.0.send(Command::Download {
             engine,
-            then: then.map(|voice| (voice, clip)),
+            then: then.map(|voice| VoiceChoice::Audition { voice, clip }),
         });
     }
 

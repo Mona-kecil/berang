@@ -71,7 +71,7 @@ import TextGrab
     private func authorize(_ source: SessionSource, id: UInt64) {
         let error: (any Error)?
         switch source {
-        case .window where !AXIsProcessTrusted():
+        case .window where !AXIsProcessTrusted(), .windowRequest where !AXIsProcessTrusted():
             guide.show(.accessibility)
             error = GrabError.notTrusted
         case .area where !CGPreflightScreenCaptureAccess():
@@ -93,7 +93,7 @@ import TextGrab
             guard let self else { return }
             do {
                 switch source {
-                case .window: try await captureWindow(id: id)
+                case .window, .windowRequest: try await captureWindow(id: id)
                 case .area: try await captureArea(id: id)
                 }
             } catch {
