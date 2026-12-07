@@ -1,4 +1,4 @@
-//! The tray icon, with Open Berang, Read and Quit.
+//! The tray menu uses native app commands.
 //!
 //! Mac and Windows use tray-icon's native backends. Linux uses its `ksni` backend, which speaks
 //! StatusNotifierItem over D-Bus on its own thread, so GPUI needs no GTK loop.
@@ -35,10 +35,20 @@ pub fn install(cx: &mut App) {
     let read = MenuItem::new("Read", true, None);
     let quit = MenuItem::new("Quit", true, None);
     let menu = Menu::new();
-    if let Err(error) = menu.append_items(&[&open, &read, &quit]) {
+    #[cfg(target_os = "linux")]
+    let area = MenuItem::new("Read Screen Area", true, None);
+    if let Err(error) = menu.append_items(&[
+        &open,
+        &read,
+        #[cfg(target_os = "linux")]
+        &area,
+        &quit,
+    ]) {
         log(&format!("tray menu: {error}"));
     }
     let (open_id, read_id, quit_id) = (open.id().clone(), read.id().clone(), quit.id().clone());
+    #[cfg(target_os = "linux")]
+    let area_id = area.id().clone();
     #[cfg(target_os = "windows")]
     let target = {
         let captured = std::sync::Arc::new(std::sync::Mutex::new(None));
@@ -58,6 +68,11 @@ pub fn install(cx: &mut App) {
 
     let (tx, rx) = async_channel::unbounded();
     MenuEvent::set_event_handler(Some(std::sync::Arc::new(move |event: MenuEvent| {
+        #[cfg(target_os = "linux")]
+        if event.id == area_id {
+            let _ = tx.try_send(Command::ReadScreenArea);
+            return;
+        }
         let command = if event.id == open_id {
             Command::ShowWindow
         } else if event.id == read_id {

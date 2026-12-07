@@ -60,6 +60,7 @@ impl Data {
             kitten: root.join("Kitten"),
             pocket: root.join("Pocket"),
             runtime: None,
+            ocr: cfg!(target_os = "linux").then(|| root.join("OCR")),
         };
         let preferences = std::fs::read(root.join("gpui-settings.json"))
             .ok()

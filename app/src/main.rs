@@ -59,6 +59,8 @@ pub enum Command {
     Read(Option<platform::windows::grab::Target>, Instant),
     #[cfg(target_os = "linux")]
     ReadShortcut,
+    #[cfg(target_os = "linux")]
+    ReadScreenArea,
     ShowWindow,
     Quit,
 }
@@ -91,6 +93,8 @@ pub fn run(command: Command, cx: &mut App) {
         Command::Read(target, requested) => read(requested, false, cx, target),
         #[cfg(target_os = "linux")]
         Command::ReadShortcut => read(Instant::now(), true, cx),
+        #[cfg(target_os = "linux")]
+        Command::ReadScreenArea => send(SessionCommand::OpenArea, cx),
         Command::ShowWindow => main_window::show(cx),
         Command::Quit => {
             send(SessionCommand::Stop, cx);

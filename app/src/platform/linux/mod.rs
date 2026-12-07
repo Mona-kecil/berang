@@ -1,3 +1,4 @@
+pub(crate) mod capture;
 pub mod fallback;
 mod fetch;
 pub mod geometry;
@@ -5,6 +6,7 @@ pub mod grab;
 pub mod instance;
 pub mod layer;
 pub mod notice;
+pub(crate) mod ocr;
 mod roles;
 mod selection;
 pub mod shortcut;

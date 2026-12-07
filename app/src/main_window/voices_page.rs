@@ -307,7 +307,8 @@ impl MainWindow {
         let failure = snapshot
             .and_then(|s| s.download_error.as_ref())
             .filter(|e| e.engine == voice.engine);
-        let mb = voices::download_size(voice.engine) / 1_000_000;
+        let paths = &cx.global::<crate::Shell>().data.paths;
+        let mb = paths.download_size(voice.engine) / 1_000_000;
         let controls = if downloading {
             let percent = snapshot
                 .and_then(|s| s.download)

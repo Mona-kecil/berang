@@ -12,12 +12,14 @@ pub(crate) enum Tip {
     StartOver,
     Text,
     File,
+    Area,
+    Image,
     Voice,
     Keep,
 }
 
 impl Tip {
-    const ALL: [Self; 10] = [
+    const ALL: [Self; 12] = [
         Self::Speed,
         Self::Move,
         Self::More,
@@ -26,6 +28,8 @@ impl Tip {
         Self::StartOver,
         Self::Text,
         Self::File,
+        Self::Area,
+        Self::Image,
         Self::Voice,
         Self::Keep,
     ];
@@ -40,6 +44,8 @@ impl Tip {
             Self::StartOver => "start-over",
             Self::Text => "type",
             Self::File => "file",
+            Self::Area => "area",
+            Self::Image => "image",
             Self::Voice => "voice",
             Self::Keep => "keep",
         }
@@ -57,6 +63,8 @@ impl Tip {
             Self::StartOver => "Point at the player to start the file over",
             Self::Text => "Type or paste text, then choose Read Aloud.",
             Self::File => "Drop a file in Berang to open it.",
+            Self::Area => "Choose Read Screen Area in the tray, then drag over text.",
+            Self::Image => "Open an image, then press Read File to hear its text.",
             Self::Voice => "Press Play in Voices to hear a preview.",
             Self::Keep => "Keep a voice ready longer in Settings.",
         }
@@ -77,6 +85,7 @@ impl History {
             match tip {
                 Tip::Move if cfg!(target_os = "linux") => return false,
                 Tip::StartOver if !file => return false,
+                Tip::Area | Tip::Image if !cfg!(target_os = "linux") => return false,
                 _ => {}
             }
             !self.tips_learned.contains(tip.id())

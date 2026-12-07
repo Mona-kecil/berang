@@ -13,6 +13,7 @@ use super::instance::Instance;
 use super::notice::{self, APP_ID};
 
 const READ: &str = "read";
+const AREA: &str = "read-screen-area";
 pub const DEFAULT_TRIGGER: &str = "LOGO+r";
 const EXEC_BIND: &str = "bind = SUPER, R, exec, berang-app --read";
 
@@ -74,7 +75,10 @@ async fn portal(trigger: &str, commands: &async_channel::Sender<Notice>) -> Resu
     let session = portal.create_session(Default::default()).await?;
     let mut closed = std::pin::pin!(session.receive_closed().await?);
     let mut activated = std::pin::pin!(portal.receive_activated().await?);
-    let shortcuts = [NewShortcut::new(READ, "Read or stop reading").preferred_trigger(trigger)];
+    let shortcuts = [
+        NewShortcut::new(READ, "Read or stop reading").preferred_trigger(trigger),
+        NewShortcut::new(AREA, "Read Screen Area"),
+    ];
     let result = portal
         .bind_shortcuts(&session, &shortcuts, None, Default::default())
         .await?;
@@ -92,14 +96,21 @@ async fn portal(trigger: &str, commands: &async_channel::Sender<Notice>) -> Resu
         log(&format!("Read shortcut: {}", read.trigger_description()));
     }
     let _ = commands.send(Notice::Registered(true)).await;
+    if binding
+        .shortcuts()
+        .iter()
+        .any(|shortcut| shortcut.id() == AREA)
+    {
+        log("Read Screen Area registered. Set a key in your desktop's shortcut settings.");
+    }
     async {
         while let Some(event) = activated.next().await {
-            if event.shortcut_id() == READ
-                && commands
-                    .send(Notice::Command(Command::ReadShortcut))
-                    .await
-                    .is_err()
-            {
+            let command = match event.shortcut_id() {
+                READ => Command::ReadShortcut,
+                AREA => Command::ReadScreenArea,
+                _ => continue,
+            };
+            if commands.send(Notice::Command(command)).await.is_err() {
                 return Ok(());
             }
         }
