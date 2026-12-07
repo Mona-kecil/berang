@@ -5,7 +5,8 @@ Berang reads aloud the page, document, or book in front of you on your Mac. The 
 ## Install
 
 The experimental Rust app reads other apps on Hyprland through AT-SPI. See [Linux reading](docs/linux-reading.md)
-for its build steps, accessibility setup, and current limits. The released Mac app is unchanged.
+for its build steps, accessibility setup, and current limits. On Arch and Omarchy, see
+[build and install the Arch package](packaging/aur/README.md).
 
 You need a Mac with Apple silicon and macOS 15 or later. Open Terminal and run:
 

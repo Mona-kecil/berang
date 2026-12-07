@@ -29,6 +29,7 @@ jobs:
       app: ${{ steps.filter.outputs.app }}
       cleanup: ${{ steps.filter.outputs.cleanup }}
       model: ${{ steps.filter.outputs.model }}
+      aur: ${{ steps.filter.outputs.aur }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -44,7 +45,7 @@ jobs:
         run: |
           set -euo pipefail
           all_true() {
-            for k in mac core app cleanup model; do
+            for k in mac core app cleanup model aur; do
               echo "$k=true" >> "$GITHUB_OUTPUT"
             done
             exit 0
@@ -77,6 +78,7 @@ jobs:
           echo "app=$(match "$wf|^app/|^core/" "$app_files")" >> "$GITHUB_OUTPUT"
           echo "cleanup=$(match "$wf|^bench/clean/" "$files")" >> "$GITHUB_OUTPUT"
           echo "model=$(match "$wf|^model/" "$files")" >> "$GITHUB_OUTPUT"
+          echo "aur=$(match "$wf|^packaging/aur/" "$files")" >> "$GITHUB_OUTPUT"
 
   mac:
     needs: changes
@@ -206,6 +208,24 @@ jobs:
       # avoiding a second full compile/link of GPUI.
       - run: cargo test --locked
 
+  aur:
+    needs: changes
+    if: needs.changes.outputs.aur == 'true'
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    steps:
+      - run: pacman -Syu --noconfirm --needed git namcap desktop-file-utils
+      - uses: actions/checkout@v4
+      - name: Check the AUR recipe
+        working-directory: packaging/aur
+        shell: bash
+        run: |
+          namcap PKGBUILD | tee namcap.log
+          ! grep -q ' E: ' namcap.log
+          chown nobody .
+          runuser -u nobody -- makepkg --printsrcinfo | diff -u .SRCINFO -
+          desktop-file-validate org.berang.Berang.desktop
+
   cleanup:
     needs: changes
     if: needs.changes.outputs.cleanup == 'true'
@@ -276,7 +296,7 @@ jobs:
   # Stable single gate job so branch protection required checks work cleanly when suites are skipped.
   ci:
     name: CI
-    needs: [changes, mac, core, app, cleanup, model]
+    needs: [changes, mac, core, app, cleanup, model, aur]
     # A newer push cancels the older run; skip the gate then so the cancelled run does not report a failure.
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
@@ -289,12 +309,13 @@ jobs:
           APP: ${{ needs.app.result }}
           CLEANUP: ${{ needs.cleanup.result }}
           MODEL: ${{ needs.model.result }}
+          AUR: ${{ needs.aur.result }}
         run: |
           if [ "$CHANGES" != "success" ]; then
             echo "changes job failed ($CHANGES)"
             exit 1
           fi
-          for pair in "mac:$MAC" "core:$CORE" "app:$APP" "cleanup:$CLEANUP" "model:$MODEL"; do
+          for pair in "mac:$MAC" "core:$CORE" "app:$APP" "cleanup:$CLEANUP" "model:$MODEL" "aur:$AUR"; do
             name=${pair%%:*}
             result=${pair#*:}
             if [ "$result" != "success" ] && [ "$result" != "skipped" ]; then

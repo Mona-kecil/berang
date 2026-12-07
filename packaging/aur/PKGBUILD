@@ -1,0 +1,51 @@
+# Maintainer: Berang contributors
+pkgname=berang-git
+pkgver=r141.55fc95d
+pkgrel=1
+pkgdesc='Read text aloud from the app in front (downloads a voice on first launch)'
+arch=('x86_64')
+url='https://github.com/Mona-kecil/berang'
+license=('GPL-3.0-or-later')
+depends=('alsa-lib' 'at-spi2-core' 'ca-certificates' 'dbus' 'fontconfig' 'glibc'
+         'hicolor-icon-theme' 'libgcc' 'libxcb' 'libxkbcommon' 'libxkbcommon-x11'
+         'vulkan-icd-loader' 'wayland')
+makedepends=('clang' 'cmake' 'git' 'pkgconf' 'rustup')
+optdepends=('hyprland: read the active app on Wayland'
+            'xdg-desktop-portal-hyprland: global read shortcut on Hyprland'
+            'vulkan-driver: hardware acceleration for the player')
+provides=('berang')
+conflicts=('berang')
+# Rust's linker requires native AWS-LC objects.
+options=('!debug' '!lto')
+source=("berang::git+${url}.git#branch=main"
+        'org.berang.Berang.desktop'
+        'org.berang.Berang.png'
+        'berang.service')
+
+sha256sums=('SKIP'
+            'ff2375002ce0b4b1f0f8a21febc9386602e7a3830b5a1a196d4c5ca31aa927f0'
+            '9fa0e54d7beff545fdaeaad605cb9c322bd19638a3917ab8a3a87c4a7ff38364'
+            '3e20032ac151860628dcb72664faf4c1dd329ee0c475581792b76ae9427cb967')
+
+pkgver() {
+    cd berang
+    printf 'r%s.%s' "$(git rev-list --count HEAD)" "$(git rev-parse --short=7 HEAD)"
+}
+
+prepare() {
+    cd berang/app
+    rustup toolchain install --profile minimal --no-self-update
+    cargo fetch --locked --target "$CARCH-unknown-linux-gnu"
+}
+
+build() {
+    cd berang/app
+    CARGO_TARGET_DIR="$srcdir/target" cargo build --frozen --release
+}
+
+package() {
+    install -Dm755 "$srcdir/target/release/berang-app" "$pkgdir/usr/bin/berang-app"
+    install -Dm644 org.berang.Berang.desktop "$pkgdir/usr/share/applications/org.berang.Berang.desktop"
+    install -Dm644 org.berang.Berang.png "$pkgdir/usr/share/icons/hicolor/128x128/apps/org.berang.Berang.png"
+    install -Dm644 berang.service "$pkgdir/usr/lib/systemd/user/berang.service"
+}

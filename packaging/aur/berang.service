@@ -1,0 +1,9 @@
+[Unit]
+Description=Berang text-to-speech reader
+PartOf=graphical-session.target
+
+[Service]
+ExecStart=/usr/bin/berang-app
+
+[Install]
+WantedBy=graphical-session.target
