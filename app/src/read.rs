@@ -3,7 +3,7 @@
 use std::path::Path;
 use std::time::Instant;
 
-use berang_session::{Command, Event, Failure, Options, Page, Permission, Session, Source};
+use berang_session::{Command, Event, Failure, Options, Page, Session, Source};
 use berang_voice::audio::Gate;
 use gpui::App;
 
@@ -144,7 +144,7 @@ impl Reader {
                 #[cfg(target_os = "macos")]
                 let untrusted = (!crate::platform::macos::grab::trusted()).then(|| Failure {
                     message: crate::platform::macos::grab::NOT_TRUSTED.to_owned(),
-                    permission: Some(Permission::Accessibility),
+                    permission: Some(berang_session::Permission::Accessibility),
                     transient: false,
                 });
                 #[cfg(not(target_os = "macos"))]
@@ -379,7 +379,7 @@ fn mac_page(id: u64, capture: Capture, gate: &Gate) -> Result<Option<Page>, Fail
             crate::log(&format!("couldn't read {}: {error}", target.name));
             return Err(Failure {
                 permission: matches!(error, grab::GrabError::NotTrusted)
-                    .then_some(Permission::Accessibility),
+                    .then_some(berang_session::Permission::Accessibility),
                 message: error.to_string(),
                 transient: false,
             });
