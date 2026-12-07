@@ -81,6 +81,8 @@ pub fn spawn() -> (mpsc::Sender<Job>, async_channel::Receiver<Finished>) {
     let (done, finished) = async_channel::unbounded();
     std::thread::spawn(move || {
         let loading = Instant::now();
+        #[cfg(target_os = "linux")]
+        Phonon::use_physical_cores();
         let voice = Phonon::load(None).map_err(|e| format!("{e:#}"));
         #[cfg(target_os = "linux")]
         let _ = prepare("Ready.", UrlStyle::Domain);
@@ -152,19 +154,32 @@ fn speak(voice: &Phonon, job: &Job, text: &str) -> Result<()> {
     let chunks = prepare(text, UrlStyle::Domain).into_iter();
     let mut chunks = chunks.peekable();
     ensure!(chunks.peek().is_some(), "The text has nothing to read.");
-    crate::log(&format!("first paragraph prepared in {:.1} ms", preparing.elapsed().as_secs_f64()*1000.0));
+    crate::log(&format!(
+        "first paragraph prepared in {:.1} ms",
+        preparing.elapsed().as_secs_f64() * 1000.0
+    ));
+    let opening = Instant::now();
     let mut out = AudioOut::open_with(job.gate.clone())?;
+    let open_ms = opening.elapsed().as_secs_f64() * 1000.0;
     let mut first = true;
     for chunk in chunks {
         if job.gate.stopped() {
             return Ok(());
         }
+        let synthesizing = Instant::now();
         voice.speak(&chunk.text, |pcm| {
-            if std::mem::take(&mut first) {
-                let ms = job.requested.elapsed().as_secs_f64() * 1e3;
-                crate::log(&format!("first audio queued {ms:.0} ms after Read"));
+            let synthesized = first.then(Instant::now);
+            out.enqueue(pcm)?;
+            if let Some(synthesized) = synthesized {
+                first = false;
+                let synth_ms = (synthesized - synthesizing).as_secs_f64() * 1000.0;
+                let enqueue_ms = synthesized.elapsed().as_secs_f64() * 1000.0;
+                let ms = job.requested.elapsed().as_secs_f64() * 1000.0;
+                crate::log(&format!(
+                    "first audio queued {ms:.0} ms after Read (open {open_ms:.1} ms, synth {synth_ms:.1} ms, enqueue {enqueue_ms:.2} ms)",
+                ));
             }
-            out.enqueue(pcm)
+            Ok(())
         })?;
     }
     let played = out.finish()?;

@@ -8,6 +8,30 @@ pub struct Phonon {
 }
 
 impl Phonon {
+    /// Size xn's CPU pool before loading the voice. Its workers synchronize on each
+    /// operation, and using both threads of each core can delay long prompts.
+    #[cfg(target_os = "linux")]
+    pub fn use_physical_cores() {
+        let cores = num_cpus::get_physical();
+        if cores == 0
+            || cores >= num_cpus::get()
+            || std::env::var_os("RAYON_NUM_THREADS").is_some()
+            || std::env::var_os("XN_THREADPOOL").is_some_and(|value| value == "0")
+        {
+            return;
+        }
+
+        xn::threadpool::start_pool_with(
+            xn::threadpool::PoolConfig {
+                workers: cores - 1,
+                spin_budget: None,
+            },
+            |worker| {
+                std::thread::spawn(worker);
+            },
+        );
+    }
+
     /// Loads Phonon 31m, English, with q8 weights. `model` is a folder or an `hf://owner/name` address, and the
     /// default model is downloaded on first use.
     pub fn load(model: Option<&str>) -> Result<Self> {

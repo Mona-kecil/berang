@@ -648,9 +648,11 @@ dependencies = [
  "anyhow",
  "berang-text",
  "cpal",
+ "num_cpus",
  "ptts",
  "ringbuf",
  "rubato",
+ "xn",
 ]
 
 [[package]]

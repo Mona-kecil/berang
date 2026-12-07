@@ -66,3 +66,41 @@ owner review. No target-memory workaround is claimed for that unverified behavio
 Firefox, LibreOffice, Electron renderer content, other Linux desktops, Windows, and macOS were not tested live.
 Clipboard fallback was observed and logged with an empty text clipboard. The owner's image clipboard was left alone.
 No voice accuracy or long-reading underrun benchmark was run.
+
+## Owner review follow-up
+
+The owner review started Chromium at block 22, "The first genus of otter", while the original
+validation started at block 6, "The word otter derives". Both starts returned 79 blocks. The first
+prepared chunk at block 22 had 20 words, including a page citation. Block 6 had 12 words.
+In the owner log, the three slow runs took 127 to 143 ms to read the tree and 0.4 to 0.5 ms
+to prepare the paragraph. They queued audio at 558 to 589 ms after Read. The original
+block 6 runs queued it at 267 to 320 ms. The voice was ready before the runs in both logs.
+
+Phonon's CPU backend synchronizes its xn workers for each operation. The default pool uses
+logical CPUs. On this six-core, 12-thread machine, a smaller pool shortened synthesis in a
+standalone probe and in the app. The Linux app now sizes the pool to the physical core count
+when it is smaller than the available logical CPU count. The log measures first synthesis
+and enqueue separately.
+
+The table shows five paired runs per row on the same Chrome version and machine. The builds
+alternated at both scroll positions in a throwaway Wayland Chrome profile. This time the profile
+used `--force-renderer-accessibility` because its tree otherwise lacked page content. The voice
+was warm, both builds used release mode, and the same D-Bus and audio monitor method was used.
+All 20 silence checks passed, and every Read started at the expected block. There were no
+clipboard fallbacks or missing audio onsets. End-of-speech underruns were outside this measurement.
+
+All times are in milliseconds. Stage values are medians. The last column subtracts the app’s queue time
+from the external onset time, so it includes tray dispatch and monitor buffering.
+
+| Start | CPU pool | Audio onset median (range) | Tree | Prepare | Open audio | Synthesize | Enqueue | Audio queued | Onset minus queue time |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Block 6 | Logical CPUs | 302.2 (291.3 to 343.0) | 111.0 | 0.6 | 11.9 | 140.9 | 0.04 | 276 | 25.8 |
+| Block 6 | Physical cores | 248.5 (232.6 to 268.8) | 104.8 | 0.6 | 11.1 | 102.6 | 0.04 | 223 | 30.2 |
+| Block 22 | Logical CPUs | 462.9 (444.5 to 495.4) | 116.1 | 0.4 | 11.4 | 295.3 | 0.06 | 435 | 27.9 |
+| Block 22 | Physical cores | 377.5 (339.8 to 387.7) | 101.6 | 0.4 | 11.1 | 200.0 | 0.05 | 346 | 28.7 |
+
+The fixed build's block 22 onsets were 380.6, 377.5, 344.9, 339.8, and 387.7 ms.
+The logical-pool result varied with conditions. An earlier paired pass on the same instrumented
+build took 746.3 ms median at block 22, with a 554.0 ms synthesis median. Machine load was higher
+in that pass. The owner log did not measure synthesis separately, so its exact CPU contribution
+cannot be recovered.

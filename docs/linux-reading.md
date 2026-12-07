@@ -5,8 +5,10 @@ It reads the first paragraph on screen, then continues through the document. Men
 article references follow the same rules as the Mac page reader. A text editor starts at its selection, its
 visible caret, or the first paragraph on screen.
 
-If the app has no readable accessibility tree, Berang speaks the clipboard instead. Start Berang with
-`--log /tmp/berang.log` to see the reason, tree-read time, starting paragraph, and time to the first audio queued.
+If the app has no readable accessibility tree, Berang speaks the clipboard instead. On Wayland it uses data
+control to read the clipboard while the other app keeps keyboard focus. Start Berang with
+`--log /tmp/berang.log` to see the fallback reason, tree-read time, starting paragraph, and time to the first
+audio queued. The queue entry includes how long opening the audio device, synthesis, and enqueueing took.
 
 ## Build and run
 
@@ -19,7 +21,9 @@ target/release/berang-app --log /tmp/berang.log
 ```
 
 The voice downloads on first launch. Linux warms the voice and text cleanup before the log says `voice ready`.
-The player and tray stay responsive while this happens. Subsequent readings clean each paragraph as it is needed.
+The player and tray stay responsive while this happens. On a CPU with simultaneous multithreading, Berang
+defaults to one synthesis participant per physical core when fewer physical cores than logical CPUs are
+available. Set `RAYON_NUM_THREADS` to override the pool size. Subsequent readings clean each paragraph as it is needed.
 
 ## Accessibility on Omarchy
 
