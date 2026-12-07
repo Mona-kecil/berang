@@ -44,7 +44,7 @@ impl PageGeometry {
 
     /// The part of the viewport on screen. Books lays a chapter out in columns and reports the frame of the whole
     /// chapter, off screen, so then the clip is the viewport.
-    fn viewport_frame(&self) -> Option<Rect> {
+    pub fn viewport_frame(&self) -> Option<Rect> {
         let clip = self.clip.rect("AXFrame");
         visible(self.viewport.rect("AXFrame"), clip).or(clip)
     }

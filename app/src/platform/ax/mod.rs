@@ -12,6 +12,7 @@
 
 pub mod address;
 pub mod layout;
+pub mod pdf;
 pub mod roles;
 pub mod source;
 #[cfg(test)]

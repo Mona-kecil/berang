@@ -475,9 +475,10 @@ colors and fonts as GPUI theme tokens, and AGENTS.md's motion rules, including R
 
 ### M1 · Mac adapters in Rust
 
-Two slices done (`app/src/platform/{ax,macos}`): reading other apps through AX, with the start rules and real
-highlight rectangles; and screen areas (`screencapture`) and image files through Vision. Left for later slices: the
-permission guide, PDFs, Books files, text an app draws itself (ScreenCaptureKit), Sparkle, and the Jump shortcut.
+Slices done (`app/src/platform/{ax,macos}`): reading other apps through AX, with the start rules and real
+highlight rectangles; screen areas (`screencapture`) and image files through Vision; PDFs and images that Preview
+shows from a file (PDFKit, Vision); apps that draw their text (ScreenCaptureKit, Vision); Open File reads PDFs
+through PDFKit. Left for later slices: the permission guide, Books files, Sparkle, and the Jump shortcut.
 
 - [ ] Waits for: G1 to G4
 - [ ] Files: `app/src/platform/mac/**` (AX through `objc2-application-services`, Vision and ScreenCaptureKit through

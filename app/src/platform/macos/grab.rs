@@ -1,8 +1,8 @@
 //! Reads the main text of an app's window through the Accessibility API. Mirrors `TextGrab.swift` and `Start.swift`.
 //! The Mac keeps the window it read, so the highlight can ask where each word is drawn (`geometry`).
 //!
-//! Left for later slices: PDF and image files (`readPDFFile`, `readImageFile`), Vision for text an app draws
-//! itself, and a selection in a PDF.
+//! A PDF or an image that the app shows from a file is read from the file (`document`). Left for a later slice: a
+//! selection in a PDF.
 
 use std::collections::HashMap;
 use std::sync::OnceLock;
@@ -19,6 +19,7 @@ use objc2_application_services::{AXIsProcessTrusted, AXTextMarkerRange};
 use objc2_core_foundation::CFType;
 use objc2_foundation::{NSBundle, NSString};
 
+use super::document;
 use super::element::{AxElement, element_of, text_of, url_of};
 use super::frontmost::Target;
 use super::geometry::PageGeometry;
@@ -80,6 +81,11 @@ pub fn grab(target: &Target, gate: &Gate) -> Result<Grabbed, GrabError> {
     let app = AxElement::application(target.pid);
     let window = window_of(&app)?;
     for attempt in 0..=RETRIES {
+        if attempt == 0
+            && let Some(read) = document::image(target, &window)
+        {
+            return Ok(read);
+        }
         let source = Source::new(figure_names().to_vec(), gate.clone());
         let root = source.id_of(&window);
         let focused = app
@@ -87,6 +93,17 @@ pub fn grab(target: &Target, gate: &Gate) -> Result<Grabbed, GrabError> {
             .map(|element| source.id_of(&element));
         if let Some(how) = focused.and_then(|focused| hidden_editor_hint(focused, root, &source)) {
             return Err(GrabError::EditorHidden(how));
+        }
+        if attempt == 0
+            && let Some(file) = page::find_document(&source, root)
+            && file.kind != DocumentKind::Web
+            && let Some(read) = document::pdf(target, &window, &source.element(file.node))
+        {
+            return if gate.stopped() {
+                Err(GrabError::Cancelled)
+            } else {
+                Ok(read)
+            };
         }
         let reading = page::read(&source, root, focused);
         if source.cancelled() {
@@ -208,7 +225,7 @@ fn hidden_editor_hint(
 }
 
 /// What the viewport is scrolled inside. A web area's frame covers the whole page, not the part on screen.
-fn scroll_area_around(element: &AxElement) -> Option<AxElement> {
+pub(super) fn scroll_area_around(element: &AxElement) -> Option<AxElement> {
     let mut parent = element.element("AXParent");
     for _ in 0..4 {
         let area = parent?;
@@ -221,7 +238,7 @@ fn scroll_area_around(element: &AxElement) -> Option<AxElement> {
 }
 
 /// The window's document, or the web area's URL, without a #fragment so every section of a page shares one address.
-fn address(window: &AxElement, viewport: &AxElement) -> Option<String> {
+pub(super) fn address(window: &AxElement, viewport: &AxElement) -> Option<String> {
     let page_url = || {
         let value = viewport.copy("AXURL")?;
         url_of(&value)
