@@ -277,7 +277,8 @@ jobs:
   ci:
     name: CI
     needs: [changes, mac, core, app, cleanup, model]
-    if: always()
+    # A newer push cancels the older run; skip the gate then so the cancelled run does not report a failure.
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     steps:
       - name: Verify all jobs succeeded or were skipped
