@@ -629,6 +629,8 @@ name = "berang-text"
 version = "0.1.0"
 dependencies = [
  "fancy-regex 0.13.0",
+ "miniz_oxide",
+ "quick-xml 0.37.5",
  "serde",
  "serde_json",
 ]
