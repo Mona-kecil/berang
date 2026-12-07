@@ -113,6 +113,8 @@ jobs:
           workspaces: core -> target
           shared-key: mac-core
           key: ${{ hashFiles('core/rust-toolchain.toml') }}
+          # Only main saves, so pull requests restore main's cache without filling the 10 GB quota and evicting it.
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       # The Swift package links the Rust core, so build that when the generated artifact cache misses.
       - if: steps.mac-generated.outputs.cache-hit != 'true'
         run: ../core/build-apple.sh
@@ -154,6 +156,8 @@ jobs:
           workspaces: core -> target
           shared-key: core
           key: ${{ hashFiles('core/rust-toolchain.toml') }}
+          # Only main saves, so pull requests restore main's cache without filling the 10 GB quota and evicting it.
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: cargo test --workspace --locked
 
   # The GPUI app is its own workspace, because GPUI is pinned to a Zed commit with its own lockfile.
@@ -189,6 +193,8 @@ jobs:
           workspaces: app -> target
           shared-key: app
           key: ${{ hashFiles('app/rust-toolchain.toml') }}
+          # Only main saves, so pull requests restore main's cache without filling the 10 GB quota and evicting it.
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       # `cargo test` compiles all of app/src/ (including main) and runs the tests in one pass,
       # avoiding a second full compile/link of GPUI.
       - run: cargo test --locked
