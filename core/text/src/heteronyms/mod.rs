@@ -384,10 +384,10 @@ fn letter_a(c: &Context) -> Option<&'static str> {
     if before.is_all_caps() {
         return None;
     }
-    if let Some(next) = c.next() {
-        if next.is_all_caps() || next.is_capitalized() {
-            return None;
-        }
+    if let Some(next) = c.next()
+        && (next.is_all_caps() || next.is_capitalized())
+    {
+        return None;
     }
     Some(letter)
 }

@@ -184,8 +184,9 @@ impl FlowLm {
         let mut previous = [f32::NAN; LATENT];
         let mut frames = Vec::with_capacity(DECODE_FRAMES * LATENT);
         let mut chunk = FIRST_FRAMES * LATENT;
-        let mut stop = CONTEXT - self.voice_frames - tokens.len();
-        for index in 0..stop {
+        let limit = CONTEXT - self.voice_frames - tokens.len();
+        let mut stop = limit;
+        for index in 0..limit {
             let latent = TensorRef::from_array_view(([1, 1, LATENT], previous.as_slice()))?;
             let (output, next) = self
                 .main
@@ -267,8 +268,10 @@ fn read_embedding(bytes: &[u8]) -> Result<(usize, Tensor<f32>)> {
     );
     let data: Vec<_> = prompt
         .data()
-        .chunks_exact(4)
-        .map(|bytes| f32::from_le_bytes(bytes.try_into().expect("four bytes")))
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .map(|bytes| f32::from_le_bytes(*bytes))
         .collect();
     ensure!(
         data.iter().all(|x| x.is_finite()),

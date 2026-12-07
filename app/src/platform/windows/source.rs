@@ -93,15 +93,15 @@ impl<N: CachedNode> Source<N> {
         let id = self.entries.len() as NodeId;
         let details = Details {
             is_figure: props.aria == "figure",
-            classes: (role == Role::Group)
-                .then(|| {
-                    props
-                        .classes
-                        .split_ascii_whitespace()
-                        .map(str::to_owned)
-                        .collect()
-                })
-                .unwrap_or_default(),
+            classes: if role == Role::Group {
+                props
+                    .classes
+                    .split_ascii_whitespace()
+                    .map(str::to_owned)
+                    .collect()
+            } else {
+                Default::default()
+            },
         };
         self.entries.push(Entry {
             node: Some(node),

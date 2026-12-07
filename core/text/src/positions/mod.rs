@@ -103,7 +103,7 @@ impl Positions {
 mod tests {
     use super::*;
 
-    fn at<'a>(blocks: &[&'a str], i: usize) -> SavedPosition {
+    fn at(blocks: &[&str], i: usize) -> SavedPosition {
         SavedPosition::new(i as u32, blocks[i], 0.0)
     }
 

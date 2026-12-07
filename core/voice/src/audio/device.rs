@@ -11,6 +11,14 @@ use cpal::{ErrorKind, FromSample, SampleFormat, SizedSample, Stream, StreamConfi
 
 use super::{Gate, Playback, signal::Frame};
 
+/// When a device callback runs, how far ahead it plays, and when the stream opened.
+#[derive(Clone, Copy)]
+struct Timing {
+    now: Instant,
+    latency: Duration,
+    opened: Instant,
+}
+
 struct Span {
     starts: Instant,
     duration: Duration,
@@ -89,10 +97,13 @@ impl DeviceQueue {
         channels: usize,
         rate: u32,
         gate: &Gate,
-        now: Instant,
-        latency: Duration,
-        opened: Instant,
+        timing: Timing,
     ) {
+        let Timing {
+            now,
+            latency,
+            opened,
+        } = timing;
         if gate.stopped() || gate.paused() {
             data.fill(T::from_sample(0.0));
             return;
@@ -215,7 +226,12 @@ impl StreamCallbacks {
                     let latency = ts.playback.duration_since(ts.callback);
                     // The callback never waits for the producer or the UI.
                     if let Ok(mut output) = self.output.try_lock() {
-                        output.fill(data, channels, rate, &self.gate, now, latency, self.opened);
+                        let timing = Timing {
+                            now,
+                            latency,
+                            opened: self.opened,
+                        };
+                        output.fill(data, channels, rate, &self.gate, timing);
                     } else {
                         data.fill(T::from_sample(0.0));
                     }
@@ -252,7 +268,12 @@ mod tests {
 
     fn fill(queue: &mut DeviceQueue, gate: &Gate, now: Instant) -> [f32; 4] {
         let mut data = [-1.0; 4];
-        queue.fill(&mut data, 1, RATE, gate, now, LATENCY, now);
+        let timing = Timing {
+            now,
+            latency: LATENCY,
+            opened: now,
+        };
+        queue.fill(&mut data, 1, RATE, gate, timing);
         data
     }
 

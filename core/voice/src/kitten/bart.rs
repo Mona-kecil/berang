@@ -219,8 +219,10 @@ impl Weights<'_> {
             .tensor(name)
             .with_context(|| format!("BART weight {name}"))?;
         Ok(t.data()
-            .chunks_exact(4)
-            .map(|b| f32::from_le_bytes([b[0], b[1], b[2], b[3]]))
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .map(|b| f32::from_le_bytes(*b))
             .collect())
     }
     fn matrix(&self, name: &str) -> Result<Matrix> {
@@ -407,10 +409,10 @@ impl Bart {
             if next == self.config.eos_token_id {
                 break;
             }
-            if next > UNKNOWN {
-                if let Some(p) = self.phonemes.get(next) {
-                    out.push(*p);
-                }
+            if next > UNKNOWN
+                && let Some(p) = self.phonemes.get(next)
+            {
+                out.push(*p);
             }
             decoded.push(next);
         }

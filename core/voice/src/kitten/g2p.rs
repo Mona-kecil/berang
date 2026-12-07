@@ -48,10 +48,9 @@ impl Phonemizer {
             .chars()
             .last()
             .filter(|c| ".!?".contains(*c))
+            && !phonemes.trim_end().ends_with(['.', '!', '?'])
         {
-            if !phonemes.trim_end().ends_with(['.', '!', '?']) {
-                phonemes.push(stop);
-            }
+            phonemes.push(stop);
         }
         Ok(phonemes)
     }

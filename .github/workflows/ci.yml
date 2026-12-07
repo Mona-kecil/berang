@@ -151,6 +151,8 @@ jobs:
             echo "CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER=lld-link" >> $env:GITHUB_ENV
           }
       - run: rustup toolchain install
+      - if: runner.os == 'Linux'
+        run: cargo fmt --all --check
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: core -> target
@@ -158,6 +160,8 @@ jobs:
           key: ${{ hashFiles('core/rust-toolchain.toml') }}
           # Only main saves, so pull requests restore main's cache without filling the 10 GB quota and evicting it.
           save-if: ${{ github.ref == 'refs/heads/main' }}
+      # Much of the code is cfg-gated per platform, so clippy runs on every OS.
+      - run: cargo clippy --locked --workspace --all-targets -- -D warnings
       - run: cargo test --workspace --locked
 
   # The GPUI app is its own workspace, because GPUI is pinned to a Zed commit with its own lockfile.
@@ -188,6 +192,8 @@ jobs:
             echo "CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER=lld-link" >> $env:GITHUB_ENV
           }
       - run: rustup toolchain install
+      - if: runner.os == 'Linux'
+        run: cargo fmt --all --check
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: app -> target
@@ -195,6 +201,7 @@ jobs:
           key: ${{ hashFiles('app/rust-toolchain.toml') }}
           # Only main saves, so pull requests restore main's cache without filling the 10 GB quota and evicting it.
           save-if: ${{ github.ref == 'refs/heads/main' }}
+      - run: cargo clippy --locked --workspace --all-targets -- -D warnings
       # `cargo test` compiles all of app/src/ (including main) and runs the tests in one pass,
       # avoiding a second full compile/link of GPUI.
       - run: cargo test --locked

@@ -90,10 +90,15 @@ pub fn spawn() -> (mpsc::Sender<Job>, async_channel::Receiver<Finished>) {
         let _ = prepare("Ready.", UrlStyle::Domain);
         #[cfg(any(target_os = "linux", target_os = "windows"))]
         let voice = voice.and_then(|voice| {
-            voice.speak("Ready.", |_| Ok(())).map_err(|error| format!("{error:#}"))?;
+            voice
+                .speak("Ready.", |_| Ok(()))
+                .map_err(|error| format!("{error:#}"))?;
             Ok(voice)
         });
-        crate::log(&format!("voice ready in {:.2} s", loading.elapsed().as_secs_f64()));
+        crate::log(&format!(
+            "voice ready in {:.2} s",
+            loading.elapsed().as_secs_f64()
+        ));
         #[cfg(any(target_os = "linux", target_os = "windows"))]
         let mut grabber = None;
         for job in queue {
@@ -130,11 +135,16 @@ pub fn spawn() -> (mpsc::Sender<Job>, async_channel::Receiver<Finished>) {
             #[cfg(target_os = "windows")]
             let text = {
                 let grabbed = (|| -> Result<String> {
-                    let target = job.target.as_ref().ok_or_else(|| anyhow::anyhow!("No other app was in front before the tray menu opened"))?;
+                    let target = job.target.as_ref().ok_or_else(|| {
+                        anyhow::anyhow!("No other app was in front before the tray menu opened")
+                    })?;
                     if grabber.is_none() {
                         grabber = Some(crate::platform::windows::grab::Grabber::connect()?);
                     }
-                    grabber.as_ref().expect("connected").read(target, &job.gate, None)
+                    grabber
+                        .as_ref()
+                        .expect("connected")
+                        .read(target, &job.gate, None)
                 })();
                 if job.gate.stopped() {
                     continue;
@@ -142,13 +152,15 @@ pub fn spawn() -> (mpsc::Sender<Job>, async_channel::Receiver<Finished>) {
                 match grabbed {
                     Ok(text) => text,
                     Err(error) => {
-                        crate::log(&format!("UI Automation unavailable, using clipboard: {error:#}"));
+                        crate::log(&format!(
+                            "UI Automation unavailable, using clipboard: {error:#}"
+                        ));
                         job.text.clone()
                     }
                 }
             };
             #[cfg(not(any(target_os = "linux", target_os = "windows")))]
-            let text = &job.text;
+            let text = job.text.clone();
             if job.gate.stopped() {
                 continue;
             }
@@ -157,7 +169,10 @@ pub fn spawn() -> (mpsc::Sender<Job>, async_channel::Receiver<Finished>) {
                 Err(error) => Err(error.clone()),
             };
             let error = result.err().filter(|_| !job.gate.stopped());
-            let _ = done.send_blocking(Finished { session: job.session, error });
+            let _ = done.send_blocking(Finished {
+                session: job.session,
+                error,
+            });
         }
     });
     (jobs, finished)
@@ -171,7 +186,9 @@ fn speak(voice: &Phonon, job: &Job, text: &str) -> Result<()> {
     );
     let preparing = Instant::now();
     #[cfg(any(target_os = "linux", target_os = "windows"))]
-    let chunks = text.split("\n\n").flat_map(|paragraph| prepare(paragraph, UrlStyle::Domain));
+    let chunks = text
+        .split("\n\n")
+        .flat_map(|paragraph| prepare(paragraph, UrlStyle::Domain));
     #[cfg(not(any(target_os = "linux", target_os = "windows")))]
     let chunks = prepare(text, UrlStyle::Domain).into_iter();
     let mut chunks = chunks.peekable();

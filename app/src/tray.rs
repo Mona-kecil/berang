@@ -61,7 +61,10 @@ pub fn install(cx: &mut App) {
             #[cfg(not(target_os = "windows"))]
             let command = Command::Read;
             #[cfg(target_os = "windows")]
-            let command = Command::Read(target.lock().expect("tray target").take(), std::time::Instant::now());
+            let command = Command::Read(
+                target.lock().expect("tray target").take(),
+                std::time::Instant::now(),
+            );
             command
         } else if event.id == quit_id {
             Command::Quit
@@ -77,7 +80,9 @@ pub fn install(cx: &mut App) {
     })
     .detach();
 
-    let builder = TrayIconBuilder::new().with_menu(Box::new(menu)).with_tooltip("Berang");
+    let builder = TrayIconBuilder::new()
+        .with_menu(Box::new(menu))
+        .with_tooltip("Berang");
     #[cfg(target_os = "macos")]
     let builder = builder.with_icon_templated(icon());
     #[cfg(not(target_os = "macos"))]

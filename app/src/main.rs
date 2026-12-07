@@ -33,7 +33,10 @@ static LOG: std::sync::OnceLock<Option<PathBuf>> = std::sync::OnceLock::new();
 pub fn log(line: &str) {
     eprintln!("{line}");
     if let Some(Some(path)) = LOG.get()
-        && let Ok(mut file) = std::fs::OpenOptions::new().create(true).append(true).open(path)
+        && let Ok(mut file) = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(path)
     {
         let _ = writeln!(file, "{line}");
     }
@@ -172,7 +175,10 @@ fn show_player(cx: &mut App) {
     }
     cx.global_mut::<Shell>().player.opening = true;
     let opened = cx.open_window(player_options(cx), |window, cx| {
-        log(&format!("player no_activate={}", native::no_activate(window)));
+        log(&format!(
+            "player no_activate={}",
+            native::no_activate(window)
+        ));
         cx.new(|_| Player)
     });
     cx.spawn(async move |cx| {
@@ -196,7 +202,9 @@ fn show_player(cx: &mut App) {
 
 fn player_options(cx: &App) -> WindowOptions {
     let screen = cx.primary_display().map(|display| display.bounds().size);
-    let (screen_w, screen_h) = screen.map(|s| (s.width, s.height)).unwrap_or((px(1440.0), px(900.0)));
+    let (screen_w, screen_h) = screen
+        .map(|s| (s.width, s.height))
+        .unwrap_or((px(1440.0), px(900.0)));
     let bounds = Bounds {
         origin: point(screen_w - px(PLAYER_W), (screen_h - px(PLAYER_H)) / 2.0),
         size: size(px(PLAYER_W), px(PLAYER_H)),
@@ -261,7 +269,11 @@ fn main() {
         let result = (|| -> anyhow::Result<()> {
             let target = platform::windows::grab::frontmost()
                 .ok_or_else(|| anyhow::anyhow!("No other app is in front"))?;
-            platform::windows::grab::Grabber::connect()?.read(&target, &Gate::default(), Some(&path))?;
+            platform::windows::grab::Grabber::connect()?.read(
+                &target,
+                &Gate::default(),
+                Some(&path),
+            )?;
             Ok(())
         })();
         if let Err(error) = result {
@@ -289,22 +301,24 @@ fn main() {
     }
     log(&format!("start pid={}", std::process::id()));
 
-    application().with_quit_mode(QuitMode::Explicit).run(move |cx| {
-        let (jobs, done) = read::spawn();
-        cx.set_global(Shell {
-            player: Slot::default(),
-            read: ReadLoop::default(),
-            gate: None,
-            jobs,
+    application()
+        .with_quit_mode(QuitMode::Explicit)
+        .run(move |cx| {
+            let (jobs, done) = read::spawn();
+            cx.set_global(Shell {
+                player: Slot::default(),
+                read: ReadLoop::default(),
+                gate: None,
+                jobs,
+            });
+            // A tray app: no Dock icon, never the frontmost app.
+            cx.set_activation_policy(gpui::ActivationPolicy::Accessory);
+            tray::install(cx);
+            cx.spawn(async move |cx| {
+                while let Ok(done) = done.recv().await {
+                    cx.update(|cx| finished(done, cx));
+                }
+            })
+            .detach();
         });
-        // A tray app: no Dock icon, never the frontmost app.
-        cx.set_activation_policy(gpui::ActivationPolicy::Accessory);
-        tray::install(cx);
-        cx.spawn(async move |cx| {
-            while let Ok(done) = done.recv().await {
-                cx.update(|cx| finished(done, cx));
-            }
-        })
-        .detach();
-    });
 }
