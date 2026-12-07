@@ -84,6 +84,18 @@ Each update must be signed with Berang's update key and its certificate, or Bera
 
 In PDFs and Apple Books, Berang highlights the paragraph rather than the word. VS Code, Google Docs, and recognized text have no highlight.
 
+## Chrome and Electron apps on Linux
+
+On Linux, Chrome and apps built on it, such as T3 Code, show Berang only an empty window until they start with
+`--force-renderer-accessibility`. Restarting them is not enough.
+
+- **Chrome:** add a line `--force-renderer-accessibility` to `~/.config/chrome-flags.conf`. For Chromium, use
+  `~/.config/chromium-flags.conf`. Quit Chrome completely and open it again.
+- **Electron apps:** copy the app's `.desktop` file to `~/.local/share/applications/`, add
+  `--force-renderer-accessibility` to its `Exec=` line, and open the app from its launcher again.
+
+[Linux reading](docs/linux-reading.md#accessibility-on-omarchy) has the details.
+
 ## Privacy
 
 Berang reads and speaks on your Mac. It uses the internet to download voice engines and check for updates.

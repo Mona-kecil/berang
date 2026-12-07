@@ -21,7 +21,10 @@ pub fn notice(why: Why, app: &str) -> Notice {
     match why {
         Why::NoTree => Notice {
             summary: format!("Berang can't read {app} yet"),
-            body: format!("Restart {app} once, then press Read again."),
+            body: format!(
+                "Quit and reopen {app}, then press Read again. Chrome-based apps need a setting turned on \
+                 first: see \"Chrome and Electron apps on Linux\" in Berang's README."
+            ),
         },
         Why::Other => Notice {
             summary: format!("Berang couldn't read {app}"),
@@ -43,10 +46,12 @@ mod tests {
     use super::*;
 
     #[test]
-    fn an_app_without_a_tree_is_named_and_told_to_restart() {
+    fn an_app_without_a_tree_is_named_and_told_to_restart_and_where_the_steps_are() {
         let Notice { summary, body } = notice(Why::NoTree, "T3Code");
         assert!(summary.contains("T3Code"));
-        assert!(body.contains("Restart T3Code once"));
+        assert!(body.contains("Quit and reopen T3Code"));
+        assert!(body.contains("Chrome-based apps"));
+        assert!(body.contains("Chrome and Electron apps on Linux"));
     }
 
     #[test]
