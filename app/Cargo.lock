@@ -612,16 +612,22 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "async-channel",
+ "atspi",
  "berang-text",
  "berang-voice",
+ "futures-lite",
+ "futures-util",
  "gpui",
  "gpui_platform",
  "objc2 0.6.3",
  "raw-window-handle",
  "rustix",
+ "serde",
+ "serde_json",
  "tray-icon",
  "windows-sys 0.61.2",
  "wl-clipboard-rs",
+ "zbus",
 ]
 
 [[package]]

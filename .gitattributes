@@ -2,3 +2,4 @@
 mac/Tests/TextGrabTests/Pages/*.md text eol=lf
 mac/Tests/TextGrabTests/Pages/*.tsv text eol=lf
 mac/Tests/TextGrabTests/Pages/fixtures/*.epub binary
+core/text/tests/pages/*.md text eol=lf

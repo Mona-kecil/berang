@@ -4,6 +4,9 @@ Berang reads aloud the page, document, or book in front of you on your Mac. The 
 
 ## Install
 
+The experimental Rust app reads other apps on Hyprland through AT-SPI. See [Linux reading](docs/linux-reading.md)
+for its build steps, accessibility setup, and current limits. The released Mac app is unchanged.
+
 You need a Mac with Apple silicon and macOS 15 or later. Open Terminal and run:
 
 ```sh
@@ -148,6 +151,12 @@ With `Fixed = FALSE`, it checks choosing voices as it worked before, and TLC fin
 With `SafeOrder = FALSE`, the change lets go of the old combination before registering the new one, and TLC finds a failed change losing the shortcut. With `Watch = FALSE`, Berang doesn't watch the keyboard while recording, and TLC finds it taking another app's combination. With `Release = FALSE`, a speed shortcut recorded while Berang doesn't read stays registered, and TLC finds Berang holding it with the player closed.
 
 The check runs with read the page, read an area, and one speed shortcut, as the two speed shortcuts behave alike; it covers 5.6 million states in about a minute. To also check both speed shortcuts together, set `Always = {"page"}` and `WhileReading = {"faster", "slower"}` in `Shortcuts.cfg`.
+
+### Linux Read model
+
+`model/ReadApp.tla` models the window changing while an AT-SPI read runs, and Close cancelling a pending read.
+The worker uses the target captured at Read and checks cancellation before speaking. TLC checks `SafeRead`.
+Turning off `SnapshotTarget` reads the other window. Turning off `RespectCancel` speaks after Close.
 
 ### Jump model
 

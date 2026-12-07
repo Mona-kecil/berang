@@ -1,9 +1,10 @@
 //! The thin Berang app: a tray icon with Read and Quit, and a floating player that never takes the keyboard.
 //!
-//! Read speaks the clipboard's text. Reading the app in front comes later, with L1 on Linux and W1 on Windows.
+//! Linux reads the app in front through AT-SPI. Other systems still read the clipboard.
 
 mod clipboard;
 mod native;
+mod platform;
 mod read;
 mod tray;
 mod views;
@@ -77,10 +78,10 @@ pub fn run(command: Command, cx: &mut App) {
 
 fn read(cx: &mut App) {
     let requested = Instant::now();
-    let Some(text) = clipboard::text(cx) else {
-        log("the clipboard has no text");
-        return;
-    };
+    #[cfg(target_os = "linux")]
+    let target = platform::linux::grab::frontmost().map_err(|error| format!("{error:#}"));
+    let text = clipboard::text(cx).unwrap_or_default();
+    #[cfg(not(target_os = "linux"))]
     if text.trim().is_empty() {
         log("the clipboard has no text");
         return;
@@ -92,7 +93,14 @@ fn read(cx: &mut App) {
     let gate = Gate::default();
     shell.gate = Some(gate.clone());
     let session = shell.read.start();
-    let _ = shell.jobs.send(Job { session, text, gate, requested });
+    let _ = shell.jobs.send(Job {
+        session,
+        text,
+        gate,
+        requested,
+        #[cfg(target_os = "linux")]
+        target,
+    });
     show_player(cx);
     refresh_player(cx);
 }
@@ -221,13 +229,34 @@ fn player_kind() -> WindowKind {
 fn main() {
     let mut args = std::env::args().skip(1);
     let mut log_file = None;
+    #[cfg(target_os = "linux")]
+    let mut save_page = None;
     while let Some(flag) = args.next() {
         match flag.as_str() {
             "--log" => log_file = args.next().map(PathBuf::from),
+            #[cfg(target_os = "linux")]
+            "--save-page" => save_page = args.next().map(PathBuf::from),
             other => eprintln!("ignoring unknown argument {other}"),
         }
     }
     let _ = LOG.set(log_file);
+    #[cfg(target_os = "linux")]
+    if let Some(path) = save_page {
+        let result = (|| -> anyhow::Result<()> {
+            let target = platform::linux::grab::frontmost()?;
+            platform::linux::grab::Grabber::connect()?.read(
+                &target,
+                &Gate::default(),
+                Some(&path),
+            )?;
+            Ok(())
+        })();
+        if let Err(error) = result {
+            log(&format!("save page failed: {error:#}"));
+            std::process::exit(1);
+        }
+        return;
+    }
     log(&format!("start pid={}", std::process::id()));
 
     application().with_quit_mode(QuitMode::Explicit).run(move |cx| {

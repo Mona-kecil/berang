@@ -65,6 +65,8 @@ pub struct Job {
     pub text: String,
     pub gate: Gate,
     pub requested: Instant,
+    #[cfg(target_os = "linux")]
+    pub target: std::result::Result<crate::platform::linux::grab::Target, String>,
 }
 
 pub struct Finished {
@@ -80,10 +82,54 @@ pub fn spawn() -> (mpsc::Sender<Job>, async_channel::Receiver<Finished>) {
     std::thread::spawn(move || {
         let loading = Instant::now();
         let voice = Phonon::load(None).map_err(|e| format!("{e:#}"));
+        #[cfg(target_os = "linux")]
+        let _ = prepare("Ready.", UrlStyle::Domain);
+        #[cfg(target_os = "linux")]
+        let voice = voice.and_then(|voice| {
+            voice.speak("Ready.", |_| Ok(())).map_err(|error| format!("{error:#}"))?;
+            Ok(voice)
+        });
         crate::log(&format!("voice ready in {:.2} s", loading.elapsed().as_secs_f64()));
+        #[cfg(target_os = "linux")]
+        let mut grabber = None;
         for job in queue {
+            if job.gate.stopped() {
+                continue;
+            }
+            #[cfg(target_os = "linux")]
+            let text = {
+                let grabbed = (|| -> Result<String> {
+                    let target = job
+                        .target
+                        .as_ref()
+                        .map_err(|s| anyhow::anyhow!(s.clone()))?;
+                    if grabber.is_none() {
+                        grabber = Some(crate::platform::linux::grab::Grabber::connect()?);
+                    }
+                    grabber
+                        .as_ref()
+                        .expect("connected")
+                        .read(target, &job.gate, None)
+                })();
+                if job.gate.stopped() {
+                    continue;
+                }
+                match grabbed {
+                    Ok(text) => text,
+                    Err(error) => {
+                        grabber = None;
+                        crate::log(&format!("AT-SPI unavailable; using clipboard: {error:#}"));
+                        job.text.clone()
+                    }
+                }
+            };
+            #[cfg(not(target_os = "linux"))]
+            let text = &job.text;
+            if job.gate.stopped() {
+                continue;
+            }
             let result = match &voice {
-                Ok(voice) => speak(voice, &job).map_err(|e| format!("{e:#}")),
+                Ok(voice) => speak(voice, &job, &text).map_err(|e| format!("{e:#}")),
                 Err(error) => Err(error.clone()),
             };
             let error = result.err().filter(|_| !job.gate.stopped());
@@ -93,17 +139,23 @@ pub fn spawn() -> (mpsc::Sender<Job>, async_channel::Receiver<Finished>) {
     (jobs, finished)
 }
 
-fn speak(voice: &Phonon, job: &Job) -> Result<()> {
+fn speak(voice: &Phonon, job: &Job, text: &str) -> Result<()> {
     ensure!(
         voice.sample_rate() == VOICE_RATE,
         "The voice makes {} Hz audio, not {VOICE_RATE} Hz.",
         voice.sample_rate()
     );
-    let chunks = prepare(&job.text, UrlStyle::Domain);
-    ensure!(!chunks.is_empty(), "The text has nothing to read.");
+    let preparing = Instant::now();
+    #[cfg(target_os = "linux")]
+    let chunks = text.split("\n\n").flat_map(|paragraph| prepare(paragraph, UrlStyle::Domain));
+    #[cfg(not(target_os = "linux"))]
+    let chunks = prepare(text, UrlStyle::Domain).into_iter();
+    let mut chunks = chunks.peekable();
+    ensure!(chunks.peek().is_some(), "The text has nothing to read.");
+    crate::log(&format!("first paragraph prepared in {:.1} ms", preparing.elapsed().as_secs_f64()*1000.0));
     let mut out = AudioOut::open_with(job.gate.clone())?;
     let mut first = true;
-    for chunk in &chunks {
+    for chunk in chunks {
         if job.gate.stopped() {
             return Ok(());
         }

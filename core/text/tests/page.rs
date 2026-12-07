@@ -83,6 +83,37 @@ fn reads_every_saved_page() {
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
+#[test]
+fn reads_linux_saved_pages() {
+    let folder = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/pages");
+    let mut count = 0;
+    for entry in fs::read_dir(&folder).expect("Linux pages") {
+        let path = entry.expect("page").path();
+        if path.extension().is_none_or(|ext| ext != "json") {
+            continue;
+        }
+        count += 1;
+        let json = fs::read_to_string(&path).expect("saved AT-SPI tree");
+        let home = std::env::var("HOME").unwrap_or_default();
+        assert!(
+            home.is_empty() || !json.contains(&home),
+            "private home path in {}",
+            path.display()
+        );
+        let want = fs::read_to_string(path.with_extension("md")).expect("expected reading");
+        let got = read_text(&json);
+        assert_eq!(
+            got,
+            want,
+            "{} {}",
+            path.display(),
+            first_difference(&got, &want)
+        );
+        assert!(!got.contains("Editor menu must never be spoken"));
+    }
+    assert!(count >= 2, "Chromium and a GTK text view are recorded");
+}
+
 /// A MediaWiki site that wraps the article in a div whose only class is mw-parser-output, as some wikis do, is read.
 /// On Wikipedia that wrapper alone holds a page indicator, such as the coordinates, which is skipped.
 #[test]

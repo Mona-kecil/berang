@@ -6,16 +6,20 @@
 //! | Role | AX | UI Automation | AT-SPI |
 //! |---|---|---|---|
 //! | `Window` | AXWindow | Window | frame, window |
-//! | `Document` | AXWebArea | Document | document web, document frame |
+//! | `Document` | AXWebArea | Document | document web, document frame, document text, document email, document presentation |
 //! | `Page` | AXPage | the pane of a page | page |
-//! | `Group` | AXGroup | Group, Pane | section, panel, generic |
+//! | `Group` | AXGroup | Group, Pane | section, panel, grouping, paragraph, landmark, article, block quote, scroll pane, viewport |
 //! | `Text` | AXStaticText | Text | static, label |
 //! | `Heading` | AXHeading | Text with a heading level | heading |
 //! | `List` | AXList | List | list |
 //! | `ListMarker` | AXListMarker | none | none |
 //! | `Table` | AXTable | Table | table |
 //! | `TextArea` | AXTextArea | Edit that holds many lines | text, entry that holds many lines |
+//! | `Image` | AXImage | Image | image, icon, image map |
 //! | `Control` | AXButton, AXMenu, AXToolbar, AXTextField, and the like | Button, Menu, ToolBar, Edit, and the like | push button, menu, tool bar, and the like |
+//!
+//! AT-SPI links and inline containers use `Other`, so their text remains in the paragraph. `xml-roles` and `tag`
+//! attributes map landmarks, dialogs, notes, articles, and code to [`Purpose`]. Password fields are always controls.
 
 mod blocks;
 mod pdf_pages;
