@@ -126,3 +126,17 @@ jobs:
           java -cp tla2tools.jar tlc2.TLC -config Jump.cfg -workers auto Jump.tla
           java -cp tla2tools.jar tlc2.TLC -config Permission.cfg -workers auto Permission.tla
           java -cp tla2tools.jar tlc2.TLC -config ReadApp.cfg -workers auto ReadApp.tla
+      - name: Check that TLC catches broken Phonon installs
+        working-directory: model
+        run: |
+          for safeguard in PublishPhononAtomically VerifyPhononDownload SerializePhononInstall; do
+            cfg="$RUNNER_TEMP/$safeguard.cfg"
+            log="$RUNNER_TEMP/$safeguard.log"
+            sed "s/$safeguard = TRUE/$safeguard = FALSE/" Update.cfg > "$cfg"
+            status=0
+            java -cp tla2tools.jar tlc2.TLC -metadir "$RUNNER_TEMP/tlc-$safeguard" -config "$cfg" -workers auto Update.tla > "$log" 2>&1 || status=$?
+            if [ "$status" -ne 12 ] || ! grep -qF 'Invariant InstalledMeansWhole is violated.' "$log"; then
+              cat "$log"
+              exit 1
+            fi
+          done

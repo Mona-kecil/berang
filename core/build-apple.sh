@@ -7,7 +7,7 @@ core=$(cd "$(dirname "$0")" && pwd)
 out=$core/../mac/Generated
 target=aarch64-apple-darwin
 # Match the Swift package's minimum macOS version when building the core's C dependencies.
-export MACOSX_DEPLOYMENT_TARGET=15.0
+export MACOSX_DEPLOYMENT_TARGET=${MACOSX_DEPLOYMENT_TARGET:-15.0}
 cd "$core"
 
 # rustup doesn't install the toolchain that rust-toolchain.toml names on its own.
@@ -19,11 +19,10 @@ lib=target/$target/release/libberang_core.a
 stage=$out.new
 rm -rf "$stage"
 mkdir -p "$stage/BerangCore" "$stage/headers/berang_coreFFI"
-cargo run --quiet --features bindgen --bin uniffi-bindgen -- \
+cargo run --quiet --package berang-ffi --no-default-features --features bindgen --bin uniffi-bindgen -- \
   generate --no-format --language swift --out-dir "$stage/headers/berang_coreFFI" "$lib"
 mv "$stage/headers/berang_coreFFI/berang_core.swift" "$stage/BerangCore/"
-# Xcode copies every XCFramework's headers into one folder, and Phonon's module.modulemap is already there. A
-# subfolder named for the module keeps the two apart, and Clang still finds the module by its name.
+# Namespace the module map because Xcode copies XCFramework headers into a shared directory.
 mv "$stage/headers/berang_coreFFI/berang_coreFFI.modulemap" "$stage/headers/berang_coreFFI/module.modulemap"
 xcodebuild -create-xcframework -library "$lib" -headers "$stage/headers" -output "$stage/BerangCoreFFI.xcframework" > /dev/null
 rm -rf "$stage/headers"

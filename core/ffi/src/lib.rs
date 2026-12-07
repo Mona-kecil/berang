@@ -4,8 +4,12 @@ use berang_text::speakable::{self, Chunk, SourceSpan, UrlStyle};
 
 mod files;
 mod keys;
+#[cfg(feature = "voice")]
 mod kitten;
 mod page;
+#[cfg(feature = "voice")]
+mod phonon;
+#[cfg(feature = "voice")]
 mod pocket;
 
 uniffi::setup_scaffolding!();

@@ -60,14 +60,16 @@ fn install_with<R: Read>(
     checkpoint::install_with(
         &checkpoint(root),
         "Kitten",
+        ".onnx-install.lock",
         assets,
         progress,
         |asset| {
-            if asset.source == "g2p" {
-                root.join(LEGACY_G2P).join(&asset.path)
+            let folder = if asset.source == "g2p" {
+                root.join(LEGACY_G2P)
             } else {
-                root.join(&asset.path)
-            }
+                root.to_path_buf()
+            };
+            Some(folder.join(&asset.path))
         },
         fetch,
     )

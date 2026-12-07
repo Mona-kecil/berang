@@ -15,9 +15,11 @@ path = "src/bin/uniffi-bindgen.rs"
 required-features = ["bindgen"]
 
 [features]
+default = ["voice"]
+voice = ["dep:berang-voice"]
 bindgen = ["uniffi/cli"]
 
 [dependencies]
 berang-text = { path = "../text" }
-berang-voice = { path = "../voice", default-features = false }
+berang-voice = { path = "../voice", default-features = false, optional = true }
 uniffi.workspace = true

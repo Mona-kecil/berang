@@ -2,7 +2,6 @@ import AVFoundation
 import AppKit
 import BerangCore
 import Observation
-import PhononTTS
 import TextGrab
 import Timeline
 import UniformTypeIdentifiers
@@ -14,6 +13,10 @@ import UniformTypeIdentifiers
         case failed(Failure)
 
         var isFailed: Bool { if case .failed = self { true } else { false } }
+    }
+
+    private struct ReadingError: Error, CustomStringConvertible {
+        let description: String
     }
 
     /// Why a request failed, and the permission it lacks when that is the reason.
@@ -519,7 +522,7 @@ import UniformTypeIdentifiers
                 var resumes = false
                 switch source {
                 case .window:
-                    guard let target else { throw PhononError(description: "Open a page to read, then press play.") }
+                    guard let target else { throw ReadingError(description: "Open a page to read, then press play.") }
                     page = try grab(target)
                     // An app that draws its own text, like a web reader drawing on a canvas, is read off the screen.
                     if page.blocks.isEmpty, let frame = page.viewportFrame {
@@ -531,7 +534,7 @@ import UniformTypeIdentifiers
                         page = page.with(try await readScreen(frame))
                         guard g == generation else { return }
                     }
-                    guard !page.blocks.isEmpty else { throw PhononError(description: "\(page.app) shows no text to read.") }
+                    guard !page.blocks.isEmpty else { throw ReadingError(description: "\(page.app) shows no text to read.") }
                     pageKey = page.address ?? target.bundleIdentifier.map { "\($0) \(page.window)" }
                     resumes = page.startPoint == .screen && page.start == 0
                     let title = page.window.isEmpty ? page.app : page.window
@@ -563,7 +566,7 @@ import UniformTypeIdentifiers
                     }
                 case .text(let text):
                     page = textPage(text)
-                    guard !page.blocks.isEmpty else { throw PhononError(description: "Type something to read.") }
+                    guard !page.blocks.isEmpty else { throw ReadingError(description: "Type something to read.") }
                     pageKey = nil
                     activeMeta = (title: "Sample text", subtitle: nil, isFile: false)
                     isReadingVoicesText = true

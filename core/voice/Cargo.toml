@@ -7,7 +7,7 @@ publish.workspace = true
 
 [features]
 default = ["audio"]
-audio = ["dep:cpal", "dep:ptts", "dep:ringbuf", "dep:rubato"]
+audio = ["dep:cpal", "dep:ringbuf", "dep:rubato", "ptts/hub"]
 
 [[bin]]
 name = "berang"
@@ -22,7 +22,7 @@ libm = "0.2"
 misaki-rs = { version = "=0.11.0", default-features = false }
 # Use the official dynamic library and keep ort's automatic device selection off.
 ort = { version = "=2.0.0-rc.15", default-features = false, features = ["std", "load-dynamic"] }
-ptts = { version = "0.7.1", features = ["hf", "hub"], optional = true }
+ptts = { workspace = true, features = ["hf"] }
 rand = "0.9.4"
 rand_distr = "0.5.1"
 reqwest = { version = "0.13.5", features = ["blocking"] }
@@ -41,7 +41,8 @@ num_cpus = "1"
 xn = "0.2.15"
 
 [target.'cfg(target_os = "macos")'.dependencies]
-ptts = { version = "0.7.1", features = ["accelerate"], optional = true }
+ptts = { workspace = true, features = ["accelerate"] }
+ptts-ffi = { git = "https://github.com/gradium-ai/xn-ptts.git", rev = "5f9522b3e245846d312caaeb460d3dcae5d1a991" }
 
 [dev-dependencies]
 tempfile = "3.27"

@@ -26,7 +26,6 @@
 import BerangCore
 import Foundation
 import CoreSpeech
-import PhononTTS
 
 struct Entry: Codable {
     let wav: String
@@ -106,7 +105,7 @@ func writePreview(_ samples: [Float], to url: URL) throws {
     convert.arguments = ["-f", "m4af", "-d", "aac", "-b", "32000", wav.path, url.path]
     try convert.run()
     convert.waitUntilExit()
-    guard convert.terminationStatus == 0 else { throw PhononError(description: "afconvert failed for \(url.lastPathComponent)") }
+    guard convert.terminationStatus == 0 else { throw SayError(description: "afconvert failed for \(url.lastPathComponent)") }
 }
 
 /// Times an engine the way the app runs it, on bench/corpus.json, sentence by sentence as bench/adapters/common.py
@@ -118,7 +117,7 @@ func time(_ engine: String, corpus: URL, pocketFolder: URL?) async throws {
     let synth: (String, ([Float]) -> Void) async throws -> Void
     switch engine {
     case "phonon":
-        let phonon = try await Phonon.load(models: PhononModels.defaultDirectory, language: .english)
+        let phonon = try await PhononVoice.load()
         synth = { text, yield in for try await part in phonon.stream(text) { yield(part) } }
     case "kitten":
         let kitten = try await KittenSpeech.load(from: kittenFolder)
@@ -211,14 +210,14 @@ do {
         guard (3 ... 5).contains(args.count) else { usage("previews") }
         let dir = URL(filePath: args[2])
         // Phonon's voices, then Pocket's when its model folder is given.
-        let phonon = try await Phonon.load(models: PhononModels.defaultDirectory, language: .english)
-        for voice in phonon.voices {
+        let phonon = try await PhononVoice.load()
+        for voice in PhononVoice.names {
             try await phonon.setVoice(voice)
             var samples: [Float] = []
             for chunk in prepare(text: voiceSampleText(), urls: .domain) { for try await part in phonon.stream(chunk.text) { samples += part } }
             try writePreview(samples, to: dir.appending(path: "phonon/\(voice).m4a"))
         }
-        print("phonon: \(phonon.voices.count) voices")
+        print("phonon: \(PhononVoice.names.count) voices")
         if args.count > 3 {
             let folder = URL(filePath: args[3])
             let pocket = try await PocketSpeech.load(from: folder)
@@ -261,7 +260,7 @@ do {
         let voices = Array(args.dropFirst(4))
         if !voices.isEmpty {
             let dir = URL(filePath: args[3])
-            var phonon: Phonon?, kitten: KittenSpeech?
+            var phonon: PhononVoice?, kitten: KittenSpeech?
             try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
             for name in voices {
                 // "kitten/eleanor" is a Kitten voice, as Berang installs Kitten; any other name is a Phonon voice.
@@ -278,9 +277,9 @@ do {
                     } else {
                         if phonon == nil {
                             do {
-                                phonon = try await Phonon.load(models: PhononModels.defaultDirectory, language: .english)
+                                phonon = try await PhononVoice.load()
                             } catch {
-                                throw SayError(description: "Phonon isn't installed at \(PhononModels.defaultDirectory.path), so \(name) can't be recorded: \(error)")
+                                throw SayError(description: "Phonon couldn't record \(name). \(error)")
                             }
                         }
                         try await phonon!.setVoice(voice)
@@ -306,15 +305,15 @@ do {
         // Phonon by default; "kitten" or "kitten/<voice>" speaks with Kitten as Berang installs it.
         let kittenVoice = args.count == 5 && args[4].hasPrefix("kitten") ? args[4].split(separator: "/").dropFirst().first.map(String.init) ?? "eleanor" : nil
         var kitten: KittenSpeech?
-        var phonon: Phonon?
+        var phonon: PhononVoice?
         if let kittenVoice {
             let speech = try await KittenSpeech.load(from: kittenFolder)
             try await speech.setVoice(kittenVoice)
             kitten = speech
         } else {
-            phonon = try await Phonon.load(models: PhononModels.defaultDirectory, language: .english)
+            phonon = try await PhononVoice.load()
             // The app keeps the voice loaded, so the first utterance's setup is not part of a reading.
-            _ = try await phonon!.synthesize("This sentence warms the voice up.")
+            for try await _ in phonon!.stream("This sentence warms the voice up.") {}
         }
         var entries: [Entry] = [], firstWords: [Double] = []
         for (p, paragraph) in text.components(separatedBy: "\n\n").enumerated() where !paragraph.isEmpty {

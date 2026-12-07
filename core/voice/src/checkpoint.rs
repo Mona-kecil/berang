@@ -1,4 +1,4 @@
-use std::fs::{self, File};
+use std::fs::{self, File, OpenOptions};
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -34,9 +34,10 @@ pub(crate) fn client() -> Result<Client> {
 pub(crate) fn install_with<R: Read>(
     target: &Path,
     engine: &str,
+    lock_name: &str,
     assets: &[Asset],
     mut progress: impl FnMut(f64) -> bool,
-    legacy: impl Fn(&Asset) -> PathBuf,
+    legacy: impl Fn(&Asset) -> Option<PathBuf>,
     mut fetch: impl FnMut(&Asset) -> Result<R>,
 ) -> Result<()> {
     let root = target.parent().expect("checkpoint has a parent");
@@ -45,7 +46,11 @@ pub(crate) fn install_with<R: Read>(
         .expect("checkpoint has a name")
         .to_string_lossy();
     fs::create_dir_all(root)?;
-    let lock = File::create(root.join(".onnx-install.lock"))?;
+    let lock = OpenOptions::new()
+        .write(true)
+        .create(true)
+        .truncate(false)
+        .open(root.join(lock_name))?;
     lock.lock()?;
 
     let staging = root.join(format!(".{checkpoint}.partial"));
@@ -69,9 +74,10 @@ pub(crate) fn install_with<R: Read>(
             );
             let path = staging.join(&asset.path);
             fs::create_dir_all(path.parent().expect("asset has a parent"))?;
-            if !File::open(legacy(asset))
-                .is_ok_and(|file| stage(file, &path, asset, engine, |_| Ok(())).is_ok())
-            {
+            let reused = legacy(asset)
+                .and_then(|path| File::open(path).ok())
+                .is_some_and(|file| stage(file, &path, asset, engine, |_| Ok(())).is_ok());
+            if !reused {
                 let source = fetch(asset)
                     .with_context(|| format!("{engine} couldn't download. Try again."))?;
                 stage(source, &path, asset, engine, |size| {

@@ -1,5 +1,5 @@
+import CoreSpeech
 import Foundation
-import PhononTTS
 
 /// What the player reads with: an engine's model, conditioned on one of its voices.
 protocol Speech: AnyObject, Sendable {
@@ -8,7 +8,7 @@ protocol Speech: AnyObject, Sendable {
     func stream(_ text: String) -> AsyncThrowingStream<[Float], Error>
 }
 
-extension Phonon: Speech {}
+extension PhononVoice: Speech {}
 
 /// The voice engines Berang speaks with, each downloaded on first use.
 enum Engine: String, CaseIterable, Sendable {
@@ -33,7 +33,7 @@ enum Engine: String, CaseIterable, Sendable {
     /// The download, in bytes.
     var size: Int64 {
         switch self {
-        case .phonon: 137_000_000
+        case .phonon: PhononVoice.downloadSize
         case .kitten: KittenVoice.downloadSize
         case .pocket: PocketVoice.downloadSize
         }
@@ -41,7 +41,7 @@ enum Engine: String, CaseIterable, Sendable {
 
     var isInstalled: Bool {
         switch self {
-        case .phonon: PhononVoice.isInstalled
+        case .phonon: !PhononVoice.names.isEmpty
         case .kitten: KittenVoice.isInstalled
         case .pocket: PocketVoice.isInstalled
         }

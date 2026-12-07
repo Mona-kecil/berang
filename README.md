@@ -22,7 +22,7 @@ Prefer not to use Terminal? Download `Berang.zip` from the [latest release](http
 When Berang first opens, its window walks you through what it needs:
 
 1. **Let me read other apps**: Accessibility, so Berang can read the text in other apps. Click Allow. Berang opens System Settings and floats a small guide beside it: switch Berang on. If Berang isn't in the list, drag the guide's icon into it. When it's on, Berang comes back to the front.
-2. **Pick my voice.** Hear each one, then download its engine once: Kitten (32 MB, 10 voices), Phonon (137 MB, 38 voices), or Pocket (130 MB, 8 voices). Setup starts on Eleanor, a Kitten voice.
+2. **Pick my voice.** Hear each one, then download its engine once: Kitten (32 MB, 10 voices), Phonon (75 MB, 38 voices), or Pocket (130 MB, 8 voices). Setup starts on Eleanor, a Kitten voice.
 
 Berang asks for Screen Recording the first time you read a screen area or an app that draws its own text, with the same guide. After you switch it on, choose Quit & Reopen when macOS offers it.
 
@@ -86,7 +86,7 @@ In PDFs and Apple Books, Berang highlights the paragraph rather than the word. V
 ## Privacy
 
 Berang reads and speaks on your Mac. It uses the internet to download voice engines and check for updates.
-Berang checks the files against known fingerprints. [Phonon release](https://github.com/gradium-ai/xn-ptts/releases/tag/v0.7.1) · [Kitten model](https://huggingface.co/KittenML/kitten-tts-2-nano) · [Kitten word lists](https://huggingface.co/beshkenadze/kitten-tts-g2p) · [Pocket model](https://huggingface.co/lookbe/pocket-tts-onnx) · [Pocket voice embeddings](https://huggingface.co/mlx-community/pocket-tts)
+Berang checks the files against known fingerprints. [Phonon model](https://huggingface.co/gradium/phonon-31m-en) · [Phonon voices](https://huggingface.co/gradium/phonon-voices) · [Kitten model](https://huggingface.co/KittenML/kitten-tts-2-nano) · [Kitten word lists](https://huggingface.co/beshkenadze/kitten-tts-g2p) · [Pocket model](https://huggingface.co/lookbe/pocket-tts-onnx) · [Pocket voice embeddings](https://huggingface.co/mlx-community/pocket-tts)
 
 Berang checks for a new version once a day. The check sends nothing about you or your Mac. [Berang releases](https://github.com/Mona-kecil/berang/releases)
 
@@ -100,7 +100,7 @@ Berang asks for two permissions.
 Quit Berang from the menu bar, then delete:
 
 - Berang from your Applications folder.
-- The Phonon voice engine, about 300 MB, in `~/Library/Application Support/PhononTTS`.
+- The Phonon voice engine in `~/Library/Application Support/PhononTTS`. The CPU voice takes about 75 MB in `cpu-31m-en`. Earlier Core ML installs take about 300 MB in `models` and still work offline.
 - The Kitten and Pocket voice engines, if you downloaded them, in `~/Library/Application Support/Berang`.
 - Your reading positions, speed, and update settings, in `~/Library/Preferences/io.github.mona-kecil.berang.plist`.
 - Downloaded updates and other caches, in `~/Library/Caches/io.github.mona-kecil.berang`.
@@ -231,6 +231,11 @@ With `CloseOnGrant = FALSE`, the guide stays after the check sees access on, and
 With `KittenPublishWhole = FALSE` or `PocketPublishWhole = FALSE`, TLC reports the corresponding voice as ready
 while its files are still being staged. Berang checks each file's size and SHA-256 before publishing the directory
 with one rename.
+
+With `PublishPhononAtomically = FALSE`, TLC finds an interrupted Phonon download that appears installed. With
+`VerifyPhononDownload = FALSE`, it finds a corrupt Phonon checkpoint that appears installed. With
+`SerializePhononInstall = FALSE`, a second installer can replace a staged file after verification. Rust holds a lock
+while it downloads and checks the files and publishes the checkpoint with one rename.
 
 ### Pocket stream model
 

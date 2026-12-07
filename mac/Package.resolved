@@ -1,5 +1,5 @@
 {
-  "originHash" : "ad699b97d5c197abf57cc3027fe125f221567695722c735e0e431d2f6ba11e4a",
+  "originHash" : "b7cbc8051efc79e3684e8e7d7ddb232d8753fb7ddd9a0f221e619f8e984c099d",
   "pins" : [
     {
       "identity" : "sparkle",
@@ -8,15 +8,6 @@
       "state" : {
         "revision" : "ab7d71291238df6e0492143b120c9b696a35f603",
         "version" : "2.10.1"
-      }
-    },
-    {
-      "identity" : "xn-ptts",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/gradium-ai/xn-ptts.git",
-      "state" : {
-        "revision" : "5f9522b3e245846d312caaeb460d3dcae5d1a991",
-        "version" : "0.7.1"
       }
     }
   ],

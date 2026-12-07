@@ -51,7 +51,7 @@ struct VoiceWork: Sendable {
     }
 }
 
-final class VoiceProgress: PocketProgress, KittenProgress {
+final class VoiceProgress: PocketProgress, KittenProgress, PhononProgress {
     let updates: AsyncStream<Double>.Continuation
 
     init(updates: AsyncStream<Double>.Continuation) { self.updates = updates }
@@ -63,7 +63,7 @@ final class VoiceProgress: PocketProgress, KittenProgress {
     }
 }
 
-final class VoiceSamples: PocketSamples, KittenSamples {
+final class VoiceSamples: PocketSamples, KittenSamples, PhononSamples {
     let cancelled = Mutex(false)
     let continuation: AsyncThrowingStream<[Float], Error>.Continuation
 

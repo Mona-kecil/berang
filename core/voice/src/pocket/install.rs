@@ -47,9 +47,10 @@ pub fn install(root: &Path, progress: impl FnMut(f64) -> bool) -> Result<()> {
     checkpoint::install_with(
         &folder(root),
         "Pocket",
+        ".onnx-install.lock",
         &ASSETS,
         progress,
-        |asset| root.join(LEGACY).join(&asset.path),
+        |asset| Some(root.join(LEGACY).join(&asset.path)),
         |asset| {
             let base = if asset.source == "embedding" {
                 VOICE_URL

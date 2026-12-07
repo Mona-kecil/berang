@@ -16,6 +16,10 @@ serde_json = "1"
 quick-xml = "0.37"
 miniz_oxide = "0.8"
 
+[workspace.dependencies.ptts]
+git = "https://github.com/gradium-ai/xn-ptts.git"
+rev = "5f9522b3e245846d312caaeb460d3dcae5d1a991"
+
 [profile.release]
 lto = true
 codegen-units = 1
