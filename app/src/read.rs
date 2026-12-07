@@ -3,7 +3,7 @@
 use std::path::Path;
 use std::time::Instant;
 
-use berang_session::{Command, Event, Failure, Options, Page, Session, Source};
+use berang_session::{Command, Event, Failure, Options, Page, Permission, Session, Source};
 use berang_voice::audio::Gate;
 use gpui::App;
 
@@ -23,15 +23,15 @@ use crate::platform::linux::geometry::Track;
 #[cfg(target_os = "windows")]
 pub type Target = crate::platform::windows::grab::Target;
 #[cfg(target_os = "macos")]
-pub type Target = ();
+pub type Target = crate::platform::macos::frontmost::Target;
 
 pub struct Capture {
-    /// Linux reads only the app in front, so a read without one says why.
-    #[cfg(target_os = "linux")]
+    /// Linux and the Mac read only the app in front, so a read without one says why.
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
     pub target: Result<Target, String>,
-    #[cfg(not(target_os = "linux"))]
+    #[cfg(target_os = "windows")]
     pub target: Option<Target>,
-    #[cfg(not(target_os = "linux"))]
+    #[cfg(target_os = "windows")]
     pub clipboard: String,
     pub requested: Instant,
 }
@@ -140,7 +140,18 @@ impl Reader {
                 id,
                 source: Source::WindowRequest(tag),
             } => {
-                let result = if self
+                // The permission guide is a later slice: until then Berang says where to turn Accessibility on.
+                #[cfg(target_os = "macos")]
+                let untrusted = (!crate::platform::macos::grab::trusted()).then(|| Failure {
+                    message: crate::platform::macos::grab::NOT_TRUSTED.to_owned(),
+                    permission: Some(Permission::Accessibility),
+                    transient: false,
+                });
+                #[cfg(not(target_os = "macos"))]
+                let untrusted: Option<Failure> = None;
+                let result = if let Some(failure) = untrusted {
+                    Err(failure)
+                } else if self
                     .pending
                     .as_ref()
                     .is_some_and(|(pending, _)| *pending == tag)
@@ -240,7 +251,9 @@ fn spawn_grabber(
             }
             #[cfg(target_os = "linux")]
             let result = linux_page(&mut grabber, id, capture, &gate, &track);
-            #[cfg(not(target_os = "linux"))]
+            #[cfg(target_os = "macos")]
+            let result = mac_page(id, capture, &gate);
+            #[cfg(target_os = "windows")]
             let result = text_page(
                 #[cfg(target_os = "windows")]
                 &mut grabber,
@@ -342,15 +355,82 @@ fn unreadable(
     }
 }
 
-#[cfg(not(target_os = "linux"))]
+/// ReadApp.tla: the app in front when Read was pressed is read through the Accessibility API. Nothing is read when
+/// that fails, because the clipboard and the highlighted text outlive what the user was looking at.
+#[cfg(target_os = "macos")]
+fn mac_page(id: u64, capture: Capture, gate: &Gate) -> Result<Option<Page>, Failure> {
+    use crate::platform::macos::{geometry, grab};
+
+    let target = capture.target.map_err(Failure::from)?;
+    let started = std::time::Instant::now();
+    let read = grab::grab(&target, gate);
+    crate::log(&format!(
+        "Accessibility read of {} took {:.0} ms",
+        target.name,
+        started.elapsed().as_secs_f64() * 1000.0
+    ));
+    if gate.stopped() {
+        return Ok(None);
+    }
+    let grabbed = match read {
+        Ok(grabbed) => grabbed,
+        Err(grab::GrabError::Cancelled) => return Ok(None),
+        Err(error) => {
+            crate::log(&format!("couldn't read {}: {error}", target.name));
+            return Err(Failure {
+                permission: matches!(error, grab::GrabError::NotTrusted)
+                    .then_some(Permission::Accessibility),
+                message: error.to_string(),
+                transient: false,
+            });
+        }
+    };
+    if grabbed.blocks.is_empty() {
+        return Err(format!("{} shows no text to read.", grabbed.app).into());
+    }
+    crate::log(&format!(
+        "captured {} blocks in {:.0} ms, starting at {} ({:?}): {:?}",
+        grabbed.blocks.len(),
+        capture.requested.elapsed().as_secs_f64() * 1000.0,
+        grabbed.start.block,
+        grabbed.start.point,
+        grabbed.blocks[grabbed.start.block as usize]
+            .chars()
+            .take(80)
+            .collect::<String>(),
+    ));
+    let key = grabbed.address.clone().or_else(|| {
+        target
+            .bundle
+            .as_ref()
+            .map(|bundle| format!("{bundle} {}", grabbed.window))
+    });
+    let titled = !grabbed.window.is_empty();
+    geometry::begin(id, grabbed.geometry);
+    Ok(Some(Page {
+        title: if titled {
+            grabbed.window
+        } else {
+            grabbed.app.clone()
+        },
+        subtitle: titled.then_some(grabbed.app),
+        key,
+        blocks: grabbed.blocks,
+        start: grabbed.start.block,
+        resume: grabbed.start.point == berang_text::page::start::StartPoint::Screen
+            && grabbed.start.block == 0,
+        selection: None,
+    }))
+}
+
+#[cfg(target_os = "windows")]
 fn text_page(
-    #[cfg(target_os = "windows")] grabber: &mut Option<crate::platform::windows::grab::Grabber>,
+    grabber: &mut Option<crate::platform::windows::grab::Grabber>,
     capture: Capture,
     gate: &Gate,
 ) -> Result<Option<Page>, Failure> {
     let title = "Clipboard";
     let text = capture.clipboard;
-    #[cfg(target_os = "windows")]
     let (title, text) = if let Some(target) = capture.target {
         let result = (|| {
             if grabber.is_none() {
@@ -370,8 +450,6 @@ fn text_page(
     } else {
         (title, text)
     };
-    #[cfg(target_os = "macos")]
-    let _ = capture.target;
     if gate.stopped() {
         return Ok(None);
     }

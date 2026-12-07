@@ -5,31 +5,33 @@
 //! is `native`: prepare the window so it is transparent, clicks pass through, and it never takes focus; cover the
 //! viewport; hide. Nothing eases, as in `Highlight.draw`.
 //!
-//! macOS has no rectangle source yet (M1). In a debug build, `--test-highlight` draws fixed test rectangles
-//! instead (`grid`). Windows (W3) and Linux (the layer-shell highlight in `platform/linux`) fill in `locate` and
-//! `native`, and share `line_shape` and `Overlay`. Until Linux moves over, `main.rs` sends the session's words to
-//! `platform/linux/layer.rs` there and not to this module, so no second overlay opens.
+//! On the Mac, `locate` asks the app where the words are drawn (`platform::macos::geometry`), and asks again every
+//! tick while a word is heard, so the highlight follows the page as it scrolls. Windows (W3) and Linux (the
+//! layer-shell highlight in `platform/linux`) fill in `locate` and `native`, and share `line_shape` and `Overlay`.
+//! Until Linux moves over, `main.rs` sends the session's words to `platform/linux/layer.rs` there and not to this
+//! module, so no second overlay opens.
 
 #![cfg_attr(
-    not(all(target_os = "macos", debug_assertions)),
+    not(target_os = "macos"),
     allow(
         dead_code,
-        reason = "only the macOS test rectangles produce marks until Windows (W3) and Linux plug in theirs"
+        reason = "only the Mac locates words until Windows (W3) and Linux plug in theirs"
     )
 )]
 
-#[cfg(all(target_os = "macos", debug_assertions))]
-pub mod grid;
-mod shape;
+pub(crate) mod shape;
 mod view;
 
 use berang_text::speakable::SourceSpan;
+use std::time::Duration;
+
 use gpui::{
-    App, AppContext as _, Bounds, Global, Rgba, WindowBackgroundAppearance, WindowBounds,
+    App, AppContext as _, Bounds, Global, Rgba, Task, WindowBackgroundAppearance, WindowBounds,
     WindowHandle, WindowKind, WindowOptions, point, px, rgb, size,
 };
 
-use view::{Marks, Overlay};
+pub(crate) use view::Marks;
+use view::Overlay;
 
 #[cfg(target_os = "macos")]
 use crate::platform::macos::overlay as native;
@@ -48,9 +50,13 @@ mod native {
     }
 }
 
-/// The sentence and word being heard, as ranges of one block's text.
+/// How often the Mac asks where the sentence is, so the highlight follows the page while it scrolls.
+const TICK: Duration = Duration::from_millis(100);
+
+/// The sentence and word being heard, as ranges of one block's text, in the page the session asked for as `page`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Spot {
+    pub page: u64,
     pub block: u32,
     pub sentence: SourceSpan,
     pub word: Option<SourceSpan>,
@@ -61,6 +67,9 @@ struct Highlight {
     window: Option<WindowHandle<Overlay>>,
     opening: bool,
     marks: Option<Marks>,
+    /// The word being heard, until the highlight is hidden.
+    spot: Option<Spot>,
+    ticker: Option<Task<()>>,
 }
 
 impl Global for Highlight {}
@@ -70,11 +79,32 @@ pub fn init(cx: &mut App) {
 }
 
 pub fn show(spot: Spot, cx: &mut App) {
+    cx.global_mut::<Highlight>().spot = Some(spot);
     set(locate(&spot), cx);
+    if cfg!(target_os = "macos") && cx.global::<Highlight>().ticker.is_none() {
+        let ticker = cx.spawn(async move |cx| {
+            loop {
+                cx.background_executor().timer(TICK).await;
+                cx.update(tick);
+            }
+        });
+        cx.global_mut::<Highlight>().ticker = Some(ticker);
+    }
 }
 
 pub fn hide(cx: &mut App) {
+    let state = cx.global_mut::<Highlight>();
+    state.spot = None;
+    state.ticker = None;
     set(None, cx);
+}
+
+/// Asks again where the word being heard is. It moves when the page scrolls, and it hides when another app is in
+/// front.
+fn tick(cx: &mut App) {
+    if let Some(spot) = cx.global::<Highlight>().spot {
+        set(locate(&spot), cx);
+    }
 }
 
 /// The color the app uses for what it marks: the system accent where there is one.
@@ -83,12 +113,12 @@ fn accent() -> Rgba {
 }
 
 /// Where the sentence and word are on screen, or none when they aren't known or can't be seen.
-#[cfg(all(target_os = "macos", debug_assertions))]
+#[cfg(target_os = "macos")]
 fn locate(spot: &Spot) -> Option<Marks> {
-    grid::marks(spot)
+    crate::platform::macos::geometry::locate(spot)
 }
 
-#[cfg(not(all(target_os = "macos", debug_assertions)))]
+#[cfg(not(target_os = "macos"))]
 fn locate(_: &Spot) -> Option<Marks> {
     None
 }

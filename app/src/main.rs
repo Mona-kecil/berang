@@ -1,4 +1,4 @@
-#[cfg(not(target_os = "linux"))]
+#[cfg(target_os = "windows")]
 mod clipboard;
 mod data;
 mod files;
@@ -108,13 +108,14 @@ fn read(
     #[cfg(target_os = "linux")]
     let target = platform::linux::grab::frontmost().map_err(|error| format!("{error:#}"));
     #[cfg(target_os = "macos")]
-    let target = None;
-    #[cfg(not(target_os = "linux"))]
+    let target = platform::macos::frontmost::current()
+        .ok_or_else(|| "Click the app you want to hear, then choose Read again.".to_owned());
+    #[cfg(target_os = "windows")]
     let clipboard = clipboard::text(cx).unwrap_or_default();
     cx.global_mut::<Shell>().reader.read(
         Capture {
             target,
-            #[cfg(not(target_os = "linux"))]
+            #[cfg(target_os = "windows")]
             clipboard,
             requested,
         },
@@ -179,12 +180,13 @@ fn session_event(event: Event, cx: &mut App) {
         }
         #[cfg(not(target_os = "linux"))]
         Event::Highlight {
+            page,
             block,
             sentence,
             word,
-            ..
         } => highlight::show(
             highlight::Spot {
+                page,
                 block,
                 sentence,
                 word,
@@ -194,6 +196,10 @@ fn session_event(event: Event, cx: &mut App) {
         #[cfg(not(target_os = "linux"))]
         Event::HideHighlight => highlight::hide(cx),
         Event::Positions(bytes) => cx.global::<Shell>().data.store_positions(&bytes),
+        #[cfg(target_os = "macos")]
+        Event::DiscardPage => platform::macos::geometry::clear(),
+        #[cfg(target_os = "macos")]
+        Event::Scroll { page, block } => platform::macos::geometry::scroll(page, block),
         #[cfg(target_os = "linux")]
         Event::Highlight {
             page, block, word, ..
@@ -343,10 +349,10 @@ fn main() {
     let mut args = std::env::args().skip(1);
     let mut log_file = None;
     let mut open_window = false;
+    #[cfg(all(target_os = "macos", debug_assertions))]
+    let mut read_after = None;
     #[cfg(target_os = "linux")]
     let (mut send_read, mut shortcut) = (false, platform::linux::shortcut::DEFAULT_TRIGGER.into());
-    #[cfg(all(target_os = "macos", debug_assertions))]
-    let mut test_highlight = false;
     #[cfg(any(target_os = "linux", target_os = "windows"))]
     let mut save_page = None;
     while let Some(flag) = args.next() {
@@ -364,10 +370,13 @@ fn main() {
                         std::process::exit(2);
                     });
             }
+            // Reads the app in front after a delay, so a test can bring a window forward first.
             #[cfg(all(target_os = "macos", debug_assertions))]
-            "--test-highlight" => {
-                highlight::grid::enable();
-                test_highlight = true;
+            "--read-after" => {
+                read_after = args
+                    .next()
+                    .and_then(|seconds| seconds.parse::<f64>().ok())
+                    .map(std::time::Duration::from_secs_f64);
             }
             "--log" => log_file = args.next().map(PathBuf::from),
             #[cfg(any(target_os = "linux", target_os = "windows"))]
@@ -441,6 +450,8 @@ fn main() {
             initialize(data, reader, cx);
             Reader::observe(events, cx);
             cx.set_activation_policy(gpui::ActivationPolicy::Accessory);
+            #[cfg(target_os = "macos")]
+            platform::macos::frontmost::watch();
             tray::install(cx);
             #[cfg(target_os = "linux")]
             platform::linux::shortcut::install(cx, instance, shortcut);
@@ -448,8 +459,12 @@ fn main() {
                 run(Command::ShowWindow, cx);
             }
             #[cfg(all(target_os = "macos", debug_assertions))]
-            if test_highlight {
-                send(SessionCommand::ReadText(highlight::grid::sample()), cx);
+            if let Some(delay) = read_after {
+                cx.spawn(async move |cx| {
+                    cx.background_executor().timer(delay).await;
+                    cx.update(|cx| run(Command::Read, cx));
+                })
+                .detach();
             }
         });
 }

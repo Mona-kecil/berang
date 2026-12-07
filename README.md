@@ -157,6 +157,14 @@ during development. Once Berang is running, choose **Open Berang** from the tray
 Type or paste text and choose **Read Aloud**, or open a PDF, EPUB, or text file. Opening or dropping
 a file prepares it for reading. Select **Read File** to start.
 
+On the Mac, choose **Read** in the menu bar to read the app you were last in. The GPUI app reads it through the
+Accessibility API (`app/src/platform/macos`) and starts at the selected text, the paragraph you clicked, or the first
+paragraph on screen, as the Swift app does. It reads web pages in Safari and Chrome, TextEdit, and other apps that
+expose their text; PDF and image files, screen areas, and text an app draws itself wait for later slices. Without
+Accessibility access, the player says where to turn it on. In a debug build, `--read-after SECONDS` reads the app in front after a delay, so a test can bring a window forward first.
+Chrome answers the highlight's word queries with an empty rectangle, so there it marks the paragraph instead of the
+sentence and word.
+
 Kitten and Pocket need ONNX Runtime. On Apple silicon, run
 `core/fetch-onnx-runtime.sh /tmp/berang-onnx` and set
 `ORT_DYLIB_PATH=/tmp/berang-onnx/libonnxruntime.dylib` before launching. On Linux and Windows,
