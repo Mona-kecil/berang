@@ -70,6 +70,14 @@ pub(crate) fn file_page(path: &Path, blocks: Vec<String>, start: u32) -> Result<
 }
 
 fn pdf_blocks(path: &Path) -> Result<Vec<String>> {
+    // PDFKit reads the lines as the Swift app does, and copes with more files than pdf-extract.
+    #[cfg(target_os = "macos")]
+    if let Some(lines) = crate::platform::macos::pdfkit::read_lines(path) {
+        return Ok(pdf::pdf_paragraphs(&lines.pages, &lines.heights, true)
+            .into_iter()
+            .map(|paragraph| paragraph.text)
+            .collect());
+    }
     // pdf-extract assumes some PDF objects exist. Contain its panics on malformed files.
     let decoded = std::panic::catch_unwind(|| -> Result<PdfPages> {
         let mut doc = Document::load(path)?;
@@ -192,6 +200,18 @@ mod tests {
         assert_eq!(title(Path::new("/books/River.final.pdf")), "River.final");
         assert_eq!(title(Path::new("/books/River")), "River");
         assert_eq!(title(Path::new("/books/.notes")), ".notes");
+    }
+
+    /// Dropping a book on the window opens it after its cover and contents, the way the core reads it.
+    #[test]
+    fn an_epub_starts_where_its_text_starts() {
+        let fixture = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../mac/Tests/TextGrabTests/Pages/fixtures/otters.epub");
+        let page = parse(&fixture).unwrap();
+        assert_eq!(page.title, "otters");
+        assert_eq!(page.start, 2);
+        assert!(page.resume);
+        assert!(page.blocks[2..].iter().any(|text| text.contains("otters")));
     }
 
     #[test]

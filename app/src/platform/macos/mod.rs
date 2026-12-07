@@ -1,13 +1,17 @@
 //! What the Mac app does with AppKit and the Accessibility API: reading other apps (`grab`, `geometry`), the
-//! highlight's window (`overlay`), and helpers the player shares.
+//! highlight's window (`overlay`), and helpers the player shares. Files and pictures of text come from PDFKit,
+//! Vision, and ScreenCaptureKit (`pdfkit`, `ocr`, `screen`, `document`).
 
 pub mod capture;
+mod document;
 pub mod element;
 pub mod frontmost;
 pub mod geometry;
 pub mod grab;
 pub mod ocr;
 pub mod overlay;
+pub mod pdfkit;
+pub mod screen;
 
 use gpui::{Bounds, Pixels, Window, point, px, size};
 use objc2::MainThreadMarker;

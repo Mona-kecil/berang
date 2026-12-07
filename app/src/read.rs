@@ -14,6 +14,8 @@ pub(crate) enum Reply {
     Captured(u64, Result<Option<Page>, Failure>),
     #[cfg(any(target_os = "linux", target_os = "macos"))]
     Recognizing(u64),
+    #[cfg(target_os = "macos")]
+    AskedScreenRecording,
     Parsed(u64, Result<Page, String>),
     ClipFinished(u64, bool),
 }
@@ -85,6 +87,8 @@ impl Reader {
             replies.clone(),
             #[cfg(target_os = "linux")]
             track.clone(),
+            #[cfg(target_os = "macos")]
+            data.preferences.asked_screen_recording,
         );
         #[cfg(target_os = "linux")]
         let ocr_root = data.paths.ocr.clone().expect("OCR path");
@@ -122,6 +126,12 @@ impl Reader {
                     }
                     #[cfg(any(target_os = "linux", target_os = "macos"))]
                     Reply::Recognizing(id) => crate::send(Command::Recognizing { id }, cx),
+                    #[cfg(target_os = "macos")]
+                    Reply::AskedScreenRecording => {
+                        let shell = cx.global_mut::<crate::Shell>();
+                        shell.data.preferences.asked_screen_recording = true;
+                        shell.data.store_preferences();
+                    }
                     Reply::Parsed(id, result) => crate::send(Command::Staged { id, result }, cx),
                     Reply::ClipFinished(id, played) => {
                         let reader = &mut cx.global_mut::<crate::Shell>().reader;
@@ -286,9 +296,12 @@ impl Reader {
 fn spawn_grabber(
     replies: async_channel::Sender<Reply>,
     #[cfg(target_os = "linux")] track: Track,
+    #[cfg(target_os = "macos")] asked_screen_recording: bool,
 ) -> std::sync::mpsc::Sender<(u64, Capture, Gate)> {
     let (sender, queue) = std::sync::mpsc::channel::<(u64, Capture, Gate)>();
     std::thread::spawn(move || {
+        #[cfg(target_os = "macos")]
+        let mut asked_screen = asked_screen_recording;
         // Accessibility stays on while Berang runs, so an app started afterwards exposes its tree.
         #[cfg(target_os = "linux")]
         let mut grabber = crate::platform::linux::grab::Grabber::connect()
@@ -304,7 +317,7 @@ fn spawn_grabber(
             #[cfg(target_os = "linux")]
             let result = linux_page(&mut grabber, id, capture, &gate, &track);
             #[cfg(target_os = "macos")]
-            let result = mac_page(id, capture, &gate);
+            let result = mac_page(id, capture, &gate, &replies, &mut asked_screen);
             #[cfg(target_os = "windows")]
             let result = text_page(
                 #[cfg(target_os = "windows")]
@@ -408,9 +421,18 @@ fn unreadable(
 }
 
 /// ReadApp.tla: the app in front when Read was pressed is read through the Accessibility API. Nothing is read when
-/// that fails, because the clipboard and the highlighted text outlive what the user was looking at.
+/// that fails, because the clipboard and the highlighted text outlive what the user was looking at. An app that shows
+/// no text, because it draws it, is read by recognizing the screen.
 #[cfg(target_os = "macos")]
-fn mac_page(id: u64, capture: Capture, gate: &Gate) -> Result<Option<Page>, Failure> {
+fn mac_page(
+    id: u64,
+    capture: Capture,
+    gate: &Gate,
+    replies: &async_channel::Sender<Reply>,
+    asked_screen: &mut bool,
+) -> Result<Option<Page>, Failure> {
+    use berang_text::page::start::{Start, StartPoint};
+
     use crate::platform::macos::{geometry, grab};
 
     let target = capture.target.map_err(Failure::from)?;
@@ -437,16 +459,31 @@ fn mac_page(id: u64, capture: Capture, gate: &Gate) -> Result<Option<Page>, Fail
             });
         }
     };
-    if grabbed.blocks.is_empty() {
-        return Err(format!("{} shows no text to read.", grabbed.app).into());
-    }
+    let recognized = grabbed.blocks.is_empty();
+    let (blocks, start) = if recognized {
+        let frame = grabbed.geometry.viewport_frame();
+        let blocks = recognize(&grabbed.app, frame, id, replies, asked_screen)?;
+        if gate.stopped() {
+            return Ok(None);
+        }
+        // Recognized text has no highlight, so nothing keeps the window.
+        (
+            blocks,
+            Start {
+                block: 0,
+                point: StartPoint::Screen,
+            },
+        )
+    } else {
+        (grabbed.blocks, grabbed.start)
+    };
     crate::log(&format!(
         "captured {} blocks in {:.0} ms, starting at {} ({:?}): {:?}",
-        grabbed.blocks.len(),
+        blocks.len(),
         capture.requested.elapsed().as_secs_f64() * 1000.0,
-        grabbed.start.block,
-        grabbed.start.point,
-        grabbed.blocks[grabbed.start.block as usize]
+        start.block,
+        start.point,
+        blocks[start.block as usize]
             .chars()
             .take(80)
             .collect::<String>(),
@@ -458,7 +495,9 @@ fn mac_page(id: u64, capture: Capture, gate: &Gate) -> Result<Option<Page>, Fail
             .map(|bundle| format!("{bundle} {}", grabbed.window))
     });
     let titled = !grabbed.window.is_empty();
-    geometry::begin(id, grabbed.geometry);
+    if !recognized {
+        geometry::begin(id, grabbed.geometry);
+    }
     Ok(Some(Page {
         title: if titled {
             grabbed.window
@@ -467,12 +506,48 @@ fn mac_page(id: u64, capture: Capture, gate: &Gate) -> Result<Option<Page>, Fail
         },
         subtitle: titled.then_some(grabbed.app),
         key,
-        blocks: grabbed.blocks,
-        start: grabbed.start.block,
-        resume: grabbed.start.point == berang_text::page::start::StartPoint::Screen
-            && grabbed.start.block == 0,
+        blocks,
+        start: start.block,
+        resume: start.point == StartPoint::Screen && start.block == 0,
         selection: None,
     }))
+}
+
+/// The text of an app that draws it, read from the screen where its window is. Screen Recording is asked for once;
+/// after that the failure says where to turn it on.
+#[cfg(target_os = "macos")]
+fn recognize(
+    app: &str,
+    frame: Option<berang_text::page::start::Rect>,
+    id: u64,
+    replies: &async_channel::Sender<Reply>,
+    asked_screen: &mut bool,
+) -> Result<Vec<String>, Failure> {
+    use crate::platform::macos::screen;
+
+    let nothing = || Failure::from(format!("{app} shows no text to read."));
+    let frame = frame.ok_or_else(nothing)?;
+    if !screen::allowed() {
+        if !std::mem::replace(asked_screen, true) {
+            screen::request();
+            let _ = replies.try_send(Reply::AskedScreenRecording);
+        }
+        return Err(screen::drawn_text_failure(app));
+    }
+    let _ = replies.try_send(Reply::Recognizing(id));
+    let blocks: Vec<String> = screen::read(frame)
+        .map_err(|error| {
+            crate::log(&format!("screen recognition failed: {error:#}"));
+            Failure::from(error.to_string())
+        })?
+        .into_iter()
+        .map(|paragraph| paragraph.text)
+        .collect();
+    if blocks.is_empty() {
+        Err(nothing())
+    } else {
+        Ok(blocks)
+    }
 }
 
 #[cfg(target_os = "windows")]
