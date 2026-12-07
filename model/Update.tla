@@ -16,18 +16,20 @@
 \*   - Phonon removed its folder and then copied the new one in file by file.
 \* Check: java -cp tla2tools.jar tlc2.TLC -config Update.cfg Update.tla
 EXTENDS Naturals, Sequences
-CONSTANTS Fixed
+CONSTANTS Fixed, KittenPublishWhole
 
 Engines == {"phonon", "kitten", "pocket"}
 \* What an engine's install writes, in order.
 Steps(e) ==
     CASE e = "pocket" -> <<"weights", "voices", "manifest">>
-      [] e = "kitten" -> <<"weights", "lexicon folder", "lexicon", "lexicon manifest">>
+      [] e = "kitten" -> <<"model staged", "phonemizer staged", "verified directory published">>
       [] e = "phonon" -> IF Fixed THEN <<"bundle">> ELSE <<"bundle.json", "every file begun", "every file whole">>
 \* The step whose file Berang takes as proof the engine is installed.
 Proof(e) ==
-    IF Fixed THEN Len(Steps(e))
-    ELSE CASE e = "pocket" -> 1 [] e = "kitten" -> 2 [] e = "phonon" -> 2
+    CASE e = "kitten" -> IF KittenPublishWhole THEN Len(Steps(e)) ELSE 1
+      [] Fixed -> Len(Steps(e))
+      [] e = "pocket" -> 1
+      [] e = "phonon" -> 2
 
 VARIABLES running, reading, written, fetching, version, feed, updater, archive, installedFrom, automatic
 vars == <<running, reading, written, fetching, version, feed, updater, archive, installedFrom, automatic>>
@@ -129,6 +131,7 @@ Next ==
 \* Once its download stops, an engine that looks installed is whole, so it reads. One that isn't whole offers its
 \* download again.
 InstalledMeansWhole == \A e \in Engines : Installed(e) /\ fetching # e => Whole(e)
+KittenVisibleMeansWhole == Installed("kitten") => Whole("kitten")
 \* Only a build with both signatures intact replaces the app.
 OnlySignedBuilds == installedFrom \in {"release", "signed"}
 \* An update never goes back to an older build.

@@ -7,6 +7,7 @@ publish.workspace = true
 
 [dependencies]
 fancy-regex.workspace = true
+regex = "1"
 serde.workspace = true
 serde_json.workspace = true
 quick-xml.workspace = true

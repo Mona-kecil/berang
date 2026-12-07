@@ -14,30 +14,24 @@ let package = Package(
     targets: [
         // The Rust core. core/build-apple.sh makes both from core/ffi, so run it before building.
         .binaryTarget(name: "BerangCoreFFI", path: "Generated/BerangCoreFFI.xcframework"),
-        .target(name: "BerangCore", dependencies: ["BerangCoreFFI"], path: "Generated/BerangCore"),
+        .target(name: "BerangCore", dependencies: ["BerangCoreFFI"], path: "Generated/BerangCore",
+                linkerSettings: [.linkedFramework("Security"), .linkedFramework("SystemConfiguration")]),
         .target(name: "TextGrab", dependencies: ["BerangCore"]),
         .target(name: "Timeline", dependencies: ["BerangCore"]),
-        .target(name: "Heteronyms"),
-        .target(name: "Kitten", dependencies: [
-            "Heteronyms",
-            .product(name: "MLX", package: "mlx-swift"), .product(name: "MLXNN", package: "mlx-swift"),
-            .product(name: "MLXFast", package: "mlx-swift"), .product(name: "MLXAudioCore", package: "mlx-audio-swift"),
-            .product(name: "MLXAudioTTS", package: "mlx-audio-swift"), .product(name: "HuggingFace", package: "swift-huggingface"),
-        ]),
+        .target(name: "KittenSpeech", dependencies: ["BerangCore"]),
         .executableTarget(name: "berang-grab", dependencies: ["TextGrab", "BerangCore"]),
         .executableTarget(name: "page-viewer"),
         .executableTarget(name: "berang-say", dependencies: [
-            "BerangCore", "Kitten", .product(name: "ptts", package: "xn-ptts"),
-            .product(name: "MLXAudioTTS", package: "mlx-audio-swift"), .product(name: "HuggingFace", package: "swift-huggingface"),
+            "BerangCore", "KittenSpeech", .product(name: "ptts", package: "xn-ptts"),
+            .product(name: "MLXAudioTTS", package: "mlx-audio-swift"), .product(name: "MLX", package: "mlx-swift"),
         ]),
         .executableTarget(name: "Berang", dependencies: [
-            "BerangCore", "TextGrab", "Timeline", "Kitten", .product(name: "ptts", package: "xn-ptts"),
+            "BerangCore", "TextGrab", "Timeline", "KittenSpeech", .product(name: "ptts", package: "xn-ptts"),
             .product(name: "MLXAudioTTS", package: "mlx-audio-swift"), .product(name: "HuggingFace", package: "swift-huggingface"),
-            .product(name: "Sparkle", package: "Sparkle"),
+            .product(name: "Sparkle", package: "Sparkle"), .product(name: "MLX", package: "mlx-swift"),
         ]),
         .testTarget(name: "BerangCoreTests", dependencies: ["BerangCore"]),
         .testTarget(name: "TextGrabTests", dependencies: ["TextGrab", "BerangCore"], exclude: ["Pages"]),
         .testTarget(name: "TimelineTests", dependencies: ["Timeline", "BerangCore"]),
-        .testTarget(name: "HeteronymsTests", dependencies: ["Heteronyms"]),
     ]
 )

@@ -4,6 +4,7 @@ use berang_text::speakable::{self, Chunk, SourceSpan, UrlStyle};
 
 mod files;
 mod keys;
+mod kitten;
 mod page;
 
 uniffi::setup_scaffolding!();

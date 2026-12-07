@@ -1,0 +1,10 @@
+[
+  {"path":"kitten_tts_2_nano_en.onnx","size":17364795,"sha256":"3a63a18b3f5cb1dbd99d7f53cb60fdb995e23a21e98d21f9f32d378668dab98e"},
+  {"path":"config.json","size":21108,"sha256":"165db76ea801f743b41ab922bdb50d0fcd40ea2b03db1dd0c9c3ce240cf73db7"},
+  {"path":"vocab.json","size":1313,"sha256":"f96ba7baac25095152c28d9d23bca33685cd7411aad802f9fb1c9a3d2b06d046"},
+  {"path":"voices_en.npz","size":5224846,"sha256":"8dd673489b0130f23dd32d8c8b7cd49cf454cad029eaa6f0cd8c0f386c374e3e"},
+  {"path":"us_bart.safetensors","size":3011692,"sha256":"dc4a02e62d4fcb4bb4097ecf00db89b8e1a12a549a52ab6adfbba220b80a55c5","g2p":true},
+  {"path":"us_bart_config.json","size":1257,"sha256":"8deb3537fb29c63cd9f20d75515ae06e4c92f1b6db0703a2d45bca95b33a53a4","g2p":true},
+  {"path":"us_gold.json","size":3001196,"sha256":"8507f89840f0813b10cf584740942f58e9cc9ad3660e24088b442ab0a6b126be","g2p":true},
+  {"path":"us_silver.json","size":3105352,"sha256":"ea0e1abca0c9b18fb0d3402034633a337154a3153e9a9f49f97d668c908e140c","g2p":true}
+]

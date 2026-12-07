@@ -14,20 +14,18 @@
 //                                            and <dir>/timing.json: the text, each spoken word with its source span
 //                                            in UTF-16, and each voice's word starts in seconds, for the website.
 //                                            Name a Kitten voice as kitten/<voice>.
-//        berang-say kitten <folder> <ref-dir>  Checks the MLX Kitten 2 against kittenml's PyTorch output in
-//                                            <ref-dir>/ref.json: the same tokens and style, noise off.
-//        berang-say kitten-g2p <g2p-ref.json> <cache>  Compares Misaki's phonemes with kittenml's, sentence by
-//                                            sentence; <cache> holds Misaki's downloaded lexicons.
+//        berang-say install-kitten [folder]   Downloads Kitten's ONNX checkpoint to the app's model folder or <folder>.
+//        berang-say kitten-g2p <g2p-ref.json> <cache>  Compares Kitten's phonemes with a reference.
 //        berang-say sounds <cases.tsv> [<cache>]  Says each case's text the way Berang does for Kitten, up to its
 //                                            phonemes, and prints whether the word sounds as the case says, then
 //                                            how many do. <cache> defaults to the lexicons Berang installed.
 //        berang-say time <phonon|kitten|pocket> <corpus.json> [pocket-folder]  Times the voice as the app runs it, as
 //                                            bench/adapters time the CPU versions, and prints JSON. Run it from its
-//                                            build folder, where MLX's shaders are. bench/gpu_vs_cpu.sh calls it.
+//                                            build folder, where MLX's shaders are. For Kitten, set ORT_DYLIB_PATH
+//                                            to the official runtime and BERANG_KITTEN_ROOT to use another model folder.
 import BerangCore
 import Foundation
-import HuggingFace
-import Kitten
+import KittenSpeech
 import MLX
 import MLXAudioTTS
 import PhononTTS
@@ -49,12 +47,14 @@ struct SayError: Error, CustomStringConvertible {
 }
 
 let args = CommandLine.arguments
+let kittenFolder = ProcessInfo.processInfo.environment["BERANG_KITTEN_ROOT"].map { URL(filePath: $0) }
+    ?? KittenSpeech.directory
 let usages = [
     "synth": "synth <text-file> <dir> [kitten[/voice]]",
     "estimate": "estimate <dir>",
     "previews": "previews <dir> [pocket-folder [kitten-folder]]",
     "site": "site <text-file> [<dir> <voice> ...]",
-    "kitten": "kitten <folder> <ref-dir>",
+    "install-kitten": "install-kitten [folder]",
     "kitten-g2p": "kitten-g2p <g2p-ref.json> <cache>",
     "sounds": "sounds <cases.tsv> [<cache>]",
     "time": "time <phonon|kitten|pocket> <corpus.json> [pocket-folder]",
@@ -122,13 +122,10 @@ func time(_ engine: String, corpus: URL, pocketFolder: URL?) async throws {
         let phonon = try await Phonon.load(models: PhononModels.defaultDirectory, language: .english)
         synth = { text, yield in for try await part in phonon.stream(text) { yield(part) } }
     case "kitten":
-        Memory.cacheLimit = 128 * 1024 * 1024
-        let misaki = MisakiTextProcessor(cache: Kitten2.lexicons(in: Kitten2.defaultFolder))
-        try await misaki.prepare()
-        let kitten = try Kitten2.load(folder: Kitten2.defaultFolder)
+        let kitten = try await KittenSpeech.load(from: kittenFolder)
         // Kitten's pause after each chunk is left out, as the CPU adapter adds none.
         synth = { text, yield in
-            try kitten.say(text, voice: "eleanor", misaki: misaki) { part in if part.contains(where: { $0 != 0 }) { yield(part) } }
+            for try await part in kitten.stream(text) where part.contains(where: { $0 != 0 }) { yield(part) }
         }
     case "pocket":
         guard let pocketFolder else { usage("time") }
@@ -180,70 +177,39 @@ do {
     case "time":
         guard (4 ... 5).contains(args.count) else { usage("time") }
         try await time(args[2], corpus: URL(filePath: args[3]), pocketFolder: args.count == 5 ? URL(filePath: args[4]) : nil)
+    case "install-kitten":
+        guard (2 ... 3).contains(args.count) else { usage("install-kitten") }
+        let folder = args.count == 3 ? URL(filePath: args[2]) : kittenFolder
+        try await KittenSpeech.install(at: folder) { _ in }
+        print(folder.path)
     case "kitten-g2p":
         guard args.count == 4 else { usage("kitten-g2p") }
         struct Line: Decodable { let text: String; let phonemes: String }
         let lines = try JSONDecoder().decode([Line].self, from: Data(contentsOf: URL(filePath: args[2])))
-        let misaki = MisakiTextProcessor(cache: HubCache(cacheDirectory: URL(filePath: args[3])))
-        try await misaki.prepare()
+        let phonemizer = try KittenSpeech.phonemizer(in: kittenFolder, cache: URL(filePath: args[3]))
         var same = 0
         for line in lines {
-            let mine = try misaki.process(text: line.text, language: "en-us")
+            let mine = try phonemizer.phonemes(text: line.text)
             if mine == line.phonemes { same += 1 } else { print("- \(line.phonemes)\n+ \(mine)") }
         }
         print("\(same) of \(lines.count) sentences identical")
     case "sounds":
         guard (3 ... 4).contains(args.count) else { usage("sounds") }
-        let misaki = MisakiTextProcessor(cache: args.count == 4 ? HubCache(cacheDirectory: URL(filePath: args[3]))
-            : Kitten2.lexicons(in: Kitten2.defaultFolder))
-        try await misaki.prepare()
+        let cache = args.count == 4 ? URL(filePath: args[3]) : nil
+        let phonemizer = try KittenSpeech.phonemizer(in: kittenFolder, cache: cache)
         let rows = try String(contentsOf: URL(filePath: args[2]), encoding: .utf8).split(separator: "\n").dropFirst()
         var right = 0
         for row in rows {
             let field = row.split(separator: "\t", omittingEmptySubsequences: false).map(String.init)
             guard field.count == 4 else { throw SayError(description: "\(args[2]): want word, sound, text, source: \(row)") }
             let (word, sound, text) = (field[0], field[1], field[2])
-            let said = try prepare(text: text, urls: .domain).map { try Kitten2.phonemes($0.text, misaki: misaki) }.joined(separator: " ")
+            let said = try prepare(text: text, urls: .domain).map { try phonemizer.phonemes(text: $0.text) }.joined(separator: " ")
             let (want, got) = (phonemeWords(sound), phonemeWords(said))
             let ok = got.indices.contains { got[$0...].starts(with: want) }
             if ok { right += 1 }
             print(ok ? "ok    \(word)" : "WRONG \(word): want \(sound)\n      \(text)\n      \(said)")
         }
         print("\(right) of \(rows.count) right")
-    case "kitten":
-        guard args.count == 4 else { usage("kitten") }
-        let dir = URL(filePath: args[3])
-        struct Reference: Decodable {
-            let phonemes: String, tokens: [Int32], durations: [Int32], style: [Float], wav: [Float], f0: [Float], n: [Float], dur_raw: [Float]
-        }
-        let ref = try JSONDecoder().decode(Reference.self, from: Data(contentsOf: dir.appending(path: "ref.json")))
-        Kitten2.noise = false
-        let clock = ContinuousClock.now
-        let kitten = try Kitten2.load(folder: URL(filePath: args[2]))
-        print("loaded in \(ContinuousClock.now - clock), voices: \(kitten.voices.map(\.name).joined(separator: ", "))")
-        let mine = kitten.tokens(ref.phonemes)
-        print("tokens \(mine == ref.tokens ? "match" : "differ: \(mine) vs \(ref.tokens)")")
-        let start = ContinuousClock.now
-        let (audio, durations, f0, energy, raw) = kitten.run(ref.tokens, style: MLXArray(ref.style).reshaped([1, -1]), speed: 1)
-        let worst = { (a: [Float], b: [Float]) in zip(a, b).map { abs($0 - $1) }.max() ?? -1 }
-        print(String(format: "unrounded durations: max difference %.5f", worst(raw, ref.dur_raw)))
-        try JSONEncoder().encode(["f0": f0, "n": energy]).write(to: dir.appending(path: "mlx-prosody.json"))
-        print(String(format: "F0 %d vs %d values, max difference %.4f; N max difference %.4f", f0.count, ref.f0.count,
-                     worst(f0, ref.f0), worst(energy, ref.n)))
-        print("synthesized \(audio.count) samples in \(ContinuousClock.now - start) (first call)")
-        for _ in 0 ..< 2 {
-            let warm = ContinuousClock.now
-            _ = kitten.synthesize(ref.tokens, style: MLXArray(ref.style).reshaped([1, -1]), speed: 1)
-            print("warm: \(ContinuousClock.now - warm) for \(Double(audio.count) / 24_000) s of audio")
-        }
-        print("durations \(durations == ref.durations ? "match" : "differ: \(durations) vs \(ref.durations)")")
-        let n = min(audio.count, ref.wav.count)
-        let diff = zip(audio.prefix(n), ref.wav.prefix(n)).map { abs($0 - $1) }.max() ?? 0
-        let dot = zip(audio.prefix(n), ref.wav.prefix(n)).reduce(0) { $0 + $1.0 * $1.1 }
-        let norm = (audio.prefix(n).reduce(0) { $0 + $1 * $1 } * ref.wav.prefix(n).reduce(0) { $0 + $1 * $1 }).squareRoot()
-        print(String(format: "samples %d vs %d, max difference %.5f, correlation %.6f", audio.count, ref.wav.count, diff, dot / max(norm, 1e-9)))
-        try writeWAV(audio, to: dir.appending(path: "mlx.wav"))
-        try writeWAV(ref.wav, to: dir.appending(path: "torch.wav"))
     case "previews":
         guard (3 ... 5).contains(args.count) else { usage("previews") }
         let dir = URL(filePath: args[2])
@@ -275,15 +241,17 @@ do {
         }
         if args.count > 4 {
             let folder = URL(filePath: args[4])
-            let kitten = try Kitten2.load(folder: folder)
-            let misaki = MisakiTextProcessor(cache: Kitten2.lexicons(in: folder))
-            try await misaki.prepare()
-            for voice in kitten.voices {
+            let kitten = try await KittenSpeech.load(from: folder)
+            let voices = KittenSpeech.voices(at: folder)
+            for voice in voices {
+                try await kitten.setVoice(voice)
                 var samples: [Float] = []
-                for chunk in prepare(text: voiceSampleText(), urls: .domain) { try kitten.say(chunk.text, voice: voice.key, misaki: misaki) { samples += $0 } }
-                try writePreview(samples, to: dir.appending(path: "kitten/\(voice.key).m4a"))
+                for chunk in prepare(text: voiceSampleText(), urls: .domain) {
+                    for try await part in kitten.stream(chunk.text) { samples += part }
+                }
+                try writePreview(samples, to: dir.appending(path: "kitten/\(voice).m4a"))
             }
-            print("kitten: \(kitten.voices.count) voices")
+            print("kitten: \(voices.count) voices")
         }
     case "site":
         guard args.count == 3 || args.count >= 5 else { usage("site") }
@@ -301,27 +269,20 @@ do {
         let voices = Array(args.dropFirst(4))
         if !voices.isEmpty {
             let dir = URL(filePath: args[3])
-            var phonon: Phonon?, kitten: (model: Kitten2, misaki: MisakiTextProcessor)?
+            var phonon: Phonon?, kitten: KittenSpeech?
             try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
             for name in voices {
                 // "kitten/eleanor" is a Kitten voice, as Berang installs Kitten; any other name is a Phonon voice.
                 let voice = name.hasPrefix("kitten/") ? String(name.dropFirst("kitten/".count)) : name
                 if name.hasPrefix("kitten/") {
-                    if kitten == nil {
-                        let misaki = MisakiTextProcessor(cache: Kitten2.lexicons(in: Kitten2.defaultFolder))
-                        try await misaki.prepare()
-                        kitten = (try Kitten2.load(folder: Kitten2.defaultFolder), misaki)
-                    }
-                    let known = kitten!.model.voices.map(\.key)
-                    guard known.contains(voice.lowercased()) else {
-                        throw SayError(description: "No Kitten voice named \(voice). Voices: \(known.joined(separator: ", "))")
-                    }
+                    if kitten == nil { kitten = try await KittenSpeech.load(from: kittenFolder) }
+                    try await kitten?.setVoice(voice)
                 }
                 var samples: [Float] = [], starts: [Double] = []
                 for chunk in chunks {
                     var part: [Float] = []
-                    if name.hasPrefix("kitten/") {
-                        try kitten!.model.say(chunk.text, voice: voice, misaki: kitten!.misaki) { part += $0 }
+                    if name.hasPrefix("kitten/"), let kitten {
+                        for try await piece in kitten.stream(chunk.text) { part += piece }
                     } else {
                         if phonon == nil {
                             do {
@@ -352,12 +313,12 @@ do {
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         // Phonon by default; "kitten" or "kitten/<voice>" speaks with Kitten as Berang installs it.
         let kittenVoice = args.count == 5 && args[4].hasPrefix("kitten") ? args[4].split(separator: "/").dropFirst().first.map(String.init) ?? "eleanor" : nil
-        var kitten: (model: Kitten2, misaki: MisakiTextProcessor)?
+        var kitten: KittenSpeech?
         var phonon: Phonon?
-        if kittenVoice != nil {
-            let misaki = MisakiTextProcessor(cache: Kitten2.lexicons(in: Kitten2.defaultFolder))
-            try await misaki.prepare()
-            kitten = (try Kitten2.load(folder: Kitten2.defaultFolder), misaki)
+        if let kittenVoice {
+            let speech = try await KittenSpeech.load(from: kittenFolder)
+            try await speech.setVoice(kittenVoice)
+            kitten = speech
         } else {
             phonon = try await Phonon.load(models: PhononModels.defaultDirectory, language: .english)
             // The app keeps the voice loaded, so the first utterance's setup is not part of a reading.
@@ -368,8 +329,8 @@ do {
             let clock = ContinuousClock.now
             for (c, chunk) in prepare(text: paragraph, urls: .domain).enumerated() {
                 var samples: [Float] = [], firstAudio: Duration?
-                if let kitten, let kittenVoice {
-                    try kitten.model.say(chunk.text, voice: kittenVoice, misaki: kitten.misaki) { samples += $0 }
+                if let kitten {
+                    for try await part in kitten.stream(chunk.text) { samples += part }
                 } else if let phonon {
                     for try await part in phonon.stream(chunk.text) {
                         firstAudio = firstAudio ?? ContinuousClock.now - clock

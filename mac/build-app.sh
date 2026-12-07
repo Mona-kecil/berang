@@ -32,6 +32,9 @@ done
 # Sparkle, which updates the app. Berang isn't sandboxed, so it needs none of Sparkle's XPC services.
 sparkle=$app/Contents/Frameworks/Sparkle.framework
 mkdir -p "$app/Contents/Frameworks"
+../core/fetch-onnx-runtime.sh "$app/Contents/Frameworks"
+onnx=$app/Contents/Frameworks/libonnxruntime.dylib
+mv "$app/Contents/Frameworks/"ONNX-Runtime-*.txt "$app/Contents/Resources/"
 ditto .xcbuild/Build/Products/Release/Sparkle.framework "$sparkle"
 rm -rf "$sparkle/XPCServices" "$sparkle/Versions/B/XPCServices"
 install_name_tool -add_rpath @executable_path/../Frameworks "$app/Contents/MacOS/Berang"
@@ -53,11 +56,12 @@ case $identity in
   *) timestamp=--timestamp=none ;;
 esac
 # Sparkle's helpers first, then Sparkle, then the app, as Sparkle's documentation does it, without --deep.
-for part in "$sparkle/Versions/B/Autoupdate" "$sparkle/Versions/B/Updater.app" "$sparkle"; do
+for part in "$sparkle/Versions/B/Autoupdate" "$sparkle/Versions/B/Updater.app" "$sparkle" "$onnx"; do
   codesign --force --options runtime $timestamp --sign "$identity" "$part"
 done
 # Library validation loads only frameworks from the app's own Apple team. The Berang certificate has no team, so
 # it would refuse Sparkle, signed by the same certificate.
 codesign --force --options runtime $timestamp --entitlements App/Berang.entitlements --sign "$identity" "$app"
 codesign --verify --strict "$app"
+codesign --verify --strict "$onnx"
 echo "$app signed by $identity"

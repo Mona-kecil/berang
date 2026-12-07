@@ -1,10 +1,13 @@
-"""Build listen/index.html with every clip inlined, so it plays and seeks anywhere."""
+"""Build a listening page with inlined clips from the bench or two Kitten builds."""
 import base64
 import json
 import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-summary = json.load(open(f"{HERE}/../results/summary.json"))
 NAMES = {
     "pocket_you": "Pocket 100M · your voice", "phonon": "Phonon 31m", "kitten2_nano": "Kitten 2 nano",
     "pocket": "Pocket 100M",
@@ -14,25 +17,66 @@ CLONE_DIRS = {"pocket_you": "pocket"}
 corpus = json.load(open(f"{HERE}/../corpus.json"))
 texts = {x["id"]: " ".join(x["sentences"]) for x in corpus["passages"]}
 texts["hard_clean"] = texts["hard"]
-cards = []
-for m, name in NAMES.items():
-    s = summary.get(m)
-    if m in CLONE_DIRS:
-        if not os.path.exists(f"{HERE}/../clone/{CLONE_DIRS[m]}/metrics.json"):
-            continue
-        cm = json.load(open(f"{HERE}/../clone/{CLONE_DIRS[m]}/metrics.json"))["para"]
-        s = {"first_audio_short_s": {"median": cm["first_audio_s"]}, "rtf_long": {"median": cm["rtf"]}}
-    if not s:
-        continue
-    srcs = {p: "data:audio/mp4;base64," + base64.b64encode(open(f"{HERE}/{m}_{p}.m4a", "rb").read()).decode()
-            for p in ("para", "hard", "hard_clean")}
-    first = s["first_audio_short_s"]["median"]
-    cards.append(f"""<div class="row"><div class="name">{name}</div>
-<div class="stat">{first:.2f}s · {s['rtf_long']['median']:.2f}×</div>
-<audio controls preload="metadata" data-model="{m}" data-para="{srcs['para']}" data-hard="{srcs['hard']}" data-hard_clean="{srcs['hard_clean']}"></audio></div>""")
+CLIPS = ("para", "hard", "hard_clean")
+
+
+def inline(path):
+    return "data:audio/mp4;base64," + base64.b64encode(Path(path).read_bytes()).decode()
+
+
+def card(model, name, stat, sources):
+    attrs = " ".join(f'data-{clip}="{sources[clip]}"' for clip in CLIPS)
+    return f"""<div class="row"><div class="name">{name}</div>
+<div class="stat">{stat}</div>
+<audio controls preload="metadata" aria-label="{name}" data-model="{model}" {attrs}></audio></div>"""
+
+
+def kitten_cards(binaries):
+    clean = json.load(open(f"{HERE}/../corpus_clean.json"))
+    cleaned_hard = next(" ".join(p["sentences"]) for p in clean["passages"] if p["id"] == "hard_clean")
+    cards = []
+    with tempfile.TemporaryDirectory() as work:
+        root = Path(work)
+        for binary, name in zip(binaries, ("Swift / MLX", "Rust / ONNX Runtime"), strict=True):
+            binary = Path(binary).resolve()
+            sources = {}
+            for clip in CLIPS:
+                path = root / f"{clip}.txt"
+                path.write_text(cleaned_hard if clip == "hard_clean" else texts[clip], encoding="utf-8")
+                subprocess.run([binary, "site", path, root, "kitten/eleanor"],
+                               cwd=binary.parent, stdout=subprocess.DEVNULL, check=True)
+                sources[clip] = inline(root / "eleanor.m4a")
+                (root / "eleanor.m4a").unlink()
+            cards.append(card(name, name, "", sources))
+    return cards
+
+
+def benchmark_cards():
+    summary = json.load(open(f"{HERE}/../results/summary.json"))
+    cards = []
+    for model, name in NAMES.items():
+        stats = summary.get(model)
+        if model in CLONE_DIRS:
+            path = Path(HERE) / ".." / "clone" / CLONE_DIRS[model] / "metrics.json"
+            if not path.exists():
+                continue
+            metrics = json.loads(path.read_text())["para"]
+            stats = {"first_audio_short_s": {"median": metrics["first_audio_s"]},
+                     "rtf_long": {"median": metrics["rtf"]}}
+        if stats:
+            sources = {clip: inline(f"{HERE}/{model}_{clip}.m4a") for clip in CLIPS}
+            first, speed = stats["first_audio_short_s"]["median"], stats["rtf_long"]["median"]
+            cards.append(card(model, name, f"{first:.2f}s · {speed:.2f}×", sources))
+    return cards
+
+
+if len(sys.argv) not in (1, 3):
+    sys.exit("usage: build.py [<main berang-say> <Rust Kitten berang-say>]")
+comparison = len(sys.argv) == 3
+cards = kitten_cards(sys.argv[1:]) if comparison else benchmark_cards()
 
 html = """<!doctype html><meta charset="utf-8"><style>
-body{margin:0;font-family:var(--font-sans,system-ui)}
+body{margin:0;font-family:var(--font-sans,system-ui);color:var(--foreground,#eee);background:var(--background,#111)}
 .bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;align-items:center}
 .group{display:flex;gap:4px}
 button{font:inherit;font-size:13px;padding:6px 10px;border-radius:var(--radius,8px);border:1px solid var(--border,#444);
@@ -48,7 +92,7 @@ audio{width:100%;height:36px}
 <div class="bar"><div class="group" id="clip"><button aria-pressed="true" data-v="para">Paragraph</button><button aria-pressed="false" data-v="hard">Hard text</button><button aria-pressed="false" data-v="hard_clean">Hard text, cleaned</button></div>
 <div class="group" id="speed"><button aria-pressed="true" data-v="1">1×</button><button aria-pressed="false" data-v="1.5">1.5×</button><button aria-pressed="false" data-v="2">2×</button><button aria-pressed="false" data-v="3">3×</button></div></div>
 <p class="text" id="text" data-para="__PARA__" data-hard="__HARD__" data-hard_clean="__HARD__"></p>
-<div class="row" style="border-top:0"><div class="stat">model</div><div class="stat">first audio · speed</div><div></div></div>
+__BENCHMARK_HEADER__
 """ + "\n".join(cards) + """
 <script>
 const audios=[...document.querySelectorAll('audio')];let rate=1;audios.forEach(a=>a.src=a.dataset.para);const text=document.getElementById('text');const T=__TIMINGS__;let clip='para',spans=[];
@@ -64,6 +108,11 @@ group('clip',v=>{clip=v;cur=-1;render();audios.forEach(a=>{a.pause();a.src=a.dat
 group('speed',v=>{rate=+v;audios.forEach(a=>a.playbackRate=rate)});
 </script>"""
 import html as h
-html = html.replace("__TIMINGS__", open(f"{HERE}/timings.json").read()).replace("__PARA__", h.escape(texts["para"])).replace("__HARD__", h.escape(texts["hard"]))
-open(f"{HERE}/index.html", "w").write(html)
-print(len(html))
+timings = "{}" if comparison else Path(f"{HERE}/timings.json").read_text()
+header = "" if comparison else ('<div class="row" style="border-top:0"><div class="stat">model</div>'
+                                '<div class="stat">first audio · speed</div><div></div></div>')
+html = (html.replace("__TIMINGS__", timings).replace("__BENCHMARK_HEADER__", header)
+        .replace("__PARA__", h.escape(texts["para"])).replace("__HARD__", h.escape(texts["hard"])))
+output = Path(HERE) / ("kitten.html" if comparison else "index.html")
+output.write_text(html)
+print(output)

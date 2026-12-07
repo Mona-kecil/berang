@@ -38,7 +38,7 @@ enum Engine: String, CaseIterable, Sendable {
     var size: Int64 {
         switch self {
         case .phonon: 137_000_000
-        case .kitten: 82_000_000
+        case .kitten: KittenVoice.downloadSize
         case .pocket: 240_000_000
         }
     }

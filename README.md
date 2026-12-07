@@ -22,7 +22,7 @@ Prefer not to use Terminal? Download `Berang.zip` from the [latest release](http
 When Berang first opens, its window walks you through what it needs:
 
 1. **Let me read other apps**: Accessibility, so Berang can read the text in other apps. Click Allow. Berang opens System Settings and floats a small guide beside it: switch Berang on. If Berang isn't in the list, drag the guide's icon into it. When it's on, Berang comes back to the front.
-2. **Pick my voice.** Hear each one, then download its engine once: Kitten (82 MB, 10 voices), Phonon (137 MB, 38 voices), or Pocket (240 MB, 8 voices). Setup starts on Eleanor, a Kitten voice.
+2. **Pick my voice.** Hear each one, then download its engine once: Kitten (32 MB, 10 voices), Phonon (137 MB, 38 voices), or Pocket (240 MB, 8 voices). Setup starts on Eleanor, a Kitten voice.
 
 Berang asks for Screen Recording the first time you read a screen area or an app that draws its own text, with the same guide. After you switch it on, choose Quit & Reopen when macOS offers it.
 
@@ -96,7 +96,7 @@ Quit Berang from the menu bar, then delete:
 
 - Berang from your Applications folder.
 - The Phonon voice engine, about 300 MB, in `~/Library/Application Support/PhononTTS`.
-- The Kitten and Pocket voice engines, if you downloaded them, 94 MB and 229 MB, in `~/Library/Application Support/Berang`.
+- The Kitten and Pocket voice engines, if you downloaded them, in `~/Library/Application Support/Berang`.
 - Your reading positions, speed, and update settings, in `~/Library/Preferences/io.github.mona-kecil.berang.plist`.
 - Downloaded updates and other caches, in `~/Library/Caches/io.github.mona-kecil.berang`.
 
@@ -214,7 +214,7 @@ With `CloseOnGrant = FALSE`, the guide stays after the check sees access on, and
 - no update installs an older build;
 - only you stop the reading.
 
-With `Fixed = FALSE`, it checks the install code before these checks existed. TLC then finds a Pocket download cut short after its first file, which left Pocket looking installed but unable to load.
+With `Fixed = FALSE`, TLC finds a Pocket download cut short after its first file, which left Pocket looking installed but unable to load. With `KittenPublishWhole = FALSE`, TLC reports Kitten as ready while its files are still being staged. Berang verifies Kitten's files before publishing the entire directory with one rename.
 
 ### Releases
 
@@ -226,11 +226,15 @@ A `v*` tag makes the release workflow build, sign, and zip the app. It also writ
 
 `mac/App/Previews/voices.json` gives each voice's gender, accent and style, which the Voices window groups and labels them by. `python3 voice-profiles.py <Phonon's voices.jsonl> <Kitten's config.json>`, run in `mac`, writes it from what each source publishes: [Phonon's voice list](https://huggingface.co/gradium/phonon-voices), Kitten's config, and for Pocket the speaker notes of the datasets its voices were recorded for ([VCTK](https://datashare.ed.ac.uk/handle/10283/3443), [EARS](https://github.com/facebookresearch/ears_dataset)). Four Pocket voices have no published accent.
 
-### Kitten on MLX
+### Kitten in Rust
 
-Kitten TTS 2 nano ships for ONNX Runtime and PyTorch. `mac/Sources/Kitten` runs it on MLX instead: it is mlx-audio-swift's port of Kitten 0.8 (MIT, see `mac/Sources/Kitten/LICENSE`), at nano's sizes, with the decoder's learned norm scales, uniform starting phases as in Kitten's PyTorch code, and one copy of the decoder's frames instead of one per frame. `berang-say kitten <folder> <reference>` compares it with kittenml's PyTorch output for the same tokens with noise off: on "The team met to plan the next release." the durations match to 0.00001 frames, the pitch to 0.2 Hz except at the last frames, and the spectrograms correlate at 0.993. It speaks 3.2 s of audio in 0.11 s.
+Kitten TTS 2 nano runs in `core/voice/src/kitten` using the official ONNX Runtime CPU library and KittenML's int8 model. `mac/build-app.sh` bundles and signs the runtime. Pocket still uses MLX and `mlx-audio-swift`.
 
-Kitten's word-to-sound step, Misaki, picks the sound of a word like "lives" or "read" from Apple's part-of-speech tagger, which misses some. `mac/Sources/Heteronyms` marks the words it can settle from the words around them: "lives", "live", past-tense "read", "content", "minute", "wound", and a spelled-out "A" as in "A T and T". It leaves a word alone when unsure. `bench/sounds/run.sh [cases.tsv]` says each sentence of `cases.tsv` (words Berang got wrong), `held-out.tsv` (written before the rules), or `fresh.tsv` (written after) through Kitten's own text step, and counts the words that sound as the file says. It needs Kitten installed.
+The first download after an update reuses Kitten's existing configuration, voices, and Misaki files when their checksums match. The ONNX checkpoint lives in `Kitten/onnx-2-nano-en`.
+
+Kitten uses Misaki for phonemes and a small BART model for words outside the lexicons. An early clause can play while Kitten makes the rest of the sentence. `core/text/src/heteronyms` uses nearby words to settle pronunciations like "lives", past-tense "read", and the spelled-out "A" in "A T and T". Run `bench/sounds/run.sh [cases.tsv]` after installing Kitten to score its phonemes on `cases.tsv`, `held-out.tsv`, or `fresh.tsv`.
+
+To synthesize with `berang-say`, run `core/fetch-onnx-runtime.sh /tmp/berang-onnx` and set `ORT_DYLIB_PATH` to `/tmp/berang-onnx/libonnxruntime.dylib`. Run `berang-say install-kitten` to install the model in the app's usual folder.
 
 ### Engine benchmark
 

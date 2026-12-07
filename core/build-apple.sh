@@ -6,6 +6,8 @@ set -e
 core=$(cd "$(dirname "$0")" && pwd)
 out=$core/../mac/Generated
 target=aarch64-apple-darwin
+# Match the Swift package's minimum macOS version when building the core's C dependencies.
+export MACOSX_DEPLOYMENT_TARGET=15.0
 cd "$core"
 
 # rustup doesn't install the toolchain that rust-toolchain.toml names on its own.

@@ -9,7 +9,7 @@ on:
     tags: ["v*"]
     branches: [main]
     # GitHub skips path filters for tags, so every tag still releases.
-    paths: [".github/workflows/release.yml", "mac/build-app.sh", "mac/Package.resolved"]
+    paths: [".github/workflows/release.yml", "mac/build-app.sh", "mac/Package.resolved", "core/fetch-onnx-runtime.sh"]
   pull_request:
     paths: [".github/workflows/release.yml", "mac/**", "core/**", "install.sh"]
 
@@ -53,12 +53,13 @@ jobs:
           security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
           rm "$RUNNER_TEMP/berang.p12"
 
-      # build-app.sh builds the Rust core first, with core/build-apple.sh.
+      # build-app.sh builds the Rust core and signs the bundled ONNX Runtime library with the app's identity.
       - name: Build and sign
         working-directory: mac
         run: |
           if [ "$GITHUB_REF_TYPE" = tag ]; then version=${GITHUB_REF_NAME#v}; else version=0.0.0; fi
           SIGN_IDENTITY=Berang VERSION=$version ./build-app.sh
+          codesign --verify --deep --strict build/Berang.app
           codesign -d -r- build/Berang.app
           ditto -c -k --keepParent build/Berang.app ../Berang.zip
           shasum -a 256 ../Berang.zip | cut -d ' ' -f 1 > ../Berang.zip.sha256
