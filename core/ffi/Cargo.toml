@@ -21,5 +21,5 @@ bindgen = ["uniffi/cli"]
 
 [dependencies]
 berang-text = { path = "../text" }
-berang-voice = { path = "../voice", default-features = false, optional = true }
+berang-voice = { path = "../voice", default-features = false, features = ["audio"], optional = true }
 uniffi.workspace = true

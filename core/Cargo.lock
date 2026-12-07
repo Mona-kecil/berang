@@ -166,6 +166,17 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1505bd5d3d116872e7271a6d4e16d81d0c8570876c8de68093a09ac269d8aac0"
 
 [[package]]
+name = "audio-stretch"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5b9fab2b161fa3a85779c713d61c137f24e9af9d30e61e72dc110601ae423248"
+dependencies = [
+ "num-complex",
+ "num-traits",
+ "rustfft",
+]
+
+[[package]]
 name = "autocfg"
 version = "1.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -248,6 +259,7 @@ name = "berang-voice"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "audio-stretch",
  "berang-text",
  "cpal",
  "hex",
@@ -260,7 +272,6 @@ dependencies = [
  "rand 0.9.5",
  "rand_distr",
  "reqwest",
- "ringbuf",
  "rubato",
  "safetensors 0.4.5",
  "sentencepiece-rs",
@@ -3110,17 +3121,6 @@ dependencies = [
  "libc",
  "untrusted",
  "windows-sys 0.52.0",
-]
-
-[[package]]
-name = "ringbuf"
-version = "0.6.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "33d5f59e4145df5f29e84b6389394a8a3fedf7bd8c12570560ae67a917e6eae3"
-dependencies = [
- "crossbeam-utils",
- "portable-atomic",
- "portable-atomic-util",
 ]
 
 [[package]]

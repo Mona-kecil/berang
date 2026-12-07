@@ -151,6 +151,14 @@ To run the model-backed Rust tests on macOS, build `berang-say`, fetch ONNX Runt
 
 With `Fixed = FALSE`, it checks choosing voices as it worked before, and TLC finds Berang asking one engine for another engine's voice. With `StageOnDrop = FALSE`, dropping a file speaks immediately and violates `NoAutoReadOnDrop`. With `ShowRecognizing = FALSE`, OCR runs with the player hidden and violates `FeedbackDuringOCR`. CI runs it; to run it yourself, see the command at the top of the file. Update it with any change to how `Player.swift` handles requests.
 
+### Audio model
+
+`model/Audio.tla` checks that the audio clock counts voice samples when the speaker plays them. Pausing keeps the
+queue, changing speed leaves buffers already submitted to the device on their original clock, and rebuilding a
+device starts from the sample last heard. Stop clears the clock and cancels a sender waiting for space.
+TLC finds a counterexample with any of `KeepPaused`, `KeepVoiceTime`, `ReplayUnheard`, or `CancelSend` disabled
+in `Audio.cfg`.
+
 ### Shortcut model
 
 `model/Shortcuts.tla` models changing the shortcuts while other apps register and drop key combinations. macOS lets several apps register one combination and sends its presses to the latest, so the model includes that. TLC checks that:

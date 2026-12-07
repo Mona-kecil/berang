@@ -1,21 +1,24 @@
-use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
+mod device;
+mod signal;
+
+use std::collections::VecDeque;
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+use std::sync::{Arc, Mutex};
+use std::thread::{self, Thread};
 use std::time::{Duration, Instant};
 
-use anyhow::{Context as _, Result, anyhow};
-use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
-use cpal::{FromSample, OutputCallbackInfo, SampleFormat, SizedSample, Stream};
-use ringbuf::traits::{Consumer, Producer, Split};
-use ringbuf::{HeapCons, HeapProd, HeapRb};
-use rubato::{FftFixedIn, Resampler};
+use anyhow::{Context as _, Result, bail, ensure};
+use cpal::traits::{DeviceTrait, HostTrait};
+
+use self::device::{DeviceQueue, Output};
+use self::signal::Signal;
 
 pub const VOICE_RATE: u32 = 24_000;
 
-const STEP: usize = 480;
+const POLL: Duration = Duration::from_millis(5);
+const LOOKAHEAD: u64 = 3 * VOICE_RATE as u64;
 
-const LOOKAHEAD: f64 = 3.0;
-
-/// Holds playback still, or ends it, from any thread. Queued audio stays queued while paused.
+/// Holds playback still, or ends it, from any thread (model/Audio.tla).
 #[derive(Clone, Default)]
 pub struct Gate(Arc<GateState>);
 
@@ -34,267 +37,317 @@ impl Gate {
         self.0.paused.store(false, Ordering::Release);
     }
 
-    /// Silences the device at once and makes `enqueue` fail, so a sender waiting on a full queue is released.
+    /// Silences subsequent device buffers and releases a sender waiting for queue space.
     pub fn stop(&self) {
         self.0.stopped.store(true, Ordering::Release);
-    }
-
-    fn holds(&self) -> bool {
-        self.0.paused.load(Ordering::Acquire) || self.0.stopped.load(Ordering::Acquire)
     }
 
     pub fn stopped(&self) -> bool {
         self.0.stopped.load(Ordering::Acquire)
     }
-}
 
-#[derive(Default)]
-struct Shared {
-    played: AtomicU64,
-    first_sound: AtomicU64,
-    missed: AtomicU64,
-    underruns: AtomicU32,
-    done: AtomicBool,
-    device_errors: AtomicU32,
-    first_device_error: AtomicU64,
-    latency: AtomicU64,
+    fn paused(&self) -> bool {
+        self.0.paused.load(Ordering::Acquire)
+    }
 }
 
 /// What a playback did, for checking that it was continuous.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Playback {
-    /// Seconds from `open` to the first sound reaching the device's buffer.
+    /// Time from opening the output to the first sound reaching the device's buffer.
     pub first_sound: Option<Duration>,
-    /// The device's own buffer ahead of the speaker, which comes on top of `first_sound`.
     pub device_latency: Duration,
     pub underruns: u32,
-    /// Errors the device reported itself, and when the first came, from `open`.
     pub device_errors: u32,
     pub first_device_error: Option<Duration>,
-    /// Seconds of silence the device played, after the first sound, where the voice had not caught up.
     pub missed: Duration,
-    /// Seconds of audio the device played.
     pub played: Duration,
 }
 
-pub struct AudioOut {
-    stream: Stream,
-    queue: HeapProd<f32>,
-    resampler: Option<FftFixedIn<f32>>,
-    waiting: Vec<f32>,
-    rate: u32,
-    queued: u64,
-    shared: Arc<Shared>,
-    gate: Gate,
-}
+/// The blocking adapter used by the Rust reader. A Gate can interrupt enqueue or finish.
+pub struct AudioOut(Session);
 
 impl AudioOut {
-    /// Opens the default output device and starts its stream, which plays silence until audio is queued.
     pub fn open() -> Result<Self> {
         Self::open_with(Gate::default())
     }
 
-    /// Like [`AudioOut::open`], with a `gate` the caller keeps to pause, resume, or stop playback.
     pub fn open_with(gate: Gate) -> Result<Self> {
-        let device = cpal::default_host()
-            .default_output_device()
-            .context("No audio output device is available.")?;
-        let config = device
-            .default_output_config()
-            .context("The audio output device has no usable setting.")?;
-        let rate = config.sample_rate();
-        let shared = Arc::new(Shared::default());
-        let opened = Instant::now();
-        let capacity = (f64::from(rate) * LOOKAHEAD) as usize;
-        let (queue, reader) = HeapRb::<f32>::new(capacity).split();
-        let channels = usize::from(config.channels());
-        let stream_config = config.into();
-        let reader = Reader {
-            queue: reader,
-            shared: shared.clone(),
-            opened,
-            scratch: vec![0.0; 8192],
-            channels,
-            gate: gate.clone(),
-        };
-        let stream = match config.sample_format() {
-            SampleFormat::F32 => reader.build::<f32>(&device, stream_config),
-            SampleFormat::I16 => reader.build::<i16>(&device, stream_config),
-            SampleFormat::U16 => reader.build::<u16>(&device, stream_config),
-            SampleFormat::I32 => reader.build::<i32>(&device, stream_config),
-            other => Err(anyhow!(
-                "The audio output device wants {other} samples, which Berang can't play."
-            )),
-        }?;
-        stream
-            .play()
-            .context("The audio output device wouldn't start.")?;
-        let resampler = (rate != VOICE_RATE)
-            .then(|| FftFixedIn::<f32>::new(VOICE_RATE as usize, rate as usize, STEP, 2, 1))
-            .transpose()
-            .context("The audio output device's rate can't be reached from the voice's.")?;
-        Ok(Self {
-            stream,
-            queue,
-            resampler,
-            waiting: Vec::new(),
-            rate,
-            queued: 0,
-            shared,
-            gate,
-        })
-    }
-
-    /// Queues voice audio at [`VOICE_RATE`], and waits if the device has `LOOKAHEAD` seconds of it already.
-    pub fn enqueue(&mut self, samples: &[f32]) -> Result<()> {
-        if self.resampler.is_none() {
-            return self.push(samples);
-        }
-        self.waiting.extend_from_slice(samples);
+        let session = Session::start(gate, 1.0)?;
         loop {
-            let resampler = self.resampler.as_mut().context("a resampler")?;
-            let step = resampler.input_frames_next();
-            if self.waiting.len() < step {
-                return Ok(());
+            {
+                let source = session.source.lock().unwrap();
+                session.check_source(&source)?;
+                if source.opened {
+                    break;
+                }
             }
-            let input: Vec<f32> = self.waiting.drain(..step).collect();
-            let out = resampler
-                .process(&[input], None)
-                .context("Resampling failed.")?;
-            self.push(&out[0])?;
+            thread::sleep(POLL);
         }
+        Ok(Self(session))
     }
 
-    fn push(&mut self, mut frames: &[f32]) -> Result<()> {
-        while !frames.is_empty() {
-            if self.gate.stopped() {
-                return Err(anyhow!("Playback was stopped."));
+    pub fn enqueue(&mut self, mut samples: &[f32]) -> Result<()> {
+        while !samples.is_empty() {
+            let available = LOOKAHEAD.saturating_sub(self.0.queued()?) as usize;
+            if available == 0 {
+                thread::sleep(POLL);
+                continue;
             }
-            let n = self.queue.push_slice(frames);
-            self.queued += n as u64;
-            frames = &frames[n..];
-            if !frames.is_empty() {
-                std::thread::sleep(Duration::from_millis(5));
-            }
+            let (part, rest) = samples.split_at(samples.len().min(available));
+            self.0.enqueue(part.iter().copied())?;
+            samples = rest;
         }
         Ok(())
     }
 
-    /// Plays what is queued to its end, then stops the device.
-    pub fn finish(mut self) -> Result<Playback> {
-        if let Some(resampler) = self.resampler.as_mut() {
-            let mut tail = std::mem::take(&mut self.waiting);
-            tail.resize(resampler.input_frames_next(), 0.0);
-            let out = resampler
-                .process(&[tail], None)
-                .context("Resampling failed.")?;
-            self.push(&out[0])?;
+    pub fn finish(self) -> Result<Playback> {
+        self.0.seal();
+        while !self.0.gate.stopped() && !self.0.drained()? {
+            thread::sleep(POLL);
         }
-        self.shared.done.store(true, Ordering::Release);
-        while self.shared.played.load(Ordering::Acquire) < self.queued && !self.gate.stopped() {
-            std::thread::sleep(Duration::from_millis(10));
+        Ok(self.0.output.lock().unwrap().stats)
+    }
+}
+
+#[derive(Default)]
+struct Source {
+    samples: VecDeque<f32>,
+    start: u64,
+    opened: bool,
+    sealed: bool,
+    error: Option<String>,
+}
+
+impl Source {
+    fn end(&self) -> u64 {
+        self.start + self.samples.len() as u64
+    }
+
+    fn discard_before(&mut self, at: u64) {
+        let count = at.saturating_sub(self.start).min(self.samples.len() as u64);
+        self.samples.drain(..count as usize);
+        self.start += count;
+    }
+
+    fn read(&self, from: u64, count: usize, buffer: &mut Vec<f32>) -> bool {
+        debug_assert!(from >= self.start);
+        let from = (from - self.start) as usize;
+        if !self.sealed && from + count > self.samples.len() {
+            return false;
         }
-        std::thread::sleep(Duration::from_nanos(
-            self.shared.latency.load(Ordering::Relaxed),
-        ));
-        drop(self.stream);
-        let s = &self.shared;
-        let first = s.first_sound.load(Ordering::Relaxed);
-        let seconds = |frames: u64| Duration::from_secs_f64(frames as f64 / f64::from(self.rate));
-        Ok(Playback {
-            first_sound: first.checked_sub(1).map(Duration::from_nanos),
-            device_latency: Duration::from_nanos(s.latency.load(Ordering::Relaxed)),
-            underruns: s.underruns.load(Ordering::Relaxed),
-            device_errors: s.device_errors.load(Ordering::Relaxed),
-            first_device_error: s
-                .first_device_error
-                .load(Ordering::Relaxed)
-                .checked_sub(1)
-                .map(Duration::from_nanos),
-            missed: seconds(s.missed.load(Ordering::Relaxed)),
-            played: seconds(s.played.load(Ordering::Relaxed)),
+        let to = (from + count).min(self.samples.len());
+        buffer.clear();
+        buffer.extend(self.samples.range(from.min(to)..to).copied());
+        buffer.resize(count, 0.0);
+        true
+    }
+}
+
+/// One queue of 24 kHz voice samples, with a device clock that follows what has reached the speaker
+/// (model/Audio.tla). The owner can stop and replace the whole session without waiting for its worker.
+pub struct Session {
+    gate: Gate,
+    source: Arc<Mutex<Source>>,
+    output: Arc<Mutex<DeviceQueue>>,
+    rate: Arc<AtomicU32>,
+    worker: Thread,
+}
+
+impl Session {
+    pub fn start(gate: Gate, rate: f32) -> Result<Self> {
+        let source = Arc::<Mutex<Source>>::default();
+        let output = Arc::<Mutex<DeviceQueue>>::default();
+        let rate = Arc::new(AtomicU32::new(valid_rate(rate).to_bits()));
+        let worker = {
+            let (gate, source, output, rate) =
+                (gate.clone(), source.clone(), output.clone(), rate.clone());
+            thread::Builder::new()
+                .name("berang-audio".into())
+                .spawn(move || {
+                    if let Err(error) = play(&gate, &source, &output, &rate) {
+                        source.lock().unwrap().error = Some(format!("{error:#}"));
+                    }
+                })
+                .context("Couldn't start audio playback")?
+                .thread()
+                .clone()
+        };
+        Ok(Self {
+            gate,
+            source,
+            output,
+            rate,
+            worker,
         })
     }
+
+    pub fn enqueue(&self, samples: impl ExactSizeIterator<Item = f32>) -> Result<u64> {
+        let mut source = self.source.lock().unwrap();
+        self.check_source(&source)?;
+        ensure!(!source.sealed, "Playback is already finishing.");
+        let start = source.end();
+        source.samples.extend(samples);
+        self.worker.unpark();
+        Ok(start)
+    }
+
+    pub fn queued(&self) -> Result<u64> {
+        let source = self.source.lock().unwrap();
+        self.check_source(&source)?;
+        Ok(source.end().saturating_sub(self.position().max(0) as u64))
+    }
+
+    pub fn position(&self) -> i64 {
+        if self.gate.stopped() {
+            return -1;
+        }
+        self.output.lock().unwrap().clock.position(Instant::now())
+    }
+
+    pub fn set_rate(&self, rate: f32) {
+        self.rate
+            .store(valid_rate(rate).to_bits(), Ordering::Release);
+        self.worker.unpark();
+    }
+
+    pub fn seal(&self) {
+        self.source.lock().unwrap().sealed = true;
+        self.output.lock().unwrap().sealed = true;
+        self.worker.unpark();
+    }
+
+    pub fn drained(&self) -> Result<bool> {
+        if self.gate.stopped() {
+            return Ok(true);
+        }
+        let source = self.source.lock().unwrap();
+        self.check_source(&source)?;
+        Ok(source.sealed
+            && !self.gate.paused()
+            && (source.end() == 0 || self.position() >= source.end() as i64))
+    }
+
+    fn check_source(&self, source: &Source) -> Result<()> {
+        ensure!(!self.gate.stopped(), "Playback was stopped.");
+        if let Some(error) = &source.error {
+            bail!("{error}");
+        }
+        Ok(())
+    }
 }
 
-struct Reader {
-    queue: HeapCons<f32>,
-    shared: Arc<Shared>,
-    opened: Instant,
-    scratch: Vec<f32>,
-    channels: usize,
-    gate: Gate,
+impl Drop for Session {
+    fn drop(&mut self) {
+        self.gate.stop();
+        self.worker.unpark();
+    }
 }
 
-impl Reader {
-    fn build<T>(mut self, device: &cpal::Device, config: cpal::StreamConfig) -> Result<Stream>
-    where
-        T: SizedSample + FromSample<f32>,
-    {
-        let (shared, opened) = (self.shared.clone(), self.opened);
-        let report = move |e: cpal::Error| {
-            shared.device_errors.fetch_add(1, Ordering::Relaxed);
-            let _ = shared.first_device_error.compare_exchange(
-                0,
-                opened.elapsed().as_nanos() as u64 + 1,
-                Ordering::Relaxed,
-                Ordering::Relaxed,
-            );
-            eprintln!("Audio output: {e}");
+fn valid_rate(rate: f32) -> f32 {
+    if rate.is_finite() {
+        rate.clamp(0.5, 3.0)
+    } else {
+        1.0
+    }
+}
+
+fn play(
+    gate: &Gate,
+    source: &Mutex<Source>,
+    output: &Arc<Mutex<DeviceQueue>>,
+    rate: &AtomicU32,
+) -> Result<()> {
+    let host = cpal::default_host();
+    let opened = Instant::now();
+    let mut resume_at = 0.0;
+    let mut reconnecting: Option<Instant> = None;
+    loop {
+        if gate.stopped() {
+            return Ok(());
+        }
+        let open = || {
+            let device = host
+                .default_output_device()
+                .context("No audio output device is available.")?;
+            let stream = Output::open(&device, output, gate, opened)?;
+            Ok::<_, anyhow::Error>((device, stream))
         };
-        let stream = device.build_output_stream(
-            config,
-            move |data: &mut [T], info: &OutputCallbackInfo| self.fill(data, info),
-            report,
-            None,
-        );
-        stream.context("The audio output device wouldn't open.")
-    }
-
-    fn pull<T: SizedSample + FromSample<f32>>(&mut self, data: &mut [T]) -> (usize, usize) {
-        if self.gate.holds() {
-            data.fill(T::from_sample(0.0));
-            return (0, 0);
-        }
-        let mut written = 0;
-        let mut missed = 0;
-        for frames in data.chunks_mut(self.scratch.len() * self.channels) {
-            let want = frames.len() / self.channels;
-            let got = self.queue.pop_slice(&mut self.scratch[..want]);
-            for (i, frame) in frames.chunks_mut(self.channels).enumerate() {
-                let v = if i < got { self.scratch[i] } else { 0.0 };
-                frame.fill(T::from_sample(v.clamp(-1.0, 1.0)));
+        let (device, stream) = match open() {
+            Ok(opened) => opened,
+            Err(_) if reconnecting.is_some_and(|at| at.elapsed() < Duration::from_secs(3)) => {
+                thread::park_timeout(Duration::from_millis(100));
+                continue;
             }
-            written += got;
-            missed += want - got;
-        }
-        (written, missed)
-    }
+            Err(error) => return Err(error),
+        };
+        let mut speed = f32::from_bits(rate.load(Ordering::Acquire));
+        let mut signal = Signal::new(stream.rate, speed, resume_at)?;
+        source.lock().unwrap().opened = true;
+        let mut check_device = Instant::now();
+        let device_id = device.id().ok();
+        while !gate.stopped() {
+            if stream.disconnected() {
+                break;
+            }
+            // Core Audio's default-output unit reroutes in place. Other hosts can bind to one device.
+            if !cfg!(target_os = "macos") && check_device.elapsed() >= Duration::from_millis(250) {
+                check_device = Instant::now();
+                if host.default_output_device().and_then(|d| d.id().ok()) != device_id {
+                    break;
+                }
+            }
 
-    fn fill<T: SizedSample + FromSample<f32>>(
-        &mut self,
-        data: &mut [T],
-        info: &OutputCallbackInfo,
-    ) {
-        let (written, missed) = self.pull(data);
-        let s = &self.shared;
-        if written > 0 && s.first_sound.load(Ordering::Relaxed) == 0 {
-            let at = self.opened.elapsed().as_nanos() as u64 + 1;
-            s.first_sound.store(at, Ordering::Relaxed);
-            let ahead = info
-                .timestamp()
-                .playback
-                .duration_since(info.timestamp().callback);
-            s.latency.store(ahead.as_nanos() as u64, Ordering::Relaxed);
+            let now = Instant::now();
+            let next_speed = f32::from_bits(rate.load(Ordering::Acquire));
+            let (heard, waiting, new_start) = {
+                let mut output = output.lock().unwrap();
+                let new_start = (speed != next_speed).then(|| output.discard_ready());
+                (output.clock.position(now), output.ready.len(), new_start)
+            };
+            if let Some(at) = new_start {
+                speed = next_speed;
+                signal = Signal::new(stream.rate, speed, at)?;
+            }
+            if heard > resume_at as i64 {
+                reconnecting = None;
+            }
+            let (end, sealed) = {
+                let mut source = source.lock().unwrap();
+                source.discard_before(heard.max(0) as u64);
+                (source.end(), source.sealed)
+            };
+            if sealed && (end == 0 || heard >= end as i64) {
+                return Ok(());
+            }
+
+            let frames = if waiting < stream.rate as usize / 12 && !gate.paused() {
+                signal.render(source)?
+            } else {
+                &[]
+            };
+            if frames.is_empty() {
+                thread::park_timeout(POLL);
+            } else {
+                output.lock().unwrap().ready.extend(frames.iter().copied());
+            }
         }
-        s.played.fetch_add(written as u64, Ordering::Release);
-        if missed > 0
-            && s.first_sound.load(Ordering::Relaxed) != 0
-            && !s.done.load(Ordering::Acquire)
-        {
-            s.missed.fetch_add(missed as u64, Ordering::Relaxed);
-            s.underruns.fetch_add(1, Ordering::Relaxed);
+
+        // Freeze the old clock and drop the unsubmitted frames before closing the stream.
+        // The retained source still contains the audio that hasn't reached the speaker.
+        let disconnected_at = Instant::now();
+        let since = reconnecting.get_or_insert(disconnected_at);
+        ensure!(
+            since.elapsed() < Duration::from_secs(3),
+            "The audio device stopped responding."
+        );
+        resume_at = output.lock().unwrap().replace_device(disconnected_at);
+        stream.close();
+        if gate.stopped() {
+            return Ok(());
         }
+        // Error callbacks can arrive during teardown and before the host publishes a new default.
+        thread::park_timeout(Duration::from_millis(100));
     }
 }
 
@@ -302,75 +355,38 @@ impl Reader {
 mod tests {
     use super::*;
 
-    fn reader(channels: usize, frames: &[f32]) -> Reader {
-        let (mut queue, cons) = HeapRb::<f32>::new(64).split();
-        queue.push_slice(frames);
-        Reader {
-            queue: cons,
-            shared: Arc::default(),
-            opened: Instant::now(),
-            scratch: vec![0.0; 4],
-            channels,
-            gate: Gate::default(),
-        }
-    }
-
     #[test]
-    fn writes_each_queued_frame_to_every_channel() {
-        let mut reader = reader(2, &[0.5, -0.5, 0.25]);
-        let mut data = [0f32; 6];
-        assert_eq!(reader.pull(&mut data), (3, 0));
-        assert_eq!(data, [0.5, 0.5, -0.5, -0.5, 0.25, 0.25]);
-    }
-
-    #[test]
-    fn plays_silence_for_frames_the_voice_has_not_made() {
-        let mut reader = reader(1, &[1.0, 1.0]);
-        let mut data = [9i16; 5];
-        assert_eq!(reader.pull(&mut data), (2, 3));
-        assert_eq!(data, [i16::MAX, i16::MAX, 0, 0, 0]);
-    }
-
-    #[test]
-    fn reads_a_buffer_longer_than_its_scratch_in_steps() {
-        let frames: Vec<f32> = (0..10).map(|i| i as f32 / 10.0).collect();
-        let mut reader = reader(1, &frames);
-        let mut data = [0f32; 10];
-        assert_eq!(reader.pull(&mut data), (10, 0));
-        assert_eq!(data.to_vec(), frames);
-    }
-
-    #[test]
-    fn a_pause_plays_silence_and_keeps_the_queue_for_the_resume() {
-        let mut reader = reader(1, &[0.5, 0.25, 0.75]);
-        let gate = reader.gate.clone();
-        gate.pause();
-        let mut data = [9f32; 4];
-        assert_eq!(reader.pull(&mut data), (0, 0));
-        assert_eq!(data, [0.0; 4]);
-        gate.resume();
-        let mut data = [0f32; 4];
-        assert_eq!(reader.pull(&mut data), (3, 1));
-        assert_eq!(data, [0.5, 0.25, 0.75, 0.0]);
-    }
-
-    #[test]
-    fn a_stop_is_silent_even_after_a_resume() {
-        let mut reader = reader(1, &[0.5, 0.5]);
-        let gate = reader.gate.clone();
+    fn stopping_releases_a_sender_waiting_on_a_full_queue() {
+        let gate = Gate::default();
+        let session = Session {
+            gate: gate.clone(),
+            source: Arc::default(),
+            output: Arc::default(),
+            rate: Arc::default(),
+            worker: thread::current(),
+        };
+        assert_eq!(
+            session
+                .enqueue(vec![0.0; LOOKAHEAD as usize].into_iter())
+                .unwrap(),
+            0
+        );
+        let mut out = AudioOut(session);
+        let (done, receive) = std::sync::mpsc::channel();
+        let (started, sender_started) = std::sync::mpsc::channel();
+        let sender = thread::spawn(move || {
+            started.send(()).unwrap();
+            done.send(out.enqueue(&[1.0])).unwrap();
+        });
+        sender_started.recv().unwrap();
+        assert!(receive.recv_timeout(Duration::from_millis(15)).is_err());
         gate.stop();
-        gate.resume();
-        let mut data = [9f32; 2];
-        assert_eq!(reader.pull(&mut data), (0, 0));
-        assert_eq!(data, [0.0; 2]);
-        assert!(gate.stopped());
-    }
-
-    #[test]
-    fn keeps_a_loud_sample_in_range() {
-        let mut reader = reader(1, &[3.0, -3.0]);
-        let mut data = [0f32; 2];
-        reader.pull(&mut data);
-        assert_eq!(data, [1.0, -1.0]);
+        assert!(
+            receive
+                .recv_timeout(Duration::from_secs(1))
+                .unwrap()
+                .is_err()
+        );
+        sender.join().unwrap();
     }
 }

@@ -25,7 +25,11 @@ import UniformTypeIdentifiers
         let permission: Permission?
 
         init(_ error: Error) {
-            message = "\(error)"
+            if let playback = error as? PlaybackError, case .Output(let output) = playback {
+                message = output
+            } else {
+                message = "\(error)"
+            }
             permission = switch error {
             case GrabError.notTrusted: .accessibility
             case ScreenAreaError.notAllowed, ScreenAreaError.drawnText: .screenRecording
@@ -100,7 +104,7 @@ import UniformTypeIdentifiers
     /// Kept across launches. Set within `speeds`, in steps of 0.1, through `step`.
     var speed: Float = Player.savedSpeed {
         didSet {
-            audio.rate = speed
+            audio.setRate(rate: speed)
             UserDefaults.standard.set(speed, forKey: "speed")
         }
     }
@@ -138,7 +142,7 @@ import UniformTypeIdentifiers
     private(set) var reading: ReadingInfo?
     private(set) var isReadingVoicesText = false
 
-    @ObservationIgnored private let audio = AudioOut()
+    @ObservationIgnored private let audio = AudioOutput(rate: Player.savedSpeed)
     @ObservationIgnored private let highlight = Highlight()
     /// A voice's recorded preview, playing.
     @ObservationIgnored private var clip: AVAudioPlayer?
@@ -192,7 +196,6 @@ import UniformTypeIdentifiers
         let engine = Engine(rawValue: UserDefaults.standard.string(forKey: "engine") ?? "") ?? Engine.starting
         self.engine = engine
         voice = UserDefaults.standard.string(forKey: "voice") ?? engine.defaultVoice
-        audio.rate = speed
         NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main
         ) { [weak self] note in
@@ -688,11 +691,14 @@ import UniformTypeIdentifiers
                 for chunk in prepare(text: voiceSampleText(), urls: .domain) {
                     for try await part in tts.stream(chunk.text) {
                         try Task.checkCancellation()
-                        _ = try audio.enqueue(part)
+                        _ = try audio.enqueue(samples: part)
                     }
                 }
+                try await drainAudio()
+                audio.stop()
             } catch {
                 guard g == generation, !(error is CancellationError) else { return }
+                audio.stop()
                 pending = nil
                 state = .failed(Failure(error))
             }
@@ -753,12 +759,12 @@ import UniformTypeIdentifiers
             for b in first..<page.blocks.count {
                 for chunk in prepare(text: page.blocks[b].text, urls: .domain) {
                     // Synthesis runs ahead of playback by a few seconds, enough to play on without gaps.
-                    while audio.queued > lookahead { try await Task.sleep(for: .milliseconds(100)) }
+                    while try audio.queued() > UInt64(lookahead) { try await Task.sleep(for: .milliseconds(100)) }
                     var samples: [Float] = []
                     for try await part in tts.stream(chunk.text) {
                         try Task.checkCancellation()
-                        let start = try audio.enqueue(part)
-                        if samples.isEmpty { timeline.append(block: b, chunk: chunk, start: start) }
+                        let start = try audio.enqueue(samples: part)
+                        if samples.isEmpty { timeline.append(block: b, chunk: chunk, start: Int(start)) }
                         samples += part
                     }
                     if !samples.isEmpty {
@@ -767,17 +773,27 @@ import UniformTypeIdentifiers
                     }
                 }
             }
-            try Task.checkCancellation()
-            await audio.drain()
-            try Task.checkCancellation()
+            try await drainAudio()
         } catch {
-            if g == generation, !(error is CancellationError) { state = .failed(Failure(error)) }
+            if g == generation, !(error is CancellationError) {
+                cancel()
+                state = .failed(Failure(error))
+            }
             return
         }
         guard g == generation else { return }
         // A page read to the end starts from the top next time.
         if let pageKey { positions.forget(pageKey) }
         stop()
+    }
+
+    private func drainAudio() async throws {
+        try Task.checkCancellation()
+        audio.seal()
+        while try !audio.drained() {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        try Task.checkCancellation()
     }
 
     private func measure(_ text: String, _ samples: Int) {
@@ -790,7 +806,7 @@ import UniformTypeIdentifiers
     }
 
     private func tick() {
-        guard let page, let now = timeline.heard(at: audio.position) else { return }
+        guard let page, let now = timeline.heard(at: Int(audio.position())) else { return }
         if now.block != index { heard(now.block) }
         highlight.show(page, block: now.block, sentence: now.chunk.source.range, word: now.word)
     }

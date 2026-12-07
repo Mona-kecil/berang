@@ -6,15 +6,17 @@ license.workspace = true
 publish.workspace = true
 
 [features]
-default = ["audio"]
-audio = ["dep:cpal", "dep:ringbuf", "dep:rubato", "ptts/hub"]
+default = ["audio", "hub"]
+audio = ["dep:audio-stretch", "dep:cpal", "dep:rubato"]
+hub = ["ptts/hub"]
 
 [[bin]]
 name = "berang"
-required-features = ["audio"]
+required-features = ["audio", "hub"]
 
 [dependencies]
 anyhow = "1.0.105"
+audio-stretch = { version = "0.1.0", optional = true }
 berang-text = { path = "../text" }
 cpal = { version = "0.18.2", optional = true }
 hex = "0.4"
@@ -26,7 +28,6 @@ ptts = { workspace = true, features = ["hf"] }
 rand = "0.9.4"
 rand_distr = "0.5.1"
 reqwest = { version = "0.13.5", features = ["blocking"] }
-ringbuf = { version = "0.6.0", optional = true }
 rubato = { version = "0.15", optional = true }
 safetensors = "0.4"
 sentencepiece-rs = "0.2.2"

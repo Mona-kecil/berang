@@ -2,6 +2,8 @@
 
 use berang_text::speakable::{self, Chunk, SourceSpan, UrlStyle};
 
+#[cfg(feature = "voice")]
+mod audio;
 mod files;
 mod keys;
 #[cfg(feature = "voice")]

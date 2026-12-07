@@ -14,6 +14,7 @@ let package = Package(
             name: "BerangCore", dependencies: ["BerangCoreFFI"], path: "Generated/BerangCore",
             linkerSettings: [
                 .linkedFramework("Accelerate"), .linkedFramework("CoreML"), .linkedFramework("CoreVideo"),
+                .linkedFramework("AudioToolbox"), .linkedFramework("CoreAudio"),
                 .linkedFramework("Security"), .linkedFramework("SystemConfiguration"),
             ]
         ),
