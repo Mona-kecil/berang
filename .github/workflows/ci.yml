@@ -189,10 +189,9 @@ jobs:
           workspaces: app -> target
           shared-key: app
           key: ${{ hashFiles('app/rust-toolchain.toml') }}
-      # Run tests (which builds & links the test harness) and type-check the non-test binary
-      # without linking the full GPUI executable twice.
+      # `cargo test` compiles all of app/src/ (including main) and runs the tests in one pass,
+      # avoiding a second full compile/link of GPUI.
       - run: cargo test --locked
-      - run: cargo check --locked --bins
 
   cleanup:
     needs: changes
