@@ -1,14 +1,15 @@
 # Read other apps on Linux
 
 The experimental app in `app/` reads the active Hyprland window through AT-SPI. Pick **Read** in its tray menu.
-It reads the first paragraph on screen, then continues through the document. Menus, navigation, figures, and
+Reading starts at the text you selected, at the paragraph you clicked if it is still on screen, or at the first
+paragraph on screen, then continues through the document. Menus, navigation, figures, and
 article references follow the same rules as the Mac page reader. A text editor starts at its selection, its
 visible caret, or the first paragraph on screen.
 
-If the app has no readable accessibility tree, Berang speaks the clipboard instead. On Wayland it uses data
-control to read the clipboard while the other app keeps keyboard focus. Start Berang with
-`--log /tmp/berang.log` to see the fallback reason, tree-read time, starting paragraph, and time to the first
-audio queued. The queue entry includes how long opening the audio device, synthesis, and enqueueing took.
+If the app has no readable accessibility tree, Berang reads nothing and shows a notice that names the app and asks
+you to restart it once. It never reads the clipboard or the highlighted text, because both can be older than
+what you are looking at. Start Berang with `--log /tmp/berang.log` to see the fallback reason, tree-read time,
+starting paragraph, and time to the first audio queued. The queue entry includes how long opening the audio device, synthesis, and enqueueing took.
 
 ## Build and run
 
@@ -27,23 +28,27 @@ available. Set `RAYON_NUM_THREADS` to override the pool size. Subsequent reading
 
 ## Accessibility on Omarchy
 
-On Read, Berang sets `org.a11y.Status.IsEnabled` on the session bus and registers a focus-event listener with the
-AT-SPI registry. It also requests `ScreenReaderEnabled` when the bus provides that property. The at-spi bus launcher
+When it starts, Berang sets `org.a11y.Status.IsEnabled` on the session bus and registers a focus-event listener
+with the AT-SPI registry. It keeps that connection for as long as it runs, including after a failed Read, and
+reconnects only when the connection is gone. It also requests `ScreenReaderEnabled` when the bus provides that property. The at-spi bus launcher
 on the tested Omarchy installation provides only `IsEnabled`.
 
 Berang changes runtime bus properties. It does not write gsettings, desktop configuration, or system files.
-The bus remains enabled after Berang quits so other accessibility clients can use it.
+When the last listener disconnects, including Berang on quit, the at-spi bus launcher sets `IsEnabled` back to
+false. An app started while it was false needs a restart after Berang is running.
 
-Chromium launched while the bus was disabled did not expose a tree after enabling it. Reloading the page did not
-help. Restarting the test browser after enabling the bus exposed its content without `--force-renderer-accessibility`.
-For Electron apps that still expose only window controls, restart with `--force-renderer-accessibility`.
+Chromium launched while the bus was disabled did not expose a tree after enabling it. Google Chrome started
+after enabling the bus on the tested Omarchy installation still exposed only an empty window frame. Starting it with
+`--force-renderer-accessibility` exposed the whole page, and `ACCESSIBILITY_ENABLED=1` did not. Add that flag to
+`~/.config/chrome-flags.conf` for Chrome, or to the Exec line of a copy of the app's `.desktop` file under
+`~/.local/share/applications` for an Electron app such as T3 Code, then restart the app.
 
 An app launched with `NO_AT_BRIDGE=1` cannot expose its GTK tree. Remove that variable for the app process,
 for example `env -u NO_AT_BRIDGE your-editor`. Berang cannot change another running process's environment.
 
 The target pid and title come from `hyprctl activewindow -j` at Read, before the player opens. The worker keeps this
 target even if focus changes. It matches the application by its D-Bus process id, then the exact frame title,
-the sole active frame, or the sole frame. Ambiguous windows use the clipboard fallback.
+the sole active frame, or the sole frame. Ambiguous windows get the same notice.
 
 The adapter reads sibling metadata concurrently in batches of at most 32. Each call times out after 150 ms.
 A Read has a two-second tree budget, a 20000-node limit, and a two-million-character text limit. A cancelled or
@@ -68,3 +73,34 @@ This writes the tree and `/tmp/page.md` without opening the player or speaking. 
 Review the expected text and remove private content before adding a recording to the repository.
 
 See [the L1 validation notes](linux-reading-validation.md) for the live checks and latency measurements.
+
+## Read shortcut on Omarchy
+
+The portal needs Berang's desktop entry. The package installs it. When building from source, put
+`berang-app` on your session's `PATH`, then run this command from the repository root:
+
+```sh
+install -Dm644 packaging/aur/org.berang.Berang.desktop "${XDG_DATA_HOME:-$HOME/.local/share}/applications/org.berang.Berang.desktop"
+```
+
+Start Berang before using the shortcut. Press Super+R to read, and press it again to stop. The GlobalShortcuts
+portal receives `LOGO+r` as the suggested key. Use `berang-app --read-shortcut 'LOGO+F8'` to suggest a
+different key on desktops that let the portal choose the binding.
+
+Hyprland assigns the keys. Add this line to `~/.config/hypr/bindings.lua` on Omarchy:
+
+```lua
+hl.bind("SUPER + R", hl.dsp.global("org.berang.Berang:read"))
+```
+
+If the portal is unavailable, use this line instead:
+
+```lua
+o.bind("SUPER + R", "Read or stop reading", "berang-app --read")
+```
+
+For a Hyprland installation that uses `hyprland.conf`, the portal binding is
+`bind = SUPER, R, global, org.berang.Berang:read`. The fallback is
+`bind = SUPER, R, exec, berang-app --read`. Change the keys in either binding to suit your keyboard.
+
+`berang-app --read` sends the same request to the running app. If Berang is closed, it prints an error and exits.
