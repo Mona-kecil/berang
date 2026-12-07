@@ -9,6 +9,9 @@ use tray_icon::{Icon, TrayIcon, TrayIconBuilder};
 
 use crate::{Command, log};
 
+#[cfg(target_os = "windows")]
+use tray_icon::{MouseButton, MouseButtonState, TrayIconEvent};
+
 struct Tray(#[allow(dead_code)] TrayIcon);
 
 impl Global for Tray {}
@@ -34,13 +37,38 @@ pub fn install(cx: &mut App) {
     if let Err(error) = menu.append_items(&[&read, &quit]) {
         log(&format!("tray menu: {error}"));
     }
-    let ids = [(read.id().clone(), Command::Read), (quit.id().clone(), Command::Quit)];
+    let (read_id, quit_id) = (read.id().clone(), quit.id().clone());
+    #[cfg(target_os = "windows")]
+    let target = {
+        let captured = std::sync::Arc::new(std::sync::Mutex::new(None));
+        let target = captured.clone();
+        TrayIconEvent::set_event_handler(Some(move |event| {
+            if let TrayIconEvent::Click {
+                button: MouseButton::Left | MouseButton::Right,
+                button_state: MouseButtonState::Up,
+                ..
+            } = event
+            {
+                *target.lock().expect("tray target") = crate::platform::windows::grab::frontmost();
+            }
+        }));
+        captured
+    };
 
     let (tx, rx) = async_channel::unbounded();
     MenuEvent::set_event_handler(Some(std::sync::Arc::new(move |event: MenuEvent| {
-        if let Some((_, command)) = ids.iter().find(|(id, _)| *id == event.id) {
-            let _ = tx.try_send(*command);
-        }
+        let command = if event.id == read_id {
+            #[cfg(not(target_os = "windows"))]
+            let command = Command::Read;
+            #[cfg(target_os = "windows")]
+            let command = Command::Read(target.lock().expect("tray target").take(), std::time::Instant::now());
+            command
+        } else if event.id == quit_id {
+            Command::Quit
+        } else {
+            return;
+        };
+        let _ = tx.try_send(command);
     })));
     cx.spawn(async move |cx| {
         while let Ok(command) = rx.recv().await {

@@ -152,11 +152,13 @@ With `SafeOrder = FALSE`, the change lets go of the old combination before regis
 
 The check runs with read the page, read an area, and one speed shortcut, as the two speed shortcuts behave alike; it covers 5.6 million states in about a minute. To also check both speed shortcuts together, set `Always = {"page"}` and `WhileReading = {"faster", "slower"}` in `Shortcuts.cfg`.
 
-### Linux Read model
+### Read model
 
-`model/ReadApp.tla` models the window changing while an AT-SPI read runs, and Close cancelling a pending read.
-The worker uses the target captured at Read and checks cancellation before speaking. TLC checks `SafeRead`.
+[`model/ReadApp.tla`](model/ReadApp.tla) models foreground changes during a read, the Windows tray taking focus,
+and Close cancelling a pending read. Windows captures the target before the menu opens. Linux captures it at Read.
+The worker uses that target and checks cancellation before speaking. TLC checks `SafeRead`.
 Turning off `SnapshotTarget` reads the other window. Turning off `RespectCancel` speaks after Close.
+Turning off `CaptureBeforeMenu` makes Windows record the tray as the target.
 
 ### Jump model
 

@@ -1,6 +1,6 @@
 //! The thin Berang app: a tray icon with Read and Quit, and a floating player that never takes the keyboard.
 //!
-//! Linux reads the app in front through AT-SPI. Other systems still read the clipboard.
+//! Linux and Windows read the app in front. The Mac reads the clipboard.
 
 mod clipboard;
 mod native;
@@ -42,7 +42,10 @@ pub fn log(line: &str) {
 /// What the tray and the player can ask for.
 #[derive(Clone, Copy, Debug)]
 pub enum Command {
+    #[cfg(not(target_os = "windows"))]
     Read,
+    #[cfg(target_os = "windows")]
+    Read(Option<platform::windows::grab::Target>, Instant),
     Toggle,
     Close,
     Quit,
@@ -66,7 +69,10 @@ impl Global for Shell {}
 pub fn run(command: Command, cx: &mut App) {
     log(&format!("command {command:?}"));
     match command {
-        Command::Read => read(cx),
+        #[cfg(not(target_os = "windows"))]
+        Command::Read => read(Instant::now(), cx),
+        #[cfg(target_os = "windows")]
+        Command::Read(target, requested) => read(requested, cx, target),
         Command::Toggle => toggle(cx),
         Command::Close => stop(cx),
         Command::Quit => {
@@ -76,12 +82,15 @@ pub fn run(command: Command, cx: &mut App) {
     }
 }
 
-fn read(cx: &mut App) {
-    let requested = Instant::now();
+fn read(
+    requested: Instant,
+    cx: &mut App,
+    #[cfg(target_os = "windows")] target: Option<platform::windows::grab::Target>,
+) {
     #[cfg(target_os = "linux")]
     let target = platform::linux::grab::frontmost().map_err(|error| format!("{error:#}"));
     let text = clipboard::text(cx).unwrap_or_default();
-    #[cfg(not(target_os = "linux"))]
+    #[cfg(not(any(target_os = "linux", target_os = "windows")))]
     if text.trim().is_empty() {
         log("the clipboard has no text");
         return;
@@ -98,7 +107,7 @@ fn read(cx: &mut App) {
         text,
         gate,
         requested,
-        #[cfg(target_os = "linux")]
+        #[cfg(any(target_os = "linux", target_os = "windows"))]
         target,
     });
     show_player(cx);
@@ -229,17 +238,38 @@ fn player_kind() -> WindowKind {
 fn main() {
     let mut args = std::env::args().skip(1);
     let mut log_file = None;
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", target_os = "windows"))]
     let mut save_page = None;
     while let Some(flag) = args.next() {
         match flag.as_str() {
             "--log" => log_file = args.next().map(PathBuf::from),
-            #[cfg(target_os = "linux")]
+            #[cfg(any(target_os = "linux", target_os = "windows"))]
             "--save-page" => save_page = args.next().map(PathBuf::from),
+            #[cfg(target_os = "windows")]
+            "--dump-tree" => {
+                save_page = Some(args.next().map(PathBuf::from).unwrap_or_else(|| {
+                    eprintln!("--dump-tree needs a file path");
+                    std::process::exit(2);
+                }));
+            }
             other => eprintln!("ignoring unknown argument {other}"),
         }
     }
     let _ = LOG.set(log_file);
+    #[cfg(target_os = "windows")]
+    if let Some(path) = save_page {
+        let result = (|| -> anyhow::Result<()> {
+            let target = platform::windows::grab::frontmost()
+                .ok_or_else(|| anyhow::anyhow!("No other app is in front"))?;
+            platform::windows::grab::Grabber::connect()?.read(&target, &Gate::default(), Some(&path))?;
+            Ok(())
+        })();
+        if let Err(error) = result {
+            log(&format!("save page failed: {error:#}"));
+            std::process::exit(1);
+        }
+        return;
+    }
     #[cfg(target_os = "linux")]
     if let Some(path) = save_page {
         let result = (|| -> anyhow::Result<()> {
