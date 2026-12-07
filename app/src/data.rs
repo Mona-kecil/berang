@@ -20,6 +20,8 @@ pub struct Preferences {
     pub speed: f32,
     pub keep_seconds: u32,
     pub has_read: bool,
+    /// The Mac asks for Screen Recording once, the first time a screen area needs it.
+    pub asked_screen_recording: bool,
     #[serde(flatten)]
     pub tips: crate::tips::History,
     pub player_spots: crate::player::Memory,
@@ -33,6 +35,7 @@ impl Default for Preferences {
             speed: 1.0,
             keep_seconds: 60,
             has_read: false,
+            asked_screen_recording: false,
             tips: Default::default(),
             player_spots: Default::default(),
         }

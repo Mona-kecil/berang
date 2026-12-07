@@ -12,7 +12,7 @@ use crate::{data::Data, files, voices};
 pub(crate) enum Reply {
     Session(Box<Event>),
     Captured(u64, Result<Option<Page>, Failure>),
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
     Recognizing(u64),
     Parsed(u64, Result<Page, String>),
     ClipFinished(u64, bool),
@@ -42,7 +42,7 @@ pub struct Reader {
     pub session: Session,
     replies: async_channel::Sender<Reply>,
     captures: std::sync::mpsc::Sender<(u64, Capture, Gate)>,
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
     areas: std::sync::mpsc::Sender<(u64, Gate)>,
     #[cfg(target_os = "linux")]
     ocr_root: std::path::PathBuf,
@@ -90,11 +90,13 @@ impl Reader {
         let ocr_root = data.paths.ocr.clone().expect("OCR path");
         #[cfg(target_os = "linux")]
         let areas = spawn_area_picker(ocr_root.clone(), replies.clone());
+        #[cfg(target_os = "macos")]
+        let areas = spawn_area_picker(replies.clone());
         let reader = Self {
             session,
             replies,
             captures,
-            #[cfg(target_os = "linux")]
+            #[cfg(any(target_os = "linux", target_os = "macos"))]
             areas,
             #[cfg(target_os = "linux")]
             ocr_root,
@@ -118,7 +120,7 @@ impl Reader {
                     Reply::Captured(id, result) => {
                         crate::send(Command::Captured { id, result }, cx);
                     }
-                    #[cfg(target_os = "linux")]
+                    #[cfg(any(target_os = "linux", target_os = "macos"))]
                     Reply::Recognizing(id) => crate::send(Command::Recognizing { id }, cx),
                     Reply::Parsed(id, result) => crate::send(Command::Staged { id, result }, cx),
                     Reply::ClipFinished(id, played) => {
@@ -211,7 +213,7 @@ impl Reader {
                     });
                 }
             }
-            #[cfg(target_os = "linux")]
+            #[cfg(any(target_os = "linux", target_os = "macos"))]
             Event::Capture {
                 id,
                 source: Source::Area,
@@ -236,7 +238,14 @@ impl Reader {
                     } else {
                         files::parse(path)
                     };
-                    #[cfg(not(target_os = "linux"))]
+                    #[cfg(target_os = "macos")]
+                    let parsed = if crate::platform::macos::ocr::supports(path) {
+                        crate::platform::macos::ocr::blocks(path)
+                            .and_then(|blocks| files::file_page(path, blocks, 0))
+                    } else {
+                        files::parse(path)
+                    };
+                    #[cfg(not(any(target_os = "linux", target_os = "macos")))]
                     let parsed = files::parse(path);
                     let result = parsed.map_err(|error| {
                         crate::log(&format!("file open failed: {error:#}"));
@@ -561,6 +570,61 @@ fn spawn_area_picker(
                     crate::log(&format!("screen area failed: {error:#}"));
                     error.to_string().into()
                 });
+                let _ = replies.try_send(Reply::Captured(id, result));
+            }
+        }
+    });
+    send
+}
+
+/// ScreenArea.tla, OnlyCurrentSpeaks. Picks run one at a time while the session rejects replies from an earlier
+/// request. A stopped request closes the crosshair and skips recognition.
+#[cfg(target_os = "macos")]
+fn spawn_area_picker(
+    replies: async_channel::Sender<Reply>,
+) -> std::sync::mpsc::Sender<(u64, Gate)> {
+    use crate::platform::macos::{capture, ocr};
+
+    let (send, queue) = std::sync::mpsc::channel::<(u64, Gate)>();
+    std::thread::spawn(move || {
+        for (id, gate) in queue {
+            if gate.stopped() {
+                continue;
+            }
+            let result = (|| -> Result<Option<Page>, Failure> {
+                let Some(image) = capture::pick(&gate).map_err(|error| error.to_string())? else {
+                    return Ok(None);
+                };
+                if gate.stopped() {
+                    return Ok(None);
+                }
+                let _ = replies.try_send(Reply::Recognizing(id));
+                let blocks: Vec<String> = ocr::read(image.path())
+                    .map_err(|error| error.to_string())?
+                    .into_iter()
+                    .map(|paragraph| paragraph.text)
+                    .collect();
+                if blocks.is_empty() {
+                    return Err(Failure {
+                        message: "No text found in that area.".to_owned(),
+                        permission: None,
+                        transient: true,
+                    });
+                }
+                Ok(Some(Page {
+                    title: "Screen area".into(),
+                    subtitle: None,
+                    key: None,
+                    blocks,
+                    start: 0,
+                    resume: false,
+                    selection: None,
+                }))
+            })();
+            if !gate.stopped() {
+                if let Err(error) = &result {
+                    crate::log(&format!("screen area failed: {}", error.message));
+                }
                 let _ = replies.try_send(Reply::Captured(id, result));
             }
         }
