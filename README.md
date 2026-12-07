@@ -327,3 +327,4 @@ It reads other apps' text, so the app that runs it, such as your terminal, needs
 ## License
 
 The code is GPL-3.0. Model weights are not part of this repository, and each keeps its own license. Updates use [Sparkle](https://sparkle-project.org) (MIT).
+
