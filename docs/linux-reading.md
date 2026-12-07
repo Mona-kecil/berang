@@ -121,3 +121,22 @@ For a Hyprland installation that uses `hyprland.conf`, the portal binding is
 `bind = SUPER, R, exec, berang-app --read`. Change the keys in either binding to suit your keyboard.
 
 `berang-app --read` sends the same request to the running app. If Berang is closed, it prints an error and exits.
+
+## Read a screen area or image
+
+Choose **Read Screen Area** in the tray, then drag over the text. Press Escape to cancel the pick. On
+Hyprland, the Screenshot portal needs `xdg-desktop-portal-hyprland`, `slurp`, and `grim`.
+
+To hear text in an image, choose or drop a PNG, JPEG, WebP, GIF, TIFF, or BMP file in Berang. Then press
+**Read File**. Berang downloads about 12 MB of text recognition models with the first voice. Recognition
+runs on your device and supports the Latin alphabet.
+
+The screen area shortcut starts unbound. To use Super+Alt+A on Omarchy, add this line to
+`~/.config/hypr/bindings.lua`:
+
+```lua
+hl.bind("SUPER + ALT + A", hl.dsp.global("org.berang.Berang:read-screen-area"))
+```
+
+For Hyprland installations that use `hyprland.conf`, use
+`bind = SUPER ALT, A, global, org.berang.Berang:read-screen-area`.

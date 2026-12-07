@@ -12,6 +12,8 @@ use crate::{data::Data, files, voices};
 pub(crate) enum Reply {
     Session(Box<Event>),
     Captured(u64, Result<Option<Page>, Failure>),
+    #[cfg(target_os = "linux")]
+    Recognizing(u64),
     Parsed(u64, Result<Page, String>),
     ClipFinished(u64, bool),
 }
@@ -40,6 +42,10 @@ pub struct Reader {
     pub session: Session,
     replies: async_channel::Sender<Reply>,
     captures: std::sync::mpsc::Sender<(u64, Capture, Gate)>,
+    #[cfg(target_os = "linux")]
+    areas: std::sync::mpsc::Sender<(u64, Gate)>,
+    #[cfg(target_os = "linux")]
+    ocr_root: std::path::PathBuf,
     capture_gate: Gate,
     parse_gate: Gate,
     clip: Option<(u64, Gate)>,
@@ -80,10 +86,18 @@ impl Reader {
             #[cfg(target_os = "linux")]
             track.clone(),
         );
+        #[cfg(target_os = "linux")]
+        let ocr_root = data.paths.ocr.clone().expect("OCR path");
+        #[cfg(target_os = "linux")]
+        let areas = spawn_area_picker(ocr_root.clone(), replies.clone());
         let reader = Self {
             session,
             replies,
             captures,
+            #[cfg(target_os = "linux")]
+            areas,
+            #[cfg(target_os = "linux")]
+            ocr_root,
             capture_gate: Gate::default(),
             parse_gate: Gate::default(),
             clip: None,
@@ -104,6 +118,8 @@ impl Reader {
                     Reply::Captured(id, result) => {
                         crate::send(Command::Captured { id, result }, cx);
                     }
+                    #[cfg(target_os = "linux")]
+                    Reply::Recognizing(id) => crate::send(Command::Recognizing { id }, cx),
                     Reply::Parsed(id, result) => crate::send(Command::Staged { id, result }, cx),
                     Reply::ClipFinished(id, played) => {
                         let reader = &mut cx.global_mut::<crate::Shell>().reader;
@@ -165,6 +181,14 @@ impl Reader {
                 };
                 self.session.send(Command::Authorized { id, result });
             }
+            #[cfg(target_os = "linux")]
+            Event::Authorize {
+                id,
+                source: Source::Area,
+            } => {
+                self.session
+                    .send(Command::Authorized { id, result: Ok(()) });
+            }
             Event::Authorize { id, .. } => self.session.send(Command::Authorized {
                 id,
                 result: Err("Open text or a file to read.".to_owned().into()),
@@ -187,15 +211,34 @@ impl Reader {
                     });
                 }
             }
+            #[cfg(target_os = "linux")]
+            Event::Capture {
+                id,
+                source: Source::Area,
+            } => {
+                let _ = self.areas.send((id, self.capture_gate.clone()));
+            }
             Event::CancelCapture => std::mem::take(&mut self.capture_gate).stop(),
             Event::Parse { id, path } => {
                 let replies = self.replies.clone();
                 let gate = self.parse_gate.clone();
+                #[cfg(target_os = "linux")]
+                let ocr_root = self.ocr_root.clone();
                 std::thread::spawn(move || {
                     if gate.stopped() {
                         return;
                     }
-                    let result = files::parse(Path::new(&path)).map_err(|error| {
+                    let path = Path::new(&path);
+                    #[cfg(target_os = "linux")]
+                    let parsed = if berang_ocr::supports(path) {
+                        crate::platform::linux::ocr::read(path, &ocr_root, &gate)
+                            .and_then(|blocks| files::file_page(path, blocks, 0))
+                    } else {
+                        files::parse(path)
+                    };
+                    #[cfg(not(target_os = "linux"))]
+                    let parsed = files::parse(path);
+                    let result = parsed.map_err(|error| {
                         crate::log(&format!("file open failed: {error:#}"));
                         error.to_string()
                     });
@@ -476,4 +519,51 @@ fn text_page(
         resume: false,
         selection: None,
     }))
+}
+
+/// ScreenArea.tla, OnlyCurrentSpeaks. Serialize portal picks while the session rejects
+/// replies from an earlier request. A stopped request also skips any remaining OCR work.
+#[cfg(target_os = "linux")]
+fn spawn_area_picker(
+    root: std::path::PathBuf,
+    replies: async_channel::Sender<Reply>,
+) -> std::sync::mpsc::Sender<(u64, Gate)> {
+    use crate::platform::linux::{capture, ocr};
+
+    let (send, queue) = std::sync::mpsc::channel::<(u64, Gate)>();
+    std::thread::spawn(move || {
+        for (id, gate) in queue {
+            if gate.stopped() {
+                continue;
+            }
+            let result = (|| -> anyhow::Result<Option<Page>> {
+                let Some(image) = capture::pick()? else {
+                    return Ok(None);
+                };
+                if gate.stopped() {
+                    return Ok(None);
+                }
+                let _ = replies.try_send(Reply::Recognizing(id));
+                let blocks = ocr::read(image.path(), &root, &gate)?;
+                anyhow::ensure!(!blocks.is_empty(), "No text found in that area.");
+                Ok(Some(Page {
+                    title: "Screen area".into(),
+                    subtitle: None,
+                    key: None,
+                    blocks,
+                    start: 0,
+                    resume: false,
+                    selection: None,
+                }))
+            })();
+            if !gate.stopped() {
+                let result = result.map_err(|error| {
+                    crate::log(&format!("screen area failed: {error:#}"));
+                    error.to_string().into()
+                });
+                let _ = replies.try_send(Reply::Captured(id, result));
+            }
+        }
+    });
+    send
 }

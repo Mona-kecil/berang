@@ -45,6 +45,10 @@ pub fn parse(path: &Path) -> Result<Page> {
         }
     };
     let blocks: Vec<String> = blocks;
+    file_page(path, blocks, u32::try_from(start).unwrap_or_default())
+}
+
+pub(crate) fn file_page(path: &Path, blocks: Vec<String>, start: u32) -> Result<Page> {
     ensure!(!blocks.is_empty(), "This file has no readable text.");
     Ok(Page {
         title: title(path),
@@ -56,7 +60,7 @@ pub fn parse(path: &Path) -> Result<Page> {
                 .into_owned(),
         ),
         blocks,
-        start: u32::try_from(start).unwrap_or_default(),
+        start,
         resume: true,
         selection: None,
     })

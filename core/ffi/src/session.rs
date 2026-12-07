@@ -204,6 +204,7 @@ impl PlayerSession {
                     kitten: options.kitten_root.into(),
                     pocket: options.pocket_root.into(),
                     runtime: options.onnx_runtime.map(Into::into),
+                    ocr: None,
                 },
             },
             move |event| observer.receive(event),

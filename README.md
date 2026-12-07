@@ -235,6 +235,13 @@ previews when leaving Voices, and foreground capture while a voice loads. TLC ch
 window opens, previews stop when leaving Voices, and each read uses its original target. CI turns
 off `OneWindow`, `StopOnLeave`, and `TagCapture` in turn and checks the corresponding failure.
 
+### Screen area model
+
+[`model/ScreenArea.tla`](model/ScreenArea.tla) checks that playback starts only after an area is picked and
+only for the current read request. CI turns off `RequireSelection` and `RequireCurrent` in turn and checks
+the resulting failures. Player's `StageOnDrop` safeguard also covers images opened or dropped in the main window.
+The OCR model files use the same verified checkpoint install as the voice files.
+
 ### Jump model
 
 `model/Jump.tla` models reading from a selection while Berang reads: you select text and press ⌥⎋, while you also switch windows, follow links, and use the player. TLC checks that:

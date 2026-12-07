@@ -165,6 +165,8 @@ jobs:
       # Much of the code is cfg-gated per platform, so clippy runs on every OS.
       - run: cargo clippy --locked --workspace --all-targets -- -D warnings
       - run: cargo test --workspace --locked
+      - name: Check OCR on the Vision fixtures
+        run: cargo test --locked -p berang-ocr --test fixtures -- --ignored --nocapture
 
   # The GPUI app is its own workspace, because GPUI is pinned to a Zed commit with its own lockfile.
   app:
@@ -272,7 +274,7 @@ jobs:
         if: matrix.suite == 'fast'
         working-directory: model
         run: |
-          for spec in Audio Warm Update PocketStream Place Jump Permission ReadApp ReadShortcut MainWindow PlaceMemory PlayerTips; do
+          for spec in Audio Warm Update PocketStream Place Jump Permission ReadApp ReadShortcut MainWindow PlaceMemory PlayerTips ScreenArea; do
             java -cp tla2tools.jar tlc2.TLC -checkpoint 0 -metadir "$RUNNER_TEMP/tlc-$spec" -config "$spec.cfg" -workers auto "$spec.tla"
           done
           for config in PlaceLayer PlaceManaged; do
@@ -312,6 +314,8 @@ jobs:
           PlayerTips OwnTimer NewTipSurvives
           PlayerTips HonorLearned LearnedRetires
           PlayerTips CapShowings ThreeShowings
+          ScreenArea RequireSelection PickedBeforeSpeaking
+          ScreenArea RequireCurrent OnlyCurrentSpeaks
           SAFEGUARDS
           cfg="$RUNNER_TEMP/Place-any-move.cfg"
           log="$RUNNER_TEMP/Place-any-move.log"

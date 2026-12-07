@@ -9,7 +9,7 @@ use std::time::Duration;
 use anyhow::{Result, ensure};
 use berang_text::speakable::{Chunk, SourceSpan, UrlStyle, prepare, word_starts};
 use berang_voice::audio::{Gate, Session, VOICE_RATE};
-use berang_voice::{install, kitten, phonon::InstalledPhonon, pocket};
+use berang_voice::{install, kitten, ocr, phonon::InstalledPhonon, pocket};
 
 use crate::{Engine, Page, Voice};
 
@@ -19,6 +19,7 @@ pub struct VoicePaths {
     pub kitten: PathBuf,
     pub pocket: PathBuf,
     pub runtime: Option<PathBuf>,
+    pub ocr: Option<PathBuf>,
 }
 
 impl VoicePaths {
@@ -30,7 +31,35 @@ impl VoicePaths {
         }
     }
 
-    pub(crate) fn install(&self, engine: Engine, progress: impl FnMut(f64) -> bool) -> Result<()> {
+    pub fn download_size(&self, engine: Engine) -> u64 {
+        Self::voice_bytes(engine) + self.ocr_bytes()
+    }
+
+    fn voice_bytes(engine: Engine) -> u64 {
+        match engine {
+            Engine::Phonon => install::download_size(),
+            Engine::Kitten => kitten::download_size(),
+            Engine::Pocket => pocket::download_size(),
+        }
+    }
+
+    fn ocr_bytes(&self) -> u64 {
+        self.ocr.as_deref().map_or(0, ocr::remaining_bytes)
+    }
+
+    pub(crate) fn install(
+        &self,
+        engine: Engine,
+        mut progress: impl FnMut(f64) -> bool,
+    ) -> Result<()> {
+        let ocr_bytes = self.ocr_bytes();
+        let share = ocr_bytes as f64 / (Self::voice_bytes(engine) + ocr_bytes) as f64;
+        if let Some(root) = &self.ocr
+            && ocr_bytes != 0
+        {
+            ocr::install(root, |fraction| progress(fraction * share))?;
+        }
+        let progress = |fraction| progress(share + (1.0 - share) * fraction);
         match engine {
             Engine::Phonon => install::install(&self.phonon, progress),
             Engine::Kitten => kitten::install(&self.kitten, progress),

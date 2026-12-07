@@ -5,7 +5,7 @@ use std::sync::LazyLock;
 use anyhow::{Context as _, Result, ensure};
 use berang_session::{Engine, Voice, VoicePaths};
 use berang_voice::audio::{AudioOut, Gate, VOICE_RATE};
-use berang_voice::{install, kitten, phonon::InstalledPhonon, pocket};
+use berang_voice::{kitten, phonon::InstalledPhonon, pocket};
 use serde::Deserialize;
 use symphonia::core::audio::SampleBuffer;
 use symphonia::core::errors::Error;
@@ -99,14 +99,6 @@ pub fn summary(voice: &Voice) -> String {
         engine_name(voice.engine).into()
     } else {
         summary
-    }
-}
-
-pub fn download_size(engine: Engine) -> u64 {
-    match engine {
-        Engine::Phonon => install::download_size(),
-        Engine::Kitten => kitten::download_size(),
-        Engine::Pocket => pocket::download_size(),
     }
 }
 
