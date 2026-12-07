@@ -159,7 +159,7 @@ impl CachedNode for Element {
                             && self
                                 .0
                                 .CachedFrameworkId()
-                                .is_ok_and(|value| value.to_string() != "Chrome")
+                                .is_ok_and(|value| value != "Chrome")
                     }
                     _ => {
                         classes.to_ascii_lowercase().starts_with("richedit")
