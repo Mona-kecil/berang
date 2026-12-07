@@ -1,7 +1,7 @@
 //! The tray icon and its menu, the same items as the Mac menu bar's: what is being read, Read This Page (Pause or
 //! Resume while reading), Stop, Open Berang, and Quit Berang.
 //!
-//! Read Screen Area is on Linux only, and Update to is left out until the app has an updater.
+//! Read Screen Area is on Linux and the Mac, and Update to is left out until the app has an updater.
 //!
 //! Mac and Windows use tray-icon's native backends. Linux uses its `ksni` backend, which speaks
 //! StatusNotifierItem over D-Bus on its own thread, so GPUI needs no GTK loop.
@@ -66,7 +66,7 @@ enum Item {
     Status,
     Read,
     Stop,
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
     Area,
     Open,
     Quit,
@@ -78,7 +78,7 @@ impl Item {
             Self::Status => "status",
             Self::Read => "read",
             Self::Stop => "stop",
-            #[cfg(target_os = "linux")]
+            #[cfg(any(target_os = "linux", target_os = "macos"))]
             Self::Area => "area",
             Self::Open => "open",
             Self::Quit => "quit",
@@ -103,6 +103,14 @@ fn item(item: Item, label: impl Into<String>, enabled: bool) -> Entry {
         enabled,
     }
 }
+
+/// The Mac menu bar's wording, and the tray's wording elsewhere.
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+const AREA: &str = if cfg!(target_os = "macos") {
+    "Read a Screen Area"
+} else {
+    "Read Screen Area"
+};
 
 /// `&` makes the next letter a keyboard mnemonic on Windows and Linux, so a title's own `&` is doubled.
 fn escape(title: &str) -> String {
@@ -135,8 +143,8 @@ fn entries(state: &State) -> Vec<Entry> {
         _ => "Read This Page",
     };
     entries.push(item(Item::Read, read, true));
-    #[cfg(target_os = "linux")]
-    entries.push(item(Item::Area, "Read Screen Area", true));
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    entries.push(item(Item::Area, AREA, true));
     if state.active() {
         entries.push(item(Item::Stop, "Stop", true));
     }
@@ -295,7 +303,7 @@ pub fn install(cx: &mut App) {
                 }
             }
             id if id == Item::Stop.id() => Command::Stop,
-            #[cfg(target_os = "linux")]
+            #[cfg(any(target_os = "linux", target_os = "macos"))]
             id if id == Item::Area.id() => Command::ReadScreenArea,
             id if id == Item::Open.id() => Command::ShowWindow,
             id if id == Item::Quit.id() => Command::Quit,
@@ -349,19 +357,19 @@ mod tests {
                 Entry::Item { label, .. } => label,
                 Entry::Separator => "-".into(),
             })
-            .filter(|label| label != "Read Screen Area")
+            .filter(|label| !label.contains("Screen Area"))
             .collect()
     }
 
     #[test]
-    #[cfg(target_os = "linux")]
-    fn linux_offers_the_screen_area_after_read() {
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    fn the_screen_area_follows_read() {
         let state = State::default();
         assert_eq!(
             entries(&state)[..2],
             [
                 item(Item::Read, "Read This Page", true),
-                item(Item::Area, "Read Screen Area", true)
+                item(Item::Area, AREA, true)
             ]
         );
     }
@@ -459,7 +467,7 @@ mod tests {
     #[test]
     fn items_have_distinct_ids() {
         let ids = [Item::Status, Item::Read, Item::Stop, Item::Open, Item::Quit].map(Item::id);
-        #[cfg(target_os = "linux")]
+        #[cfg(any(target_os = "linux", target_os = "macos"))]
         assert!(!ids.contains(&Item::Area.id()));
         for (index, id) in ids.iter().enumerate() {
             assert!(!ids[..index].contains(id), "{id}");

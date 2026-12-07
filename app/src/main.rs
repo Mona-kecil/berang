@@ -59,7 +59,7 @@ pub enum Command {
     Read(Option<platform::windows::grab::Target>, Instant),
     #[cfg(target_os = "linux")]
     ReadShortcut,
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
     ReadScreenArea,
     PlayPause,
     Stop,
@@ -95,8 +95,11 @@ pub fn run(command: Command, cx: &mut App) {
         Command::Read(target, requested) => read(requested, false, cx, target),
         #[cfg(target_os = "linux")]
         Command::ReadShortcut => read(Instant::now(), true, cx),
-        #[cfg(target_os = "linux")]
-        Command::ReadScreenArea => send(SessionCommand::OpenArea, cx),
+        #[cfg(any(target_os = "linux", target_os = "macos"))]
+        Command::ReadScreenArea => {
+            learn_tip(Tip::Area, cx);
+            send(SessionCommand::OpenArea, cx);
+        }
         Command::PlayPause => send(SessionCommand::PlayPause, cx),
         Command::Stop => send(SessionCommand::Stop, cx),
         Command::ShowWindow => main_window::show(cx),
@@ -206,6 +209,24 @@ fn session_event(event: Event, cx: &mut App) {
         #[cfg(not(target_os = "linux"))]
         Event::HideHighlight => highlight::hide(cx),
         Event::Positions(bytes) => cx.global::<Shell>().data.store_positions(&bytes),
+        #[cfg(target_os = "macos")]
+        Event::Authorize {
+            id,
+            source: berang_session::Source::Area,
+        } => {
+            let shell = cx.global_mut::<Shell>();
+            let asked = shell.data.preferences.asked_screen_recording;
+            let mut now = asked;
+            let result = platform::macos::capture::authorize(&mut now);
+            if now != asked {
+                shell.data.preferences.asked_screen_recording = now;
+                shell.data.store_preferences();
+            }
+            shell
+                .reader
+                .session
+                .send(SessionCommand::Authorized { id, result });
+        }
         #[cfg(target_os = "macos")]
         Event::DiscardPage => platform::macos::geometry::clear(),
         #[cfg(target_os = "macos")]
@@ -360,7 +381,7 @@ fn main() {
     let mut log_file = None;
     let mut open_window = false;
     #[cfg(all(target_os = "macos", debug_assertions))]
-    let mut read_after = None;
+    let (mut read_after, mut area_after, mut stage) = (None, None, None);
     #[cfg(target_os = "linux")]
     let (mut send_read, mut shortcut) = (false, platform::linux::shortcut::DEFAULT_TRIGGER.into());
     #[cfg(any(target_os = "linux", target_os = "windows"))]
@@ -388,6 +409,16 @@ fn main() {
                     .and_then(|seconds| seconds.parse::<f64>().ok())
                     .map(std::time::Duration::from_secs_f64);
             }
+            // Starts the screen area picker after a delay, or opens a file in the window as if it were dropped.
+            #[cfg(all(target_os = "macos", debug_assertions))]
+            "--area-after" => {
+                area_after = args
+                    .next()
+                    .and_then(|seconds| seconds.parse::<f64>().ok())
+                    .map(std::time::Duration::from_secs_f64);
+            }
+            #[cfg(all(target_os = "macos", debug_assertions))]
+            "--stage" => stage = args.next().map(PathBuf::from),
             "--log" => log_file = args.next().map(PathBuf::from),
             #[cfg(any(target_os = "linux", target_os = "windows"))]
             "--save-page" => save_page = args.next().map(PathBuf::from),
@@ -467,6 +498,24 @@ fn main() {
             platform::linux::shortcut::install(cx, instance, shortcut);
             if open_window {
                 run(Command::ShowWindow, cx);
+            }
+            #[cfg(all(target_os = "macos", debug_assertions))]
+            if let Some(path) = stage.as_deref().and_then(|path| path.to_str()) {
+                send(
+                    SessionCommand::Stage {
+                        path: path.to_owned(),
+                        title: files::title(std::path::Path::new(path)),
+                    },
+                    cx,
+                );
+            }
+            #[cfg(all(target_os = "macos", debug_assertions))]
+            if let Some(delay) = area_after {
+                cx.spawn(async move |cx| {
+                    cx.background_executor().timer(delay).await;
+                    cx.update(|cx| run(Command::ReadScreenArea, cx));
+                })
+                .detach();
             }
             #[cfg(all(target_os = "macos", debug_assertions))]
             if let Some(delay) = read_after {

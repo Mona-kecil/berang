@@ -33,8 +33,11 @@ pub fn parse(path: &Path) -> Result<Page> {
         }
         "pdf" => (pdf_blocks(path)?, 0),
         _ => {
-            let text =
-                std::fs::read_to_string(path).context("Choose a PDF, EPUB, or plain-text file.")?;
+            let text = std::fs::read_to_string(path).context(if cfg!(target_os = "macos") {
+                "Choose a PDF, EPUB, image, or plain-text file."
+            } else {
+                "Choose a PDF, EPUB, or plain-text file."
+            })?;
             (
                 files::plain_text_blocks(&text.replace("\r\n", "\n"))
                     .into_iter()

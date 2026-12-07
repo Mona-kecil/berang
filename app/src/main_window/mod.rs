@@ -184,6 +184,14 @@ impl MainWindow {
             return;
         };
         self.go(Page::Home, window, cx);
+        #[cfg(target_os = "macos")]
+        let image = crate::platform::macos::ocr::supports(&path);
+        #[cfg(target_os = "linux")]
+        let image = berang_ocr::supports(&path);
+        #[cfg(any(target_os = "linux", target_os = "macos"))]
+        if image {
+            crate::learn_tip(crate::tips::Tip::Image, cx);
+        }
         send(
             Command::Stage {
                 path: value.to_owned(),

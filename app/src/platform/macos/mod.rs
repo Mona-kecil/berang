@@ -1,10 +1,12 @@
 //! What the Mac app does with AppKit and the Accessibility API: reading other apps (`grab`, `geometry`), the
 //! highlight's window (`overlay`), and helpers the player shares.
 
+pub mod capture;
 pub mod element;
 pub mod frontmost;
 pub mod geometry;
 pub mod grab;
+pub mod ocr;
 pub mod overlay;
 
 use gpui::{Bounds, Pixels, Window, point, px, size};

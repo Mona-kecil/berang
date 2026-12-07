@@ -63,7 +63,13 @@ impl Tip {
             Self::StartOver => "Point at the player to start the file over",
             Self::Text => "Type or paste text, then choose Read Aloud.",
             Self::File => "Drop a file in Berang to open it.",
+            Self::Area if cfg!(target_os = "macos") => {
+                "Choose Read a Screen Area in the menu bar, then drag over text."
+            }
             Self::Area => "Choose Read Screen Area in the tray, then drag over text.",
+            Self::Image if cfg!(target_os = "macos") => {
+                "Drop a picture of text in Berang to hear it."
+            }
             Self::Image => "Open an image, then press Read File to hear its text.",
             Self::Voice => "Press Play in Voices to hear a preview.",
             Self::Keep => "Keep a voice ready longer in Settings.",
@@ -85,7 +91,9 @@ impl History {
             match tip {
                 Tip::Move if cfg!(target_os = "linux") => return false,
                 Tip::StartOver if !file => return false,
-                Tip::Area | Tip::Image if !cfg!(target_os = "linux") => return false,
+                Tip::Area | Tip::Image if !cfg!(any(target_os = "linux", target_os = "macos")) => {
+                    return false;
+                }
                 _ => {}
             }
             !self.tips_learned.contains(tip.id())
