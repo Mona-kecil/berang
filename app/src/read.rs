@@ -62,6 +62,7 @@ impl ReadLoop {
 
 pub struct Job {
     pub session: u64,
+    #[cfg(not(target_os = "linux"))]
     pub text: String,
     pub gate: Gate,
     pub requested: Instant,
@@ -82,6 +83,11 @@ pub fn spawn() -> (mpsc::Sender<Job>, async_channel::Receiver<Finished>) {
     let (jobs, queue) = mpsc::channel::<Job>();
     let (done, finished) = async_channel::unbounded();
     std::thread::spawn(move || {
+        // Accessibility stays on while Berang runs, so an app started afterwards exposes its tree.
+        #[cfg(target_os = "linux")]
+        let linux_grabber = crate::platform::linux::grab::Grabber::connect()
+            .map_err(|error| crate::log(&format!("AT-SPI unavailable at start: {error:#}")))
+            .ok();
         let loading = Instant::now();
         #[cfg(target_os = "linux")]
         Phonon::use_physical_cores();
@@ -99,8 +105,10 @@ pub fn spawn() -> (mpsc::Sender<Job>, async_channel::Receiver<Finished>) {
             "voice ready in {:.2} s",
             loading.elapsed().as_secs_f64()
         ));
-        #[cfg(any(target_os = "linux", target_os = "windows"))]
+        #[cfg(target_os = "windows")]
         let mut grabber = None;
+        #[cfg(target_os = "linux")]
+        let mut grabber = linux_grabber;
         for job in queue {
             if job.gate.stopped() {
                 continue;
@@ -126,9 +134,12 @@ pub fn spawn() -> (mpsc::Sender<Job>, async_channel::Receiver<Finished>) {
                 match grabbed {
                     Ok(text) => text,
                     Err(error) => {
-                        grabber = None;
-                        crate::log(&format!("AT-SPI unavailable; using clipboard: {error:#}"));
-                        job.text.clone()
+                        unreadable(&error, &job, &mut grabber);
+                        let _ = done.send_blocking(Finished {
+                            session: job.session,
+                            error: None,
+                        });
+                        continue;
                     }
                 }
             };
@@ -176,6 +187,38 @@ pub fn spawn() -> (mpsc::Sender<Job>, async_channel::Receiver<Finished>) {
         }
     });
     (jobs, finished)
+}
+
+/// An app Berang couldn't read through AT-SPI: tell the user, and read nothing.
+/// The grabber stays connected unless its connection is gone, because dropping it turns accessibility off.
+#[cfg(target_os = "linux")]
+fn unreadable(
+    error: &anyhow::Error,
+    job: &Job,
+    grabber: &mut Option<crate::platform::linux::grab::Grabber>,
+) {
+    use crate::platform::linux::fallback::{Notice, Why, notice};
+    use crate::platform::linux::grab::{NoTree, connection_lost};
+
+    if connection_lost(error) {
+        *grabber = None;
+    }
+    let why = if error.downcast_ref::<NoTree>().is_some() {
+        Why::NoTree
+    } else {
+        Why::Other
+    };
+    let app = job
+        .target
+        .as_ref()
+        .map_or_else(|_| "that app".into(), |target| target.app_name());
+    let Notice { summary, body } = notice(why, &app);
+    crate::log(&format!("{summary}: {error:#}"));
+    if let Err(error) =
+        futures_lite::future::block_on(crate::platform::linux::notice::show(&summary, &body))
+    {
+        crate::log(&format!("Couldn't show the notice: {error:#}"));
+    }
 }
 
 fn speak(voice: &Phonon, job: &Job, text: &str) -> Result<()> {

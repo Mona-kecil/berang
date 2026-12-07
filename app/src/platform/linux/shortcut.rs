@@ -1,0 +1,107 @@
+//! Omarchy's Read action follows model/ReadShortcut.tla. Hyprland assigns its keys in the compositor.
+
+use anyhow::{Context, Result};
+use ashpd::desktop::global_shortcuts::{GlobalShortcuts, NewShortcut};
+use futures_lite::{FutureExt, StreamExt};
+use gpui::{App, AppContext};
+use zbus::Connection;
+
+use crate::{Command, log, run};
+
+use super::instance::Instance;
+use super::notice::{self, APP_ID};
+
+const READ: &str = "read";
+pub const DEFAULT_TRIGGER: &str = "LOGO+r";
+const EXEC_BIND: &str = "bind = SUPER, R, exec, berang-app --read";
+
+pub fn install(cx: &mut App, instance: Instance, trigger: String) {
+    let (commands, requests) = async_channel::bounded(16);
+    cx.background_spawn(listen(trigger, commands)).detach();
+    cx.spawn(async move |cx| {
+        while let Ok(command) = requests.recv().await {
+            cx.update(|cx| run(command, cx));
+        }
+    })
+    .detach();
+    cx.spawn(async move |cx| {
+        loop {
+            if let Err(error) = instance.read_request().await {
+                log(&format!("Read socket unavailable: {error}"));
+                break;
+            }
+            cx.update(|cx| run(Command::ReadShortcut, cx));
+        }
+        // Keep the instance lock even if the socket fails.
+        std::future::pending::<()>().await;
+    })
+    .detach();
+}
+
+async fn listen(trigger: String, commands: async_channel::Sender<Command>) {
+    if let Err(error) = portal(&trigger, &commands).await {
+        log(&format!(
+            "Read shortcut unavailable: {error:#}. Add this Hyprland binding. {EXEC_BIND}"
+        ));
+        let _ = notify_fallback().await;
+    }
+}
+
+async fn portal(trigger: &str, commands: &async_channel::Sender<Command>) -> Result<()> {
+    // Use a dedicated connection. The portal sends Activated only to the session's owner.
+    let connection = Connection::session().await?;
+    ashpd::register_host_app_with_connection(connection.clone(), APP_ID.try_into()?)
+        .await
+        .context("Couldn't register Berang with the desktop portal")?;
+    let portal = GlobalShortcuts::with_connection(connection).await?;
+    let session = portal.create_session(Default::default()).await?;
+    let mut closed = std::pin::pin!(session.receive_closed().await?);
+    let mut activated = std::pin::pin!(portal.receive_activated().await?);
+    let shortcuts = [NewShortcut::new(READ, "Read or stop reading").preferred_trigger(trigger)];
+    let result = portal
+        .bind_shortcuts(&session, &shortcuts, None, Default::default())
+        .await?;
+    let binding = result.response()?;
+    let read = binding
+        .shortcuts()
+        .iter()
+        .find(|shortcut| shortcut.id() == READ)
+        .context("The portal didn't register Read")?;
+    if read.trigger_description().is_empty() {
+        log(
+            "Read registered with the portal. In Hyprland, bind SUPER + R to org.berang.Berang:read.",
+        );
+    } else {
+        log(&format!("Read shortcut: {}", read.trigger_description()));
+    }
+    async {
+        while let Some(event) = activated.next().await {
+            if event.shortcut_id() == READ && commands.send(Command::ReadShortcut).await.is_err() {
+                return Ok(());
+            }
+        }
+        anyhow::bail!("The desktop portal disconnected")
+    }
+    .race(async {
+        closed.next().await;
+        anyhow::bail!("The desktop portal closed the Read shortcut")
+    })
+    .await
+}
+
+async fn notify_fallback() -> Result<()> {
+    let body = format!("Add a Hyprland binding for berang-app --read.\n{EXEC_BIND}");
+    notice::show("Read shortcut unavailable", &body).await
+}
+
+#[cfg(test)]
+mod tests {
+    use berang_text::keys::{ComboKey, KeyCombo, ShortcutSystem, refusal};
+
+    #[test]
+    fn default_trigger_is_free_in_the_linux_shortcut_list() {
+        assert_eq!(super::DEFAULT_TRIGGER, "LOGO+r");
+        let combo = KeyCombo::new(ComboKey::character("R"), "ma");
+        assert_eq!(refusal(ShortcutSystem::Linux, &combo, &[], &[]), None);
+    }
+}

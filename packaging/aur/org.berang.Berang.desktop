@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Berang
+Comment=Read text aloud
+Exec=berang-app
+Icon=org.berang.Berang
+Terminal=false
+Categories=Utility;Accessibility;

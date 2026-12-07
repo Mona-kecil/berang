@@ -174,6 +174,12 @@ With `SafeOrder = FALSE`, the change lets go of the old combination before regis
 
 The check runs with read the page, read an area, and one speed shortcut, as the two speed shortcuts behave alike; it covers 5.6 million states in about a minute. To also check both speed shortcuts together, set `Always = {"page"}` and `WhileReading = {"faster", "slower"}` in `Shortcuts.cfg`.
 
+[ReadShortcut.tla](model/ReadShortcut.tla) models the Omarchy shortcut and command socket. With
+`Exclusive` off, two launches can listen at once. With `ReclaimStale` off, Berang cannot restart after a crash
+leaves its socket on disk. With `FilterPortal` off, an unrelated portal action starts or stops reading.
+With `StopOnSecondPress` off, a second press leaves reading active. CI checks the model with all four safeguards on.
+See [the Omarchy shortcut setup](docs/linux-reading.md#read-shortcut-on-omarchy).
+
 ### Read model
 
 [`model/ReadApp.tla`](model/ReadApp.tla) models foreground changes during a read, the Windows tray taking focus,

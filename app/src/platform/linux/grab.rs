@@ -16,6 +16,7 @@ use serde::Deserialize;
 use zbus::blocking::{Connection, connection::Builder, fdo::DBusProxy};
 use zbus::proxy::CacheProperties;
 
+use super::selection::{self, Mark};
 use super::source::{Extents, Source};
 
 #[derive(Debug, Deserialize)]
@@ -23,6 +24,56 @@ pub struct Target {
     pid: u32,
     title: String,
     size: [f64; 2],
+    #[serde(default)]
+    class: String,
+}
+
+impl Target {
+    pub fn app_name(&self) -> String {
+        super::fallback::app_name(&self.class)
+    }
+}
+
+/// The app exposes no AT-SPI tree. Nothing is wrong with Berang's connection.
+#[derive(Debug)]
+pub struct NoTree {
+    pid: u32,
+}
+
+impl std::fmt::Display for NoTree {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "App pid={} has no AT-SPI tree; it may need restarting after accessibility was enabled",
+            self.pid
+        )
+    }
+}
+
+impl std::error::Error for NoTree {}
+
+/// Whether the error means the bus connection is gone. Dropping a live `Grabber` turns accessibility
+/// off for every app, so a failed read keeps it unless this is true.
+pub fn connection_lost(error: &anyhow::Error) -> bool {
+    use std::io::ErrorKind::{
+        BrokenPipe, ConnectionAborted, ConnectionReset, NotConnected, UnexpectedEof,
+    };
+    fn lost(error: &zbus::Error) -> bool {
+        match error {
+            zbus::Error::InputOutput(io) => matches!(
+                io.kind(),
+                BrokenPipe | ConnectionAborted | ConnectionReset | NotConnected | UnexpectedEof
+            ),
+            zbus::Error::FDO(fdo) => {
+                matches!(&**fdo, zbus::fdo::Error::ZBus(inner) if lost(inner))
+            }
+            _ => false,
+        }
+    }
+    error
+        .chain()
+        .filter_map(|cause| cause.downcast_ref::<zbus::Error>())
+        .any(lost)
 }
 
 /// Capture at Read, before dispatching work or opening the player. A later focus change must not redirect it.
@@ -86,9 +137,7 @@ impl Grabber {
                 return Ok(app);
             }
         }
-        bail!(
-            "App pid={pid} has no AT-SPI tree; it may need restarting after accessibility was enabled"
-        )
+        Err(NoTree { pid }.into())
     }
 
     pub fn read(&self, target: &Target, gate: &Gate, save: Option<&Path>) -> Result<String> {
@@ -132,7 +181,10 @@ impl Grabber {
             blocks: &reading.blocks,
             area,
         };
-        let selection = area.and_then(|id| text_selection(&source, id, &reading.blocks));
+        let selection = match area {
+            Some(id) => text_selection(&source, id, &reading.blocks),
+            None => web_selection(&source, reading.viewport, &reading.blocks),
+        };
         let at = start::web_start(reading.blocks.len() as u32, screen, selection, &extents);
         source.check()?;
         crate::log(&format!(
@@ -162,6 +214,25 @@ impl Grabber {
     }
 }
 
+/// The selection or click in a web page, found through the nodes that report holding it.
+fn web_selection(
+    source: &Source<'_>,
+    document: u32,
+    blocks: &[page::PageBlock],
+) -> Option<Selection> {
+    let mark = |id: u32| -> Option<Mark> {
+        let proxy = source.proxy(id, "Text").ok()?;
+        if proxy.call::<_, _, i32>("GetNSelections", &()).ok()? > 0 {
+            Some(Mark::Range)
+        } else {
+            (proxy.get_property::<i32>("CaretOffset").ok()? >= 0).then_some(Mark::Caret)
+        }
+    };
+    let children = |id: u32| source.children(id).unwrap_or_default();
+    let (path, mark) = selection::path(document, children, mark)?;
+    selection::selection(&path, mark, blocks)
+}
+
 fn text_selection(source: &Source<'_>, id: u32, blocks: &[page::PageBlock]) -> Option<Selection> {
     let proxy = source.proxy(id, "Text").ok()?;
     let count: i32 = proxy.call("GetNSelections", &()).ok()?;
@@ -188,4 +259,39 @@ fn text_selection(source: &Source<'_>, id: u32, blocks: &[page::PageBlock]) -> O
     } else {
         Selection::Caret { block }
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use std::io::{Error, ErrorKind};
+    use std::sync::Arc;
+
+    use super::*;
+
+    fn io(kind: ErrorKind) -> anyhow::Error {
+        zbus::Error::InputOutput(Arc::new(Error::from(kind))).into()
+    }
+
+    #[test]
+    fn an_app_without_a_tree_keeps_the_connection() {
+        let error: anyhow::Error = NoTree { pid: 7 }.into();
+        assert!(error.downcast_ref::<NoTree>().is_some());
+        assert!(!connection_lost(&error));
+    }
+
+    #[test]
+    fn a_slow_app_keeps_the_connection() {
+        assert!(!connection_lost(&io(ErrorKind::TimedOut)));
+        assert!(!connection_lost(&anyhow::anyhow!(
+            "AT-SPI tree exceeded its time budget"
+        )));
+    }
+
+    #[test]
+    fn a_closed_socket_loses_the_connection() {
+        assert!(connection_lost(&io(ErrorKind::BrokenPipe)));
+        assert!(connection_lost(
+            &io(ErrorKind::UnexpectedEof).context("reading the tree")
+        ));
+    }
 }

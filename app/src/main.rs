@@ -2,6 +2,7 @@
 //!
 //! Linux and Windows read the app in front. The Mac reads the clipboard.
 
+#[cfg(not(target_os = "linux"))]
 mod clipboard;
 mod native;
 mod platform;
@@ -49,6 +50,8 @@ pub enum Command {
     Read,
     #[cfg(target_os = "windows")]
     Read(Option<platform::windows::grab::Target>, Instant),
+    #[cfg(target_os = "linux")]
+    ReadShortcut,
     Toggle,
     Close,
     Quit,
@@ -76,6 +79,15 @@ pub fn run(command: Command, cx: &mut App) {
         Command::Read => read(Instant::now(), cx),
         #[cfg(target_os = "windows")]
         Command::Read(target, requested) => read(requested, cx, target),
+        #[cfg(target_os = "linux")]
+        Command::ReadShortcut => {
+            // model/ReadShortcut.tla: an active or paused read stops, including one waiting for text.
+            if cx.global::<Shell>().read.state() == State::Idle {
+                read(Instant::now(), cx);
+            } else {
+                stop(cx);
+            }
+        }
         Command::Toggle => toggle(cx),
         Command::Close => stop(cx),
         Command::Quit => {
@@ -92,6 +104,7 @@ fn read(
 ) {
     #[cfg(target_os = "linux")]
     let target = platform::linux::grab::frontmost().map_err(|error| format!("{error:#}"));
+    #[cfg(not(target_os = "linux"))]
     let text = clipboard::text(cx).unwrap_or_default();
     #[cfg(not(any(target_os = "linux", target_os = "windows")))]
     if text.trim().is_empty() {
@@ -107,6 +120,7 @@ fn read(
     let session = shell.read.start();
     let _ = shell.jobs.send(Job {
         session,
+        #[cfg(not(target_os = "linux"))]
         text,
         gate,
         requested,
@@ -246,10 +260,24 @@ fn player_kind() -> WindowKind {
 fn main() {
     let mut args = std::env::args().skip(1);
     let mut log_file = None;
+    #[cfg(target_os = "linux")]
+    let (mut send_read, mut shortcut) = (false, platform::linux::shortcut::DEFAULT_TRIGGER.into());
     #[cfg(any(target_os = "linux", target_os = "windows"))]
     let mut save_page = None;
     while let Some(flag) = args.next() {
         match flag.as_str() {
+            #[cfg(target_os = "linux")]
+            "--read" => send_read = true,
+            #[cfg(target_os = "linux")]
+            "--read-shortcut" => {
+                shortcut = args
+                    .next()
+                    .filter(|trigger| !trigger.starts_with('-'))
+                    .unwrap_or_else(|| {
+                        eprintln!("--read-shortcut needs a trigger, such as LOGO+r.");
+                        std::process::exit(2);
+                    });
+            }
             "--log" => log_file = args.next().map(PathBuf::from),
             #[cfg(any(target_os = "linux", target_os = "windows"))]
             "--save-page" => save_page = args.next().map(PathBuf::from),
@@ -264,6 +292,14 @@ fn main() {
         }
     }
     let _ = LOG.set(log_file);
+    #[cfg(target_os = "linux")]
+    if send_read {
+        if let Err(error) = platform::linux::instance::send_read() {
+            log(&format!("{error:#}"));
+            std::process::exit(1);
+        }
+        return;
+    }
     #[cfg(target_os = "windows")]
     if let Some(path) = save_page {
         let result = (|| -> anyhow::Result<()> {
@@ -299,6 +335,11 @@ fn main() {
         }
         return;
     }
+    #[cfg(target_os = "linux")]
+    let instance = platform::linux::instance::Instance::claim().unwrap_or_else(|error| {
+        log(&format!("{error:#}"));
+        std::process::exit(1);
+    });
     log(&format!("start pid={}", std::process::id()));
 
     application()
@@ -314,6 +355,8 @@ fn main() {
             // A tray app: no Dock icon, never the frontmost app.
             cx.set_activation_policy(gpui::ActivationPolicy::Accessory);
             tray::install(cx);
+            #[cfg(target_os = "linux")]
+            platform::linux::shortcut::install(cx, instance, shortcut);
             cx.spawn(async move |cx| {
                 while let Ok(done) = done.recv().await {
                     cx.update(|cx| finished(done, cx));

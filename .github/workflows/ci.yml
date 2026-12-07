@@ -252,7 +252,7 @@ jobs:
         if: matrix.suite == 'fast'
         working-directory: model
         run: |
-          for spec in Audio Warm Update PocketStream Place Jump Permission ReadApp; do
+          for spec in Audio Warm Update PocketStream Place Jump Permission ReadApp ReadShortcut; do
             java -cp tla2tools.jar tlc2.TLC -checkpoint 0 -metadir "$RUNNER_TEMP/tlc-$spec" -config "$spec.cfg" -workers auto "$spec.tla"
           done
           sed 's/PocketPublishWhole = TRUE/PocketPublishWhole = FALSE/' Update.cfg > "$RUNNER_TEMP/Update-pocket.cfg"
