@@ -1,7 +1,7 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
-use berang_session::{Command, Snapshot, Status};
+use berang_session::{Command, Permission, Snapshot, Status};
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AccessibleAction, Bounds, Context, Div, FontFeatures, FontWeight, InteractiveElement,
@@ -26,6 +26,8 @@ pub(super) struct Panel {
     resumed: bool,
     recognizing: bool,
     failure: Option<String>,
+    /// The permission the failure is about, which its button opens the pane of.
+    permission: Option<Permission>,
 }
 
 impl Panel {
@@ -44,9 +46,8 @@ impl Panel {
                     reading.block.saturating_mul(100) / reading.total.max(1),
                 )
             });
-        let failure = snapshot
-            .and_then(|snapshot| snapshot.failure.as_ref())
-            .map(|failure| failure.message.clone());
+        let failed = snapshot.and_then(|snapshot| snapshot.failure.as_ref());
+        let failure = failed.map(|failure| failure.message.clone());
         Self {
             speed,
             tip: tip.filter(|_| failure.is_none()),
@@ -54,6 +55,7 @@ impl Panel {
             resumed: reading.is_some_and(|reading| reading.resumed_at.is_some()),
             recognizing: snapshot.is_some_and(|snapshot| snapshot.status == Status::Recognizing),
             failure,
+            permission: failed.and_then(|failure| failure.permission),
         }
     }
 
@@ -108,6 +110,9 @@ impl Panel {
                                 .on_press(|_, _, cx| send(Command::Stop, cx)),
                         ),
                 )
+            })
+            .when_some(self.permission, |panel, permission| {
+                panel.child(open_settings(permission, t))
             })
             .when_some(self.file.as_ref(), |panel, (name, percent)| {
                 panel.child(
@@ -170,6 +175,27 @@ impl Panel {
                 )
             })
     }
+}
+
+fn open_settings(permission: Permission, t: Theme) -> gpui::Stateful<Div> {
+    let label = format!(
+        "Open {} Settings",
+        match permission {
+            Permission::Accessibility => "Accessibility",
+            Permission::ScreenRecording => "Screen Recording",
+        }
+    );
+    button("open-settings", label.clone(), t)
+        .self_start()
+        .h(px(26.0))
+        .px_2()
+        .rounded(px(8.0))
+        .bg(t.mint)
+        .text_color(t.teal)
+        .text_size(px(12.0))
+        .font_weight(FontWeight::BOLD)
+        .child(label)
+        .on_press(move |_, _, cx| crate::open_settings(permission, cx))
 }
 
 fn start_over(glyph: &'static str, t: Theme) -> gpui::Stateful<Div> {

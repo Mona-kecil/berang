@@ -316,6 +316,7 @@ jobs:
           PlayerTips CapShowings ThreeShowings
           ScreenArea RequireSelection PickedBeforeSpeaking
           ScreenArea RequireCurrent OnlyCurrentSpeaks
+          Permission DropStaleWindow NoStaleWindow
           SAFEGUARDS
           cfg="$RUNNER_TEMP/Place-any-move.cfg"
           log="$RUNNER_TEMP/Place-any-move.log"

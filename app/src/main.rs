@@ -2,6 +2,8 @@
 mod clipboard;
 mod data;
 mod files;
+#[cfg(target_os = "macos")]
+mod guide;
 mod highlight;
 mod main_window;
 #[cfg(not(target_os = "linux"))]
@@ -132,6 +134,14 @@ fn read(
         },
         shortcut,
     );
+}
+
+/// What a failure's button does when it names a permission: the Mac opens System Settings with its guide beside it.
+pub(crate) fn open_settings(permission: berang_session::Permission, cx: &mut App) {
+    #[cfg(target_os = "macos")]
+    guide::open_settings(permission, cx);
+    #[cfg(not(target_os = "macos"))]
+    let _ = (permission, cx);
 }
 
 fn send(command: SessionCommand, cx: &App) {
@@ -373,6 +383,8 @@ fn initialize(data: Data, reader: Reader, cx: &mut App) {
     cx.set_global(layer::Layers::default());
     #[cfg(not(target_os = "linux"))]
     highlight::init(cx);
+    #[cfg(target_os = "macos")]
+    guide::init(cx);
     main_window::bind_keys(cx);
 }
 
