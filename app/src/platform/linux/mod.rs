@@ -1,7 +1,9 @@
 pub mod fallback;
 mod fetch;
+pub mod geometry;
 pub mod grab;
 pub mod instance;
+pub mod layer;
 pub mod notice;
 mod roles;
 mod selection;

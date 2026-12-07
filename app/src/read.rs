@@ -68,6 +68,8 @@ pub struct Job {
     pub requested: Instant,
     #[cfg(target_os = "linux")]
     pub target: std::result::Result<crate::platform::linux::grab::Target, String>,
+    #[cfg(target_os = "linux")]
+    pub track: crate::platform::linux::geometry::Track,
     #[cfg(target_os = "windows")]
     pub target: Option<crate::platform::windows::grab::Target>,
 }
@@ -114,8 +116,8 @@ pub fn spawn() -> (mpsc::Sender<Job>, async_channel::Receiver<Finished>) {
                 continue;
             }
             #[cfg(target_os = "linux")]
-            let text = {
-                let grabbed = (|| -> Result<String> {
+            let page = {
+                let grabbed = (|| -> Result<_> {
                     let target = job
                         .target
                         .as_ref()
@@ -132,7 +134,7 @@ pub fn spawn() -> (mpsc::Sender<Job>, async_channel::Receiver<Finished>) {
                     continue;
                 }
                 match grabbed {
-                    Ok(text) => text,
+                    Ok(page) => page,
                     Err(error) => {
                         unreadable(&error, &job, &mut grabber);
                         let _ = done.send_blocking(Finished {
@@ -171,12 +173,25 @@ pub fn spawn() -> (mpsc::Sender<Job>, async_channel::Receiver<Finished>) {
                 }
             };
             #[cfg(not(any(target_os = "linux", target_os = "windows")))]
-            let text = job.text.clone();
+            let text = &job.text;
+            #[cfg(target_os = "linux")]
+            let paragraphs = page.paragraphs.iter().map(String::as_str);
+            #[cfg(target_os = "windows")]
+            let paragraphs = text.split("\n\n");
+            #[cfg(not(any(target_os = "linux", target_os = "windows")))]
+            let paragraphs = std::iter::once(text.as_str());
             if job.gate.stopped() {
                 continue;
             }
             let result = match &voice {
-                Ok(voice) => speak(voice, &job, &text).map_err(|e| format!("{e:#}")),
+                Ok(voice) => speak(
+                    voice,
+                    &job,
+                    paragraphs,
+                    #[cfg(target_os = "linux")]
+                    page.geometry,
+                )
+                .map_err(|e| format!("{e:#}")),
                 Err(error) => Err(error.clone()),
             };
             let error = result.err().filter(|_| !job.gate.stopped());
@@ -221,19 +236,23 @@ fn unreadable(
     }
 }
 
-fn speak(voice: &Phonon, job: &Job, text: &str) -> Result<()> {
+fn speak<'a>(
+    voice: &Phonon,
+    job: &Job,
+    paragraphs: impl Iterator<Item = &'a str>,
+    #[cfg(target_os = "linux")] geometry: Option<crate::platform::linux::geometry::PageGeometry>,
+) -> Result<()> {
     ensure!(
         voice.sample_rate() == VOICE_RATE,
         "The voice makes {} Hz audio, not {VOICE_RATE} Hz.",
         voice.sample_rate()
     );
     let preparing = Instant::now();
-    #[cfg(any(target_os = "linux", target_os = "windows"))]
-    let chunks = text
-        .split("\n\n")
-        .flat_map(|paragraph| prepare(paragraph, UrlStyle::Domain));
-    #[cfg(not(any(target_os = "linux", target_os = "windows")))]
-    let chunks = prepare(text, UrlStyle::Domain).into_iter();
+    let chunks = paragraphs.enumerate().flat_map(|(block, paragraph)| {
+        prepare(paragraph, UrlStyle::Domain)
+            .into_iter()
+            .map(move |chunk| (block, chunk))
+    });
     let mut chunks = chunks.peekable();
     ensure!(chunks.peek().is_some(), "The text has nothing to read.");
     crate::log(&format!(
@@ -242,14 +261,18 @@ fn speak(voice: &Phonon, job: &Job, text: &str) -> Result<()> {
     ));
     let opening = Instant::now();
     let mut out = AudioOut::open_with(job.gate.clone())?;
+    #[cfg(target_os = "linux")]
+    let tracking = geometry
+        .map(|page| job.track.start(page, out.position_reader()))
+        .is_some();
     let open_ms = opening.elapsed().as_secs_f64() * 1000.0;
     let mut first = true;
-    for chunk in chunks {
+    for (_block, chunk) in chunks {
         if job.gate.stopped() {
             return Ok(());
         }
         let synthesizing = Instant::now();
-        voice.speak(&chunk.text, |pcm| {
+        let mut enqueue = |pcm: &[f32]| {
             let synthesized = first.then(Instant::now);
             out.enqueue(pcm)?;
             if let Some(synthesized) = synthesized {
@@ -262,7 +285,20 @@ fn speak(voice: &Phonon, job: &Job, text: &str) -> Result<()> {
                 ));
             }
             Ok(())
-        })?;
+        };
+        #[cfg(target_os = "linux")]
+        if tracking {
+            let mut samples = Vec::new();
+            voice.speak(&chunk.text, |pcm| {
+                ensure!(!job.gate.stopped(), "Playback was stopped.");
+                samples.extend_from_slice(pcm);
+                Ok(())
+            })?;
+            job.track.append(_block, &chunk, &samples);
+            enqueue(&samples)?;
+            continue;
+        }
+        voice.speak(&chunk.text, &mut enqueue)?;
     }
     let played = out.finish()?;
     crate::log(&format!(

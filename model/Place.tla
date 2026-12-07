@@ -12,7 +12,7 @@
 \* Berang saves the spot only when you drag the player. With SaveOnAnyMove = TRUE it saves every move, and TLC finds
 \* the spot you chose lost after unplugging a screen.
 \* Check: java -cp tla2tools.jar tlc2.TLC -config Place.cfg Place.tla
-CONSTANTS SaveOnAnyMove
+CONSTANTS SaveOnAnyMove, Desktop, FollowActiveOutput, VerifyHighlight
 
 Screens == {"laptop", "external"}
 \* Where you can leave the player: an edge of a screen, at some height. One height per edge covers the rest.
@@ -23,13 +23,13 @@ ScreenOf(s) == IF s \in {"laptopRight", "laptopLeft", "laptopElsewhere"} THEN "l
 Default == "laptopRight"
 None == "none"
 
-VARIABLES connected, running, shown, at, saved, chosen
-vars == <<connected, running, shown, at, saved, chosen>>
+VARIABLES connected, running, shown, at, saved, chosen, linux
 
 \* at: where the player is, shown or not. saved: the spot Berang keeps. chosen: the last spot you dragged it to.
 Init ==
     /\ connected \in {{"laptop"}, Screens} /\ running = TRUE /\ shown = FALSE
     /\ at = Default /\ saved = None /\ chosen = None
+    /\ linux = [active |-> "laptop", visible |-> TRUE, word |-> 0, player |-> None, mark |-> 0]
 
 \* Where the player goes when it shows: your spot, if its screen is there.
 Place == IF saved # None /\ ScreenOf(saved) \in connected THEN saved ELSE Default
@@ -72,7 +72,23 @@ Open ==
     /\ ~running /\ running' = TRUE
     /\ UNCHANGED <<connected, shown, at, saved, chosen>>
 
-Next == YouDrag \/ ReadingStarts \/ ReadingStops \/ Unplug \/ Plug \/ Quit \/ Open
+MacNext == YouDrag \/ ReadingStarts \/ ReadingStops \/ Unplug \/ Plug \/ Quit \/ Open
+
+\* Linux models the result of each placement update, after observing focus, workspace,
+\* word position and current text geometry. A missing word rectangle and a hidden
+\* source window both make visible false. Word 0 stands for no audible word yet.
+\* The desktop-managed fallback places the player itself and has no mark.
+LinuxNext ==
+    /\ UNCHANGED <<connected, at, saved, chosen>>
+    /\ running' \in BOOLEAN /\ shown' \in BOOLEAN /\ (shown' => running')
+    /\ \E screen \in Screens, visible \in BOOLEAN, word \in {0, 1, 2} :
+        linux' = [active |-> screen, visible |-> visible, word |-> word,
+                  player |-> (IF ~shown' THEN None ELSE IF Desktop = "managed" THEN "desktop"
+                              ELSE IF FollowActiveOutput \/ linux.player = None THEN screen ELSE linux.player),
+                  mark |-> (IF shown' /\ word # 0 /\ (~VerifyHighlight \/ (Desktop = "layer" /\ visible))
+                            THEN word ELSE 0)]
+
+Next == IF Desktop = "mac" THEN MacNext /\ UNCHANGED linux ELSE LinuxNext
 
 \* A shown player is always on a screen you have.
 OnAScreen == running /\ shown => ScreenOf(at) \in connected
@@ -80,4 +96,8 @@ OnAScreen == running /\ shown => ScreenOf(at) \in connected
 SavedIsYours == saved \in {None, chosen}
 \* Whenever your spot's screen is there, a shown player is at your spot.
 AtYourSpot == running /\ shown /\ saved # None /\ ScreenOf(saved) \in connected => at = saved
+
+PlayerOnActiveOutput == Desktop = "layer" /\ shown => linux.player = linux.active
+DesktopPlacesPlayer == Desktop = "managed" /\ shown => linux.player = "desktop"
+MarkOnVisibleWord == linux.mark # 0 => Desktop = "layer" /\ shown /\ linux.visible /\ linux.mark = linux.word
 ====

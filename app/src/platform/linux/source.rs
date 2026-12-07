@@ -87,7 +87,7 @@ impl<'a> Source<'a> {
 
     pub fn proxy(&self, id: NodeId, interface: &str) -> Result<Proxy<'_>> {
         self.check()?;
-        let object = self.nodes.borrow()[id as usize].object.clone();
+        let object = self.object(id);
         Ok(zbus::blocking::proxy::Builder::new(self.bus)
             .destination(
                 object
@@ -100,6 +100,10 @@ impl<'a> Source<'a> {
             .interface(format!("org.a11y.atspi.{interface}"))?
             .cache_properties(CacheProperties::No)
             .build()?)
+    }
+
+    pub fn object(&self, id: NodeId) -> ObjectRefOwned {
+        self.nodes.borrow()[id as usize].object.clone()
     }
 
     pub fn states(&self, id: NodeId) -> Result<StateSet> {
