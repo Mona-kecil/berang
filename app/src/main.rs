@@ -178,6 +178,8 @@ fn session_event(event: Event, cx: &mut App) {
             }
             shell.data.update(&snapshot);
             let file = snapshot.reading.as_ref().map(|reading| reading.file);
+            #[cfg(target_os = "linux")]
+            let snapshot_playing = snapshot.status == Status::Playing;
             shell.snapshot = Some(*snapshot);
             if shell.pick_tip
                 && let Some(file) = file
@@ -188,7 +190,7 @@ fn session_event(event: Event, cx: &mut App) {
                 #[cfg(target_os = "linux")]
                 {
                     let track = cx.global::<Shell>().reader.track.clone();
-                    layer::watch(track, cx);
+                    layer::watch(track, snapshot_playing, cx);
                 }
                 #[cfg(not(target_os = "linux"))]
                 show_player(cx);

@@ -3,19 +3,19 @@
 use std::time::Duration;
 
 use berang_voice::audio::Gate;
+use futures_lite::future::race;
 use gpui::ParentElement as _;
 use gpui::layer_shell::{Anchor, KeyboardInteractivity, Layer, LayerShellOptions};
 use gpui::{
-    App, AppContext, Bounds, Context, DisplayId, Global, IntoElement, Render, Styled, Window,
-    WindowBackgroundAppearance, WindowBounds, WindowHandle, WindowKind, WindowOptions, div, point,
-    px, rgba, size,
+    App, AppContext, BackgroundExecutor, Bounds, Context, DisplayId, Global, IntoElement, Render,
+    Styled, Window, WindowBackgroundAppearance, WindowBounds, WindowHandle, WindowKind,
+    WindowOptions, div, point, px, rgba, size,
 };
 use uuid::Uuid;
 
-use super::geometry::{Mark, Monitor, Placement, Track, hyprland_socket, placement};
+use super::geometry::{Mark, Monitor, Placement, Track, placement};
+use super::hyprland::{Desktop, Feed, hyprland_dir};
 
-/// Poll independently of synthesis. It also rechecks the same word while paused or scrolling.
-const TICK: Duration = Duration::from_millis(16);
 const GEOMETRY_BUDGET: Duration = Duration::from_millis(40);
 
 #[derive(Default)]
@@ -25,53 +25,116 @@ pub struct Layers {
     mark: Option<Mark>,
     highlight: Option<WindowHandle<Highlight>>,
     highlight_opening: bool,
-    watching: Option<Gate>,
+    watching: Option<(Gate, Track)>,
 }
 
 impl Global for Layers {}
 
 /// Shows the player for a reading and, on Hyprland, keeps it and the highlight on the focused output until
-/// `unwatch`. Watching again while one is running changes nothing.
-pub fn watch(track: Track, cx: &mut App) {
+/// `unwatch`. Watching again while one is running only reports whether the voice is playing.
+///
+/// Nothing here runs on a timer while no word is marked. Hyprland's event socket says when focus or layout
+/// changed, the session says when the word changed, and only a marked word is looked at again, every 50 ms
+/// while playing and every 250 ms while paused, with no query to Hyprland. A frame is drawn only when the
+/// word or its rectangles differ.
+pub fn watch(track: Track, playing: bool, cx: &mut App) {
+    track.set_playing(playing);
     if cx.global::<Layers>().watching.is_some() {
         return;
     }
-    let Some(socket) = hyprland_socket().filter(|_| uses_layers(cx)) else {
+    let Some(dir) = hyprland_dir().filter(|_| uses_layers(cx)) else {
         crate::show_player(cx);
         return;
     };
     let gate = Gate::default();
-    cx.global_mut::<Layers>().watching = Some(gate.clone());
+    cx.global_mut::<Layers>().watching = Some((gate.clone(), track.clone()));
     cx.spawn(async move |cx| {
         let executor = cx.background_executor().clone();
+        let Some(feed) = executor.spawn(async move { Feed::start(&dir) }).await else {
+            crate::log("hyprland events unavailable");
+            cx.update(|cx| {
+                if !gate.stopped() {
+                    crate::show_player(cx);
+                }
+            });
+            return;
+        };
+        let (changes, woken, refresher) = (feed.changes(), track.woken(), feed.refresher());
+        let mut asked = None;
         while !gate.stopped() {
-            let (socket, track) = (socket.clone(), track.clone());
-            let timer = executor.timer(GEOMETRY_BUDGET);
-            let next = executor
-                .spawn(futures_lite::future::race(
-                    async move { placement(&socket, &track).await },
-                    async move {
-                        timer.await;
-                        Placement::default()
-                    },
-                ))
-                .await;
+            let desktop = feed.desktop();
+            let next = measure(&executor, desktop.clone(), track.clone()).await;
+            if feed.desktop().version != desktop.version {
+                // Hyprland changed while the app was measured. The change also woke this loop.
+                continue;
+            }
+            let stale = next.stale.map(|serial| (serial, desktop.version));
             cx.update(|cx| {
                 if !gate.stopped() {
                     update(next, cx);
                 }
             });
-            executor.timer(TICK).await;
+            if let Some(key) = stale
+                && asked != Some(key)
+            {
+                // One question per word and per Hyprland state, so a window that never agrees isn't asked about forever.
+                asked = Some(key);
+                let refresher = refresher.clone();
+                executor.spawn(async move { refresher.now() }).await;
+                continue;
+            }
+            let timer = {
+                let executor = executor.clone();
+                let recheck = track.pace().recheck();
+                async move {
+                    match recheck {
+                        Some(delay) => executor.timer(delay).await,
+                        None => std::future::pending().await,
+                    }
+                }
+            };
+            race(
+                async {
+                    let _ = changes.recv().await;
+                },
+                race(
+                    async {
+                        let _ = woken.recv().await;
+                    },
+                    timer,
+                ),
+            )
+            .await;
         }
+        // Dropping the feed closes the event connection.
     })
     .detach();
 }
 
+async fn measure(executor: &BackgroundExecutor, desktop: Desktop, track: Track) -> Placement {
+    let player = desktop.focused().cloned();
+    let timer = executor.timer(GEOMETRY_BUDGET);
+    executor
+        .spawn(race(
+            async move { placement(&desktop, &track).await },
+            async move {
+                timer.await;
+                Placement {
+                    player,
+                    ..Default::default()
+                }
+            },
+        ))
+        .await
+}
+
+/// Ends the watch and closes the highlight surface, so nothing stays mapped between readings.
 pub fn unwatch(cx: &mut App) {
-    if let Some(gate) = cx.global_mut::<Layers>().watching.take() {
+    if let Some((gate, track)) = cx.global_mut::<Layers>().watching.take() {
         gate.stop();
+        track.wake();
     }
-    hide_highlight(cx);
+    close_highlight(cx);
 }
 
 pub fn uses_layers(cx: &App) -> bool {
@@ -84,7 +147,7 @@ pub fn player_display(cx: &App) -> Option<DisplayId> {
 
 pub fn desktop_places_player(cx: &mut App) {
     cx.global_mut::<Layers>().desktop_places_player = true;
-    hide_highlight(cx);
+    close_highlight(cx);
 }
 
 fn surface(namespace: &str, anchor: Anchor) -> LayerShellOptions {
@@ -142,6 +205,13 @@ fn set_mark(mark: Option<Mark>, cx: &mut App) {
     layers.mark = mark;
     if changed && let Some(handle) = layers.highlight {
         let _ = handle.update(cx, |_, window, _| window.refresh());
+    }
+}
+
+fn close_highlight(cx: &mut App) {
+    hide_highlight(cx);
+    if let Some(handle) = cx.global_mut::<Layers>().highlight.take() {
+        let _ = handle.update(cx, |_, window, _| window.remove_window());
     }
 }
 

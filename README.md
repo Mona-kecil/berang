@@ -285,6 +285,14 @@ chose and uses the primary display's right edge while that display is gone. TLC 
 with `SaveOnlyOnDrag = FALSE`, a missed return with `RestoreOnConnect = FALSE`, and a drop erasing another display's
 spot with `KeepOtherSpots = FALSE`. Wayland compositors can choose the player's output separately.
 
+`model/PlaceEvents.tla` checks how the Linux highlight learns where the source window is. Berang keeps what Hyprland
+last said about the window, refreshes it when Hyprland's event socket announces a change, and never asks Hyprland on a
+timer. TLC checks that a drawn highlight is on the window, that the word is shown whenever nothing is waiting, and that
+Hyprland is asked only because something changed. Dragging a floating window announces nothing, so a frame that the app
+reports differently from the cache makes Berang ask once. With `CheckFrame = FALSE` the highlight is drawn on the old
+position, with `AskWhenStale = FALSE` a silent move hides the word for good, and with `EventsOnly = FALSE` Berang asks
+Hyprland on a timer.
+
 ### Player tips model
 
 `model/PlayerTips.tla` checks that GPUI shows tips that fit the reading, retires them when used or dismissed, and

@@ -1,9 +1,7 @@
 //! Resolve the word the session reports to the original AT-SPI text.
 
 use std::collections::HashMap;
-use std::io::{Read as _, Write as _};
-use std::os::unix::net::UnixStream;
-use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -11,10 +9,10 @@ use atspi::{CoordType, ObjectRefOwned};
 use berang_text::page::{NodeId, PageBlock, PageRun, PageSource, start::Rect};
 use berang_text::speakable::SourceSpan;
 use futures_util::{future::try_join_all, try_join};
-use serde::{Deserialize, de::DeserializeOwned};
+use serde::Deserialize;
 use zbus::{Connection, Proxy, blocking, proxy::CacheProperties};
 
-use super::{grab::Target, source::Source};
+use super::{grab::Target, hyprland::Desktop, source::Source};
 
 pub struct Page {
     pub paragraphs: Vec<String>,
@@ -65,8 +63,13 @@ impl PageGeometry {
         }
     }
 
-    async fn rects(&self, word: Word, active: &Target, monitor: &Monitor) -> Option<Vec<Rect>> {
-        let runs = self.runs.get(word.block)?;
+    async fn rects(
+        &self,
+        word: Word,
+        active: &Target,
+        monitor: &Monitor,
+    ) -> Result<Vec<Rect>, Miss> {
+        let runs = self.runs.get(word.block).ok_or(Miss::Hidden)?;
         let parts = runs.iter().filter_map(|run| {
             let start = word.span.start.max(run.start);
             let end = word.span.end.min(run.end);
@@ -86,14 +89,16 @@ impl PageGeometry {
             component(&self.bus, &self.viewport),
             parts
         )
-        .ok()?;
+        .map_err(|_| Miss::Hidden)?;
+        // The app reports a frame that isn't the window Hyprland last described.
         let space = coordinate_space(
             frame,
             viewport,
             active,
             monitor.scale,
             self.viewport_fills_frame,
-        )?;
+        )
+        .ok_or(Miss::Stale)?;
         let window = active.rect();
         let viewport = space.screen(viewport);
         let output = monitor.rect();
@@ -107,7 +112,17 @@ impl PageGeometry {
             })
             .collect::<Option<Vec<_>>>()
             .filter(|rects| !rects.is_empty())
+            .ok_or(Miss::Hidden)
     }
+}
+
+/// Why a word has no rectangle to draw.
+#[derive(Debug, PartialEq, Eq)]
+enum Miss {
+    /// Scrolled out of view, clipped, or not reported by the app.
+    Hidden,
+    /// The app's window and Hyprland's cached window disagree, so the cache may be out of date.
+    Stale,
 }
 
 impl TextNode {
@@ -301,7 +316,7 @@ pub struct Monitor {
     height: i32,
     scale: f64,
     transform: u8,
-    focused: bool,
+    pub(super) focused: bool,
 }
 
 impl Monitor {
@@ -318,26 +333,6 @@ impl Monitor {
             height: (f64::from(height) / self.scale).round(),
         }
     }
-}
-
-pub fn hyprland_socket() -> Option<PathBuf> {
-    Some(
-        PathBuf::from(std::env::var_os("XDG_RUNTIME_DIR")?)
-            .join("hypr")
-            .join(std::env::var_os("HYPRLAND_INSTANCE_SIGNATURE")?)
-            .join(".socket.sock"),
-    )
-}
-
-fn query<T: DeserializeOwned>(socket: &Path, request: &[u8]) -> Option<T> {
-    let mut stream = UnixStream::connect(socket).ok()?;
-    let timeout = Some(Duration::from_millis(25));
-    stream.set_read_timeout(timeout).ok()?;
-    stream.set_write_timeout(timeout).ok()?;
-    stream.write_all(request).ok()?;
-    let mut reply = Vec::new();
-    stream.read_to_end(&mut reply).ok()?;
-    serde_json::from_slice(&reply).ok()
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -357,24 +352,60 @@ struct Reading {
 }
 
 /// The session reports each word as it is heard, keyed by the page it belongs to. The window worker resolves
-/// that word against the app's geometry on its own clock, independently of synthesis.
-#[derive(Clone, Default)]
-pub struct Track(Arc<Mutex<Option<Reading>>>);
+/// that word against the app's geometry. It runs when the word, the playback state, or Hyprland's layout
+/// changes, and while a word is on screen at the pace `Pace` gives. It never runs otherwise.
+#[derive(Clone)]
+pub struct Track {
+    reading: Arc<Mutex<Option<Reading>>>,
+    playing: Arc<AtomicBool>,
+    wake: (async_channel::Sender<()>, async_channel::Receiver<()>),
+}
+
+impl Default for Track {
+    fn default() -> Self {
+        Self {
+            reading: Arc::default(),
+            playing: Arc::default(),
+            wake: async_channel::bounded(1),
+        }
+    }
+}
+
+/// How often the worker looks at the app again while nothing else has changed. A word has to be found again
+/// at its place because the page may have scrolled, and the app tells nothing about that.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Pace {
+    /// No word is marked, so there is nothing to look at.
+    Still,
+    Paused,
+    Playing,
+}
+
+impl Pace {
+    pub fn recheck(self) -> Option<Duration> {
+        match self {
+            Pace::Still => None,
+            Pace::Paused => Some(Duration::from_millis(250)),
+            Pace::Playing => Some(Duration::from_millis(50)),
+        }
+    }
+}
 
 impl Track {
     /// Keeps the geometry of page `id` until the session discards it or another page replaces it.
     pub fn begin(&self, id: u64, page: PageGeometry) {
-        *self.0.lock().unwrap() = Some(Reading {
+        *self.reading.lock().unwrap() = Some(Reading {
             id,
             page: Arc::new(page),
             word: None,
             serial: 0,
         });
+        self.wake();
     }
 
     /// The word being heard on page `id`. A page that isn't the one held changes nothing.
     pub fn heard(&self, id: u64, block: u32, word: Option<SourceSpan>) {
-        if let Some(reading) = self.0.lock().unwrap().as_mut()
+        if let Some(reading) = self.reading.lock().unwrap().as_mut()
             && reading.id == id
         {
             reading.serial += 1;
@@ -384,21 +415,53 @@ impl Track {
                 serial: reading.serial,
                 heard: Instant::now(),
             });
+            self.wake();
         }
     }
 
     pub fn hide(&self) {
-        if let Some(reading) = self.0.lock().unwrap().as_mut() {
+        if let Some(reading) = self.reading.lock().unwrap().as_mut() {
             reading.word = None;
         }
+        self.wake();
     }
 
     pub fn clear(&self) {
-        *self.0.lock().unwrap() = None;
+        *self.reading.lock().unwrap() = None;
+        self.wake();
+    }
+
+    pub fn set_playing(&self, playing: bool) {
+        if self.playing.swap(playing, Ordering::AcqRel) != playing {
+            self.wake();
+        }
+    }
+
+    pub fn pace(&self) -> Pace {
+        let marked = self
+            .reading
+            .lock()
+            .unwrap()
+            .as_ref()
+            .is_some_and(|reading| reading.word.is_some());
+        match (marked, self.playing.load(Ordering::Acquire)) {
+            (false, _) => Pace::Still,
+            (true, false) => Pace::Paused,
+            (true, true) => Pace::Playing,
+        }
+    }
+
+    /// Ready when something the worker looks at has changed.
+    pub fn woken(&self) -> async_channel::Receiver<()> {
+        self.wake.1.clone()
+    }
+
+    pub fn wake(&self) {
+        let _ = self.wake.0.try_send(());
     }
 
     fn current(&self) -> Option<(Arc<PageGeometry>, Word)> {
-        let lock = self.0.lock().unwrap();
+        let lock = self.reading.lock().unwrap();
         let reading = lock.as_ref()?;
         Some((reading.page.clone(), reading.word?))
     }
@@ -408,6 +471,8 @@ impl Track {
 pub struct Placement {
     pub player: Option<Monitor>,
     pub highlight: Option<Mark>,
+    /// The serial of a word that couldn't be placed because the cached window looks out of date.
+    pub stale: Option<u64>,
 }
 
 pub struct Mark {
@@ -418,42 +483,54 @@ pub struct Mark {
     pub measured: Instant,
 }
 
-/// Placement updates follow model/Place.tla. Fresh window and text extents are required
-/// even for a word that hasn't changed, since the app or page may have moved.
-pub async fn placement(socket: &Path, track: &Track) -> Placement {
-    let monitors: Vec<Monitor> = query(socket, b"j/monitors").unwrap_or_default();
-    let player = monitors.iter().find(|monitor| monitor.focused).cloned();
-    let highlight = mark(socket, track, &monitors).await;
-    Placement { player, highlight }
+/// Placement updates follow model/PlaceEvents.tla and model/Place.tla. The window comes from the cached
+/// Hyprland state, and the app's own extents are measured again every time, since the page may have scrolled.
+pub async fn placement(desktop: &Desktop, track: &Track) -> Placement {
+    let player = desktop.focused().cloned();
+    let (highlight, stale) = match mark(desktop, track).await {
+        Ok(mark) => (mark, None),
+        Err(serial) => (None, Some(serial)),
+    };
+    Placement {
+        player,
+        highlight,
+        stale,
+    }
 }
 
-async fn mark(socket: &Path, track: &Track, monitors: &[Monitor]) -> Option<Mark> {
-    let (page, word) = track.current()?;
-    let active: Target = query(socket, b"j/activewindow")?;
+/// `Err` carries the serial of a word that the cached window state can't place.
+async fn mark(desktop: &Desktop, track: &Track) -> Result<Option<Mark>, u64> {
+    let Some((page, word)) = track.current() else {
+        return Ok(None);
+    };
+    let Some(active) = &desktop.active else {
+        return Ok(None);
+    };
     if !active.same_window(&page.target) || !active.showing() {
-        return None;
+        return Ok(None);
     }
-    let monitor = monitors
+    let Some(monitor) = desktop
+        .monitors
         .iter()
-        .find(|m| m.id == active.monitor && m.focused)?;
-    let rects = page.rects(word, &active, monitor).await?;
-    let now: Target = query(socket, b"j/activewindow")?;
-    if !active.same_window(&now)
-        || active.at != now.at
-        || active.size != now.size
-        || active.monitor != now.monitor
-        || !now.showing()
-    {
-        return None;
-    }
-    let (_, current) = track.current()?;
-    (current == word).then(|| Mark {
+        .find(|m| m.id == active.monitor && m.focused)
+    else {
+        return Ok(None);
+    };
+    let rects = match page.rects(word, active, monitor).await {
+        Ok(rects) => rects,
+        Err(Miss::Hidden) => return Ok(None),
+        Err(Miss::Stale) => return Err(word.serial),
+    };
+    let Some((_, current)) = track.current() else {
+        return Ok(None);
+    };
+    Ok((current == word).then(|| Mark {
         monitor: monitor.clone(),
         rects,
         serial: word.serial,
         heard: word.heard,
         measured: Instant::now(),
-    })
+    }))
 }
 
 #[cfg(test)]
@@ -545,6 +622,35 @@ mod tests {
             height: 420.0,
         };
         assert!(coordinate_space(frame, stale, &active, 1.0, true).is_none());
+    }
+
+    #[test]
+    fn nothing_is_looked_at_again_unless_a_word_is_marked() {
+        assert_eq!(Pace::Still.recheck(), None);
+        assert_eq!(Pace::Paused.recheck(), Some(Duration::from_millis(250)));
+        assert_eq!(Pace::Playing.recheck(), Some(Duration::from_millis(50)));
+        let track = Track::default();
+        assert_eq!(track.pace(), Pace::Still);
+        track.set_playing(true);
+        assert_eq!(track.pace(), Pace::Still);
+        track.set_playing(false);
+        assert_eq!(track.pace(), Pace::Still);
+    }
+
+    #[test]
+    fn the_worker_is_woken_once_per_change_and_never_queues_more() {
+        let track = Track::default();
+        let woken = track.woken();
+        assert!(woken.try_recv().is_err());
+        track.set_playing(true);
+        track.set_playing(true);
+        assert!(woken.try_recv().is_ok());
+        assert!(woken.try_recv().is_err());
+        track.hide();
+        track.hide();
+        track.clear();
+        assert!(woken.try_recv().is_ok());
+        assert!(woken.try_recv().is_err());
     }
 
     #[test]
