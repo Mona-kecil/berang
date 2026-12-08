@@ -1,9 +1,15 @@
 name: Release
 
-# A tag like v0.2.0 publishes a signed Berang.zip to that tag's GitHub Release. A pull request that changes the app
-# or how it is released builds the same zip and keeps it as a workflow artifact, which checks what the tests don't:
-# the optimized build, the app's packaging, and its signature. On main, a change to how releases are
-# built or to the dependencies rebuilds the cache that tags and pull requests build from.
+# A tag like v0.2.0 publishes a signed Berang.zip and an unsigned Berang-Setup.exe to that tag's GitHub Release, with an
+# appcast.xml that offers each system its own build. A pull request that changes the app or how it is released, or a
+# run started by hand, builds the same files and keeps them as workflow artifacts, which checks what the tests don't:
+# the optimized build, the app's packaging, its signature, and the Windows installer and feed. Only a tag publishes.
+# On main, a change to how releases are built or to the dependencies rebuilds the cache that tags and pull requests
+# build from.
+#
+# The Mac job publishes the Mac's zip and a feed with only the Mac's item. The Windows job builds and checks the
+# installer. The feed job adds the Windows item and signs the feed again, and the last job checks the feed with
+# WinSparkle itself before it replaces the feed on the release. A Windows failure leaves the Mac's release as it was.
 on:
   push:
     tags: ["v*"]
@@ -11,7 +17,12 @@ on:
     # GitHub skips path filters for tags, so every tag still releases.
     paths: [".github/workflows/release.yml", "mac/build-app.sh", "mac/Package.resolved", "core/fetch-onnx-runtime.sh"]
   pull_request:
-    paths: [".github/workflows/release.yml", "mac/**", "core/**", "install.sh"]
+    paths: [".github/workflows/release.yml", "mac/**", "core/**", "install.sh", "install.ps1", "app/packaging/**", "app/src/platform/windows/updater.rs"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "The Windows build's version, so one installer can update another, such as 0.0.1 and then 0.0.2"
+        default: "0.0.0"
 
 permissions:
   contents: write
@@ -19,7 +30,7 @@ permissions:
 jobs:
   release:
     # Pull requests from forks get no secrets, so they can't sign.
-    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
@@ -77,6 +88,17 @@ jobs:
             --download-url-prefix "https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/" "$RUNNER_TEMP/feed"
           cp "$RUNNER_TEMP/feed/appcast.xml" appcast.xml
 
+      # WinSparkle takes an item that names no system for its own, and generate_appcast names none. Name the Mac's, so
+      # Windows doesn't offer the zip, and sign the feed again because the edit voids its signature
+      # (app/packaging/appcast.py, model/Update.tla SkipOtherOs).
+      - name: Name the Mac in the update feed
+        env:
+          SPARKLE_ED_KEY: ${{ secrets.SPARKLE_ED_KEY }}
+        run: |
+          python3 app/packaging/appcast.py mark-macos appcast.xml
+          printf '%s\n' "$SPARKLE_ED_KEY" | "$RUNNER_TEMP/sparkle/bin/sign_update" --ed-key-file - appcast.xml
+          printf '%s\n' "$SPARKLE_ED_KEY" | "$RUNNER_TEMP/sparkle/bin/sign_update" --ed-key-file - --verify appcast.xml
+
       - uses: actions/upload-artifact@v4
         with:
           name: Berang
@@ -94,3 +116,197 @@ jobs:
       - name: Remove the signing keychain
         if: always()
         run: security delete-keychain "$RUNNER_TEMP/signing.keychain-db" || true
+
+  # Berang-Setup.exe is unsigned, so SmartScreen warns about it (docs/cross-platform-plan.md, Decisions). Nothing here
+  # needs a secret, so pull requests from forks build it too.
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Use the faster linker if the runner has it
+        shell: pwsh
+        run: |
+          if (Get-Command lld-link -ErrorAction SilentlyContinue) {
+            echo "CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER=lld-link" >> $env:GITHUB_ENV
+          }
+
+      - name: Install the Rust toolchain
+        working-directory: app
+        run: rustup toolchain install
+
+      # The same Inno Setup version everywhere, so the installer doesn't change with the runner image.
+      - name: Install Inno Setup
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) {
+            choco install innosetup --version 6.7.1 --no-progress -y
+            if ($LASTEXITCODE -ne 0) { throw "Inno Setup didn't install" }
+          }
+
+      - name: Build the installer
+        shell: pwsh
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          $version = if ($env:GITHUB_REF_TYPE -eq "tag") { $env:GITHUB_REF_NAME.TrimStart("v") } elseif ($env:INPUT_VERSION) { $env:INPUT_VERSION } else { "0.0.0" }
+          "VERSION=$version" >> $env:GITHUB_ENV
+          ./app/packaging/windows/build-installer.ps1 -Version $version
+
+      # With a static C runtime, a clean Windows 11 needs nothing installed beside Berang.
+      - name: Check the program needs no Visual C++ runtime
+        shell: pwsh
+        run: |
+          $text = [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes("app/packaging/windows/build/stage/berang-app.exe"))
+          foreach ($dll in "VCRUNTIME140", "MSVCP140") {
+            if ($text.Contains($dll)) { throw "berang-app.exe still needs $dll.dll" }
+          }
+
+      - name: Install, update, and uninstall it silently
+        shell: pwsh
+        run: ./app/packaging/windows/check-install.ps1 -Setup app/packaging/windows/build/Berang-Setup.exe -Version $env:VERSION
+
+      # install.ps1 downloads from BERANG_URL, so this serves the installer just built from this machine.
+      - name: Check install.ps1 installs it
+        shell: pwsh
+        run: |
+          $build = (Resolve-Path app/packaging/windows/build).Path
+          $port = Get-Random -Minimum 20000 -Maximum 40000
+          $server = Start-Process python -ArgumentList "-m", "http.server", $port, "--bind", "127.0.0.1", "--directory", $build -PassThru -WindowStyle Hidden
+          try {
+            Start-Sleep -Seconds 3
+            $env:BERANG_URL = "http://127.0.0.1:$port/Berang-Setup.exe"
+            $env:BERANG_DATA_DIR = Join-Path $env:RUNNER_TEMP "install-ps1-data"
+            ./install.ps1
+            $key = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{6AAFA026-0410-47EE-9DDC-72034C239906}_is1"
+            $entry = Get-ItemProperty $key
+            if ($entry.DisplayVersion -ne $env:VERSION) { throw "install.ps1 installed $($entry.DisplayVersion), not $env:VERSION" }
+            if (-not (Test-Path (Join-Path $entry.InstallLocation "berang-app.exe"))) { throw "install.ps1 didn't install the program" }
+            Write-Host "install.ps1 installed $($entry.DisplayVersion) in $($entry.InstallLocation)"
+            Stop-Process -Name berang-app -Force -ErrorAction SilentlyContinue
+            Start-Sleep -Seconds 2
+            Start-Process (Join-Path $entry.InstallLocation "unins000.exe") -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -Wait
+          } finally {
+            Stop-Process -Id $server.Id -Force -ErrorAction SilentlyContinue
+          }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Berang-Windows
+          path: |
+            app/packaging/windows/build/Berang-Setup.exe
+            app/packaging/windows/build/Berang-Setup.exe.sha256
+
+  # Adds the Windows item to the Mac job's feed, and signs the feed again: Sparkle refuses a feed whose signature
+  # doesn't match its text. The installer is signed with the Mac's update key, which WinSparkle accepts as it is.
+  feed:
+    needs: [release, windows]
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: Berang
+          path: artifacts/mac
+      - uses: actions/download-artifact@v4
+        with:
+          name: Berang-Windows
+          path: artifacts/windows
+
+      - name: Add the Windows item and sign the feed
+        env:
+          SPARKLE_ED_KEY: ${{ secrets.SPARKLE_ED_KEY }}
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          # The same tarball and checksum as the Mac job's.
+          curl -fsSL -o "$RUNNER_TEMP/sparkle.tar.xz" https://github.com/sparkle-project/Sparkle/releases/download/2.10.1/Sparkle-2.10.1.tar.xz
+          echo "1a856d2a9edb8e628de88121d7be04cf0e2167f8641650b78fca00b14244cf27  $RUNNER_TEMP/sparkle.tar.xz" | shasum -a 256 -c
+          mkdir "$RUNNER_TEMP/sparkle"
+          tar -xf "$RUNNER_TEMP/sparkle.tar.xz" -C "$RUNNER_TEMP/sparkle"
+          if [ "$GITHUB_REF_TYPE" = tag ]; then tag=$GITHUB_REF_NAME; else tag=v${INPUT_VERSION:-0.0.0}; fi
+          signature=$(printf '%s\n' "$SPARKLE_ED_KEY" | "$RUNNER_TEMP/sparkle/bin/sign_update" --ed-key-file - -p artifacts/windows/Berang-Setup.exe)
+          cp artifacts/mac/appcast.xml appcast.xml
+          python3 app/packaging/appcast.py add-windows appcast.xml --version "${tag#v}" \
+            --url "https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/Berang-Setup.exe" \
+            --signature "$signature" --length "$(stat -f %z artifacts/windows/Berang-Setup.exe)"
+          printf '%s\n' "$SPARKLE_ED_KEY" | "$RUNNER_TEMP/sparkle/bin/sign_update" --ed-key-file - appcast.xml
+          printf '%s\n' "$SPARKLE_ED_KEY" | "$RUNNER_TEMP/sparkle/bin/sign_update" --ed-key-file - --verify appcast.xml
+
+      # Sparkle reads the feed as the Mac's Berang does. Nothing is published until both systems take their own item.
+      - name: Check what each system takes
+        run: |
+          set -euo pipefail
+          sparkle=$RUNNER_TEMP/sparkle
+          clang -fobjc-arc -F "$sparkle" -I "$sparkle/Sparkle.framework/Versions/B/PrivateHeaders" \
+            -framework Foundation -framework Sparkle -Wl,-rpath,"$sparkle" -o "$RUNNER_TEMP/sparkle-check" app/packaging/sparkle-check.m
+          "$RUNNER_TEMP/sparkle-check" appcast.xml Berang.zip Berang-Setup.exe
+          python3 app/packaging/appcast.py pick appcast.xml --system macos --current 0 --expect Berang.zip
+          python3 app/packaging/appcast.py pick appcast.xml --system windows --current 0.0.0rc1 --expect Berang-Setup.exe
+          python3 app/packaging/appcast.py pick appcast.xml --system windows --current 9.9.9 --expect none
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Berang-Feed
+          path: appcast.xml
+
+  # WinSparkle reads the feed as the installed Berang does. This is the last check before the release has the
+  # installer and the new feed. The installer goes first, so the feed never names a file that isn't there.
+  windows-publish:
+    needs: [release, windows, feed]
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: Berang-Windows
+          path: artifacts/windows
+      - uses: actions/download-artifact@v4
+        with:
+          name: Berang-Feed
+          path: artifacts/feed
+      - uses: actions/download-artifact@v4
+        with:
+          name: Berang
+          path: artifacts/mac
+
+      - name: Check the installer's signature with WinSparkle's own tool
+        shell: pwsh
+        run: |
+          $winsparkle = ./app/packaging/windows/fetch-winsparkle.ps1 -Destination $env:RUNNER_TEMP/winsparkle
+          "WINSPARKLE=$winsparkle" >> $env:GITHUB_ENV
+          $key = ((Select-String -Path mac/App/Info.plist -Pattern '<key>SUPublicEDKey</key>' -Context 0,1).Context.PostContext[0]) -replace '.*<string>(.*)</string>.*', '$1'
+          $feed = [xml](Get-Content -Raw artifacts/feed/appcast.xml)
+          $ns = New-Object Xml.XmlNamespaceManager($feed.NameTable)
+          $ns.AddNamespace("sparkle", "http://www.andymatuschak.org/xml-namespaces/sparkle")
+          $enclosure = $feed.SelectSingleNode("//enclosure[@sparkle:os='windows-x64']", $ns)
+          $signature = $enclosure.GetAttribute("edSignature", "http://www.andymatuschak.org/xml-namespaces/sparkle")
+          & "$winsparkle/bin/winsparkle-tool.exe" verify --public-key $key --signature $signature artifacts/windows/Berang-Setup.exe
+          if ($LASTEXITCODE -ne 0) { throw "WinSparkle doesn't accept the installer's signature" }
+
+      - name: Ask WinSparkle what the feeds offer
+        shell: pwsh
+        run: |
+          $dll = "$env:WINSPARKLE/x64/Release/WinSparkle.dll"
+          # A build older than every release is offered the installer, and never the Mac's zip, even though the zip's
+          # build number is higher than a version number such as 9.9.9.
+          pwsh -File app/packaging/windows/check-feed.ps1 -Dll $dll -Feed artifacts/feed/appcast.xml -Version 0.0.0rc1 -Expect found
+          if ($LASTEXITCODE -ne 0) { throw "the new feed offers Windows no update" }
+          pwsh -File app/packaging/windows/check-feed.ps1 -Dll $dll -Feed artifacts/feed/appcast.xml -Version 9.9.9 -Expect none
+          if ($LASTEXITCODE -ne 0) { throw "the new feed offers Windows the Mac's zip" }
+          # The feed the Mac job published a moment ago has the Mac's item only, and offers Windows nothing.
+          pwsh -File app/packaging/windows/check-feed.ps1 -Dll $dll -Feed artifacts/mac/appcast.xml -Version 0.0.0rc1 -Expect none
+          if ($LASTEXITCODE -ne 0) { throw "the Mac's feed offers Windows the Mac's zip" }
+
+      - name: Publish
+        if: github.ref_type == 'tag'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload $env:GITHUB_REF_NAME artifacts/windows/Berang-Setup.exe artifacts/windows/Berang-Setup.exe.sha256 --clobber
+          if ($LASTEXITCODE -ne 0) { throw "couldn't upload the installer" }
+          gh release upload $env:GITHUB_REF_NAME artifacts/feed/appcast.xml --clobber
+          if ($LASTEXITCODE -ne 0) { throw "couldn't upload the feed" }
