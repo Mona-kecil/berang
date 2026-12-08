@@ -15,7 +15,7 @@ use super::dq_fold;
 const STYLE_WIDTH: usize = 256;
 const END_TOKEN: i64 = 10;
 const MODEL_FILE: &str = "kitten_tts_2_nano_en.onnx";
-const CACHED_MODEL_FILE: &str = ".kitten_tts_2_nano_en.f32.opt.v1.onnx";
+const CACHED_MODEL_PREFIX: &str = ".kitten_tts_2_nano_en.f32.opt.";
 const DEFAULT_VOICE: &str = "eleanor";
 
 #[derive(Deserialize)]
@@ -145,7 +145,11 @@ fn open_session(
     threads: usize,
 ) -> Result<Session> {
     let source = folder.join(MODEL_FILE);
-    let cached = folder.join(CACHED_MODEL_FILE);
+    let cached_name = format!(
+        "{CACHED_MODEL_PREFIX}v2-{}.onnx",
+        crate::onnx::graph_cache_key()
+    );
+    let cached = folder.join(&cached_name);
     if cached.is_file()
         && let Ok(session) = crate::onnx::open_preoptimized(environment, &cached, threads)
     {
@@ -159,14 +163,13 @@ fn open_session(
         let stamp = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .map_or(0, |d| d.as_nanos());
-        let tmp = folder.join(format!(
-            ".{CACHED_MODEL_FILE}.{}.{stamp}.tmp",
-            std::process::id()
-        ));
+        let tmp = folder.join(format!("{cached_name}.{}.{stamp}.tmp", std::process::id()));
         if let Ok(session) = crate::onnx::optimize_from_memory(environment, &folded, &tmp, threads)
         {
             if fs::rename(&tmp, &cached).is_err() {
                 let _ = fs::remove_file(&tmp);
+            } else {
+                remove_other_cached_models(folder, &cached_name);
             }
             return Ok(session);
         }
@@ -174,6 +177,22 @@ fn open_session(
     }
 
     Ok(crate::onnx::open(environment, &source, threads)?)
+}
+
+/// Deletes optimized graphs saved for an earlier ONNX Runtime, CPU, or fold.
+fn remove_other_cached_models(folder: &Path, keep: &str) {
+    let Ok(entries) = fs::read_dir(folder) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let name = entry.file_name();
+        let Some(name) = name.to_str() else {
+            continue;
+        };
+        if name != keep && name.starts_with(CACHED_MODEL_PREFIX) && name.ends_with(".onnx") {
+            let _ = fs::remove_file(entry.path());
+        }
+    }
 }
 
 fn trim_and_fade(audio: &[f32], durations: &[i64], keep_start: bool) -> Vec<f32> {
@@ -279,4 +298,37 @@ fn read_npy(bytes: &[u8]) -> Result<Vec<f32>> {
         .iter()
         .map(|b| f32::from_le_bytes(*b))
         .collect())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_new_cached_graph_replaces_the_ones_for_another_runtime_or_cpu() {
+        let dir = tempfile::tempdir().unwrap();
+        let keep = format!("{CACHED_MODEL_PREFIX}v2-aaaa.onnx");
+        for name in [
+            keep.as_str(),
+            &format!("{CACHED_MODEL_PREFIX}v2-bbbb.onnx"),
+            &format!("{CACHED_MODEL_PREFIX}v1.onnx"),
+            &format!("{keep}.1.2.tmp"),
+            MODEL_FILE,
+        ] {
+            fs::write(dir.path().join(name), b"x").unwrap();
+        }
+        remove_other_cached_models(dir.path(), &keep);
+        let mut left: Vec<String> = fs::read_dir(dir.path())
+            .unwrap()
+            .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+            .collect();
+        left.sort();
+        let mut expected = vec![
+            keep.clone(),
+            format!("{keep}.1.2.tmp"),
+            MODEL_FILE.to_owned(),
+        ];
+        expected.sort();
+        assert_eq!(left, expected);
+    }
 }

@@ -133,6 +133,7 @@ impl Machine {
                 staged: None,
                 file_error: None,
                 reading: None,
+                working: false,
             },
             effects: Vec::new(),
             warm: None,
@@ -328,6 +329,15 @@ impl Machine {
         self.update_warm(before);
     }
 
+    /// Whether the session is busy for the user. The frontend holds its App Nap opt-out only while this is true.
+    pub fn working(&self) -> bool {
+        match self.work {
+            None => false,
+            Some(Work::Playing { .. }) => self.snapshot.status == Status::Playing,
+            Some(_) => true,
+        }
+    }
+
     fn emit(&mut self, event: Event) {
         self.effects.push(Effect::Ui(Box::new(event)));
     }
@@ -393,9 +403,28 @@ impl Machine {
     fn open(&mut self, request: Request, installed: &impl Fn(Engine) -> bool) {
         if self.preparing() {
             self.pending = Some(request);
+            self.supersede_capture();
         } else {
             self.stop();
             self.begin(request, installed);
+        }
+    }
+
+    /// Preload.tla, QueuedGetsNewId. A request waiting for the load replaces the read whose capture runs beside it.
+    /// Give it a new id so that capture, empty, failed or not, cannot stop or fail the waiting request.
+    fn supersede_capture(&mut self) {
+        let Some(Work::Loading { capture, .. }) = &mut self.work else {
+            return;
+        };
+        let ready = match std::mem::replace(capture, ParallelCapture::None) {
+            ParallelCapture::None => return,
+            ParallelCapture::Running { .. } => false,
+            ParallelCapture::Ready(_) => true,
+        };
+        self.id = self.ticket();
+        self.emit(Event::CancelCapture);
+        if ready {
+            self.emit(Event::DiscardPage);
         }
     }
 
@@ -576,13 +605,6 @@ impl Machine {
                     self.snapshot.voice = voice;
                 }
                 if let Some(latest) = self.pending.take() {
-                    if !matches!(capture, ParallelCapture::None) {
-                        self.id = self.ticket();
-                        self.emit(Event::CancelCapture);
-                        if matches!(capture, ParallelCapture::Ready(_)) {
-                            self.emit(Event::DiscardPage);
-                        }
-                    }
                     self.stop_clip();
                     self.begin(latest, installed);
                 } else {

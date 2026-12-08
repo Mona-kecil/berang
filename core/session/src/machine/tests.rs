@@ -452,3 +452,157 @@ fn preload_failure_leaves_the_player_idle() {
     assert_eq!(player.snapshot.failure, None);
     assert_eq!(player.loaded, None);
 }
+
+fn read_window_then_typed_text_during_load(player: &mut Machine) -> u64 {
+    send(player, Command::ReadWindow(1));
+    let window_id = player.id;
+    send(
+        player,
+        Command::Authorized {
+            id: window_id,
+            result: Ok(()),
+        },
+    );
+    assert_eq!(player.snapshot.status, Status::Loading);
+    send(player, Command::ReadText("Typed request.".into()));
+    window_id
+}
+
+fn assert_typed_request_plays(player: &mut Machine, load_id: u64) {
+    assert_eq!(player.snapshot.status, Status::Loading);
+    assert!(player.loaded(load_id, Ok(voice(Engine::Phonon)), &|_| true));
+    assert_eq!(player.snapshot.status, Status::Playing);
+    assert_eq!(
+        player.snapshot.reading.as_ref().unwrap().title,
+        "Sample text"
+    );
+}
+
+#[test]
+fn an_empty_capture_of_a_replaced_read_does_not_cancel_the_waiting_request() {
+    // Preload.tla, QueuedGetsNewId=FALSE.
+    let mut player = machine();
+    let window_id = read_window_then_typed_text_during_load(&mut player);
+    assert_ne!(player.id, window_id);
+    send(
+        &mut player,
+        Command::Captured {
+            id: window_id,
+            result: Ok(None),
+        },
+    );
+    assert_typed_request_plays(&mut player, window_id);
+}
+
+#[test]
+fn a_failed_capture_of_a_replaced_read_does_not_fail_the_waiting_request() {
+    // Preload.tla, QueuedGetsNewId=FALSE.
+    let mut player = machine();
+    let window_id = read_window_then_typed_text_during_load(&mut player);
+    send(
+        &mut player,
+        Command::Captured {
+            id: window_id,
+            result: Err("Old window failed.".to_string().into()),
+        },
+    );
+    assert_eq!(player.snapshot.failure, None);
+    assert_typed_request_plays(&mut player, window_id);
+}
+
+#[test]
+fn a_waiting_request_cancels_the_capture_of_the_read_it_replaced() {
+    let mut player = machine();
+    send(&mut player, Command::ReadWindow(1));
+    let window_id = player.id;
+    send(
+        &mut player,
+        Command::Authorized {
+            id: window_id,
+            result: Ok(()),
+        },
+    );
+    player.effects.clear();
+    send(&mut player, Command::ReadText("Typed request.".into()));
+    assert!(
+        player
+            .effects
+            .iter()
+            .any(|effect| matches!(ui(effect), Some(Event::CancelCapture)))
+    );
+}
+
+fn loaded_machine() -> Machine {
+    let mut player = machine();
+    send(&mut player, Command::Preload);
+    let load_id = player
+        .effects
+        .iter()
+        .find_map(|effect| match effect {
+            Effect::Load { id, .. } => Some(*id),
+            _ => None,
+        })
+        .unwrap();
+    assert!(player.loaded(load_id, Ok(voice(Engine::Phonon)), &|_| true));
+    player
+}
+
+#[test]
+fn a_preload_is_not_work() {
+    let mut player = machine();
+    send(&mut player, Command::Preload);
+    assert!(!player.working());
+    let load_id = player.preloading.as_ref().unwrap().id;
+    assert!(player.loaded(load_id, Ok(voice(Engine::Phonon)), &|_| true));
+    assert!(!player.working());
+}
+
+#[test]
+fn a_capture_that_finds_nothing_ends_the_work() {
+    let mut player = loaded_machine();
+    send(&mut player, Command::ReadWindow(1));
+    assert!(player.working());
+    let id = player.id;
+    send(&mut player, Command::Authorized { id, result: Ok(()) });
+    assert_eq!(player.snapshot.status, Status::Idle);
+    assert!(player.working());
+    let id = player.id;
+    send(
+        &mut player,
+        Command::Captured {
+            id,
+            result: Ok(None),
+        },
+    );
+    assert_eq!(player.snapshot.status, Status::Idle);
+    assert!(!player.working());
+}
+
+#[test]
+fn a_second_press_ends_the_work_without_leaving_idle() {
+    let mut player = loaded_machine();
+    send(&mut player, Command::ReadWindowShortcut(1));
+    assert_eq!(player.snapshot.status, Status::Idle);
+    assert!(player.working());
+    send(&mut player, Command::ReadWindowShortcut(1));
+    assert_eq!(player.snapshot.status, Status::Idle);
+    assert!(!player.working());
+}
+
+#[test]
+fn a_failure_and_a_pause_are_not_work() {
+    let mut player = loaded_machine();
+    press_play(&mut player);
+    capture(&mut player, page(None));
+    assert_eq!(player.snapshot.status, Status::Playing);
+    assert!(player.working());
+    send(&mut player, Command::PlayPause);
+    assert_eq!(player.snapshot.status, Status::Paused);
+    assert!(!player.working());
+    send(&mut player, Command::PlayPause);
+    assert!(player.working());
+    let id = player.id;
+    player.finished(id, Err("Device lost.".into()));
+    assert_eq!(player.snapshot.status, Status::Failed);
+    assert!(!player.working());
+}

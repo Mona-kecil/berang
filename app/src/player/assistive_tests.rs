@@ -25,6 +25,7 @@ fn snapshot(status: Status, reading: Option<Reading>) -> Snapshot {
         staged: None,
         file_error: None,
         reading,
+        working: false,
     }
 }
 

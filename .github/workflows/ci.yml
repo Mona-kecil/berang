@@ -311,6 +311,7 @@ jobs:
           Preload CheckLoadEngine LoadedMatchesChosen
           Preload CheckCaptureId PlaysRequestedPage
           Preload DiscardStaleCapture PlaysRequestedPage
+          Preload QueuedGetsNewId StaleCaptureIgnored
           Jump Remember NeverToAnOldSelection
           Jump AskReadPage NeverToAnotherPage
           MainWindow OneWindow SingleWindow

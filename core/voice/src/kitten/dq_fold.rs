@@ -4,6 +4,10 @@
 //! duplicates across ALBERT's shared layers under Level3 optimization). Folding them once into FP32 initializers
 //! computes the exact same `(q - zero_point) * scale` values up front, eliminating runtime dequantization and letting
 //! ONNX Runtime optimize the FP32 graph cleanly.
+//!
+//! A `DequantizeLinear` that feeds only one `MatMul` is left alone. ONNX Runtime fuses that pair into
+//! `com.microsoft:MatMulNBits`, which multiplies in INT8, so the same fusion has to happen here. Folding it would turn
+//! the product into an FP32 `MatMul` and change the audio.
 
 use std::collections::{HashMap, HashSet};
 
@@ -48,15 +52,28 @@ pub(super) fn fold_dequantize_linear(model: &[u8]) -> Result<Option<Vec<u8>>> {
         }
     }
 
+    let mut nodes: Vec<ParsedNode> = Vec::new();
+    for field in &graph_fields {
+        if field.number == 1 && field.wire == 2 {
+            nodes.push(parse_node(model, field.payload.0, field.payload.1)?);
+        }
+    }
+    let mut consumers: HashMap<&str, Vec<(&str, usize)>> = HashMap::new();
+    for node in &nodes {
+        for (index, input) in node.inputs.iter().enumerate() {
+            consumers
+                .entry(input.as_str())
+                .or_default()
+                .push((node.op.as_str(), index));
+        }
+    }
+
     let mut dqs: Vec<DqNode> = Vec::new();
     let mut non_dq_inputs: HashSet<String> = HashSet::new();
-    for field in &graph_fields {
-        if field.number != 1 || field.wire != 2 {
-            continue;
-        }
-        let parsed = parse_node(model, field.payload.0, field.payload.1)?;
+    for parsed in &nodes {
         if parsed.op == "DequantizeLinear"
             && parsed.outputs.len() == 1
+            && !feeds_one_matmul(&consumers, &parsed.outputs[0])
             && (parsed.inputs.len() == 2 || parsed.inputs.len() == 3)
             && let Some(x) = inits.get(&parsed.inputs[0])
             && x.dtype == TENSOR_INT8
@@ -78,7 +95,7 @@ pub(super) fn fold_dequantize_linear(model: &[u8]) -> Result<Option<Vec<u8>>> {
                 axis: parsed.axis.unwrap_or(1),
             });
         } else {
-            non_dq_inputs.extend(parsed.inputs);
+            non_dq_inputs.extend(parsed.inputs.iter().cloned());
         }
     }
 
@@ -148,6 +165,15 @@ pub(super) fn fold_dequantize_linear(model: &[u8]) -> Result<Option<Vec<u8>>> {
     }
 
     Ok(Some(new_model))
+}
+
+/// ONNX Runtime's `DQMatMulToMatMulNBits` fusion needs the dequantized weight to be the second input of its only
+/// consumer, a `MatMul`.
+fn feeds_one_matmul(consumers: &HashMap<&str, Vec<(&str, usize)>>, output: &str) -> bool {
+    matches!(
+        consumers.get(output).map(Vec::as_slice),
+        Some([("MatMul", 1)])
+    )
 }
 
 fn dequantize_i8(
@@ -492,5 +518,86 @@ mod tests {
             .map(|b| f32::from_le_bytes(*b))
             .collect();
         assert_eq!(vals, [4.0, -8.0, 9.0, 10.0]);
+    }
+
+    fn encode_matmul_node(name: &str, inputs: &[&str], output: &str) -> Vec<u8> {
+        let mut out = Vec::new();
+        for i in inputs {
+            write_bytes_field(&mut out, 1, i.as_bytes());
+        }
+        write_bytes_field(&mut out, 2, output.as_bytes());
+        write_bytes_field(&mut out, 3, name.as_bytes());
+        write_bytes_field(&mut out, 4, b"MatMul");
+        out
+    }
+
+    fn f32_tensor(name: &str, dims: &[usize], values: &[f32]) -> Vec<u8> {
+        let raw: Vec<u8> = values.iter().flat_map(|v| v.to_le_bytes()).collect();
+        encode_f32_tensor(name, dims, &raw)
+    }
+
+    /// A graph with two weights: `single` feeds one MatMul, `shared` feeds two.
+    fn two_weight_model() -> Vec<u8> {
+        let mut graph = Vec::new();
+        for (output, q, s, z) in [
+            ("single_dq", "single_q", "single_s", "single_z"),
+            ("shared_dq", "shared_q", "shared_s", "shared_z"),
+        ] {
+            write_bytes_field(&mut graph, 1, &encode_dq_node(&[q, s, z], output, 1));
+            write_bytes_field(&mut graph, 5, &encode_i8_tensor(q, &[2, 2], &[1, 2, 3, 4]));
+            write_bytes_field(&mut graph, 5, &f32_tensor(s, &[2], &[1.0, 1.0]));
+            write_bytes_field(&mut graph, 5, &encode_i8_tensor(z, &[2], &[0, 0]));
+        }
+        for (name, weight) in [("a", "single_dq"), ("b", "shared_dq"), ("c", "shared_dq")] {
+            write_bytes_field(
+                &mut graph,
+                1,
+                &encode_matmul_node(name, &["x", weight], &format!("{name}_out")),
+            );
+        }
+        let mut model = Vec::new();
+        write_varint_field(&mut model, 1, 9);
+        write_bytes_field(&mut model, 7, &graph);
+        model
+    }
+
+    #[test]
+    fn leaves_a_weight_that_feeds_one_matmul_for_onnx_runtime_to_fuse() {
+        let folded = fold_dequantize_linear(&two_weight_model())
+            .unwrap()
+            .unwrap();
+        let graph = iter_fields(&folded, 0, folded.len())
+            .unwrap()
+            .into_iter()
+            .find(|f| f.number == 7 && f.wire == 2)
+            .unwrap();
+        let fields = iter_fields(&folded, graph.payload.0, graph.payload.1).unwrap();
+        let dq_outputs: Vec<String> = fields
+            .iter()
+            .filter(|f| f.number == 1)
+            .map(|f| parse_node(&folded, f.payload.0, f.payload.1).unwrap())
+            .filter(|node| node.op == "DequantizeLinear")
+            .flat_map(|node| node.outputs)
+            .collect();
+        assert_eq!(dq_outputs, ["single_dq"]);
+        let inits: Vec<String> = fields
+            .iter()
+            .filter(|f| f.number == 5)
+            .map(|f| {
+                parse_tensor(&folded, f.payload.0, f.payload.1)
+                    .unwrap()
+                    .unwrap()
+                    .name
+            })
+            .collect();
+        for kept in ["single_q", "single_s", "single_z", "shared_dq"] {
+            assert!(inits.iter().any(|name| name == kept), "{kept} is missing");
+        }
+        for gone in ["shared_q", "shared_s", "shared_z"] {
+            assert!(
+                !inits.iter().any(|name| name == gone),
+                "{gone} is still there"
+            );
+        }
     }
 }

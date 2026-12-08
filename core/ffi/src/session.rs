@@ -110,6 +110,7 @@ pub struct SessionSnapshot {
     pub staged: Option<SessionStaged>,
     pub file_error: Option<String>,
     pub reading: Option<SessionReading>,
+    pub working: bool,
 }
 
 #[uniffi::remote(Enum)]
