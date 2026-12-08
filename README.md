@@ -253,9 +253,12 @@ Runtime can't read, so the first read with one of them downloads its ONNX model,
 
 Kitten and Pocket need ONNX Runtime. A built app has it. Under `cargo run` on Apple silicon, run
 `core/fetch-onnx-runtime.sh /tmp/berang-onnx` and set
-`ORT_DYLIB_PATH=/tmp/berang-onnx/libonnxruntime.dylib` before launching. On Linux and Windows,
-set `ORT_DYLIB_PATH` to the installed CPU runtime library. Set `BERANG_DATA_DIR` to a temporary
-directory to try downloads with an empty voice library.
+`ORT_DYLIB_PATH=/tmp/berang-onnx/libonnxruntime.dylib` before launching. On Linux, the Arch package
+depends on `onnxruntime` (`onnxruntime-cpu` or a GPU variant), which installs `/usr/lib/libonnxruntime.so`
+so Kitten and Pocket work without `ORT_DYLIB_PATH`; under `cargo run` or on other distributions, install
+ONNX Runtime or set `ORT_DYLIB_PATH` to `libonnxruntime.so`. On Windows, set `ORT_DYLIB_PATH` to the
+installed CPU runtime library. Set `BERANG_DATA_DIR` to a temporary directory to try downloads with an
+empty voice library.
 
 ### Player model
 

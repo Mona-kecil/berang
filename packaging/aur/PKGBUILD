@@ -8,7 +8,7 @@ url='https://github.com/Mona-kecil/berang'
 license=('GPL-3.0-or-later')
 depends=('alsa-lib' 'at-spi2-core' 'ca-certificates' 'dbus' 'fontconfig' 'glibc'
          'hicolor-icon-theme' 'libgcc' 'libxcb' 'libxkbcommon' 'libxkbcommon-x11'
-         'vulkan-icd-loader' 'wayland')
+         'onnxruntime' 'vulkan-icd-loader' 'wayland')
 makedepends=('clang' 'cmake' 'git' 'pkgconf' 'rustup')
 optdepends=('hyprland: read the active app on Wayland'
             'xdg-desktop-portal-hyprland: global read shortcut on Hyprland'

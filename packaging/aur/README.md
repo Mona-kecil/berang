@@ -6,7 +6,8 @@ once Berang publishes Linux releases.
 
 ## Build and install
 
-From this directory, run `makepkg -si`. Start **Berang** from your launcher. If the player cannot open, install
+From this directory, run `makepkg -si`. When pacman asks for an `onnxruntime` provider, pick `onnxruntime-cpu`
+unless you already use a GPU build. Start **Berang** from your launcher. If the player cannot open, install
 the [Vulkan driver for your GPU](https://wiki.archlinux.org/title/Vulkan#Installation).
 
 To start Berang when you log in, run `systemctl --user enable berang.service`. To start it now too, add `--now`.

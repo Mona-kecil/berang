@@ -21,6 +21,7 @@ pkgbase = berang-git
 	depends = libxcb
 	depends = libxkbcommon
 	depends = libxkbcommon-x11
+	depends = onnxruntime
 	depends = vulkan-icd-loader
 	depends = wayland
 	optdepends = hyprland: read the active app on Wayland
