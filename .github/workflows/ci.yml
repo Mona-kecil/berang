@@ -30,6 +30,7 @@ jobs:
       cleanup: ${{ steps.filter.outputs.cleanup }}
       model: ${{ steps.filter.outputs.model }}
       aur: ${{ steps.filter.outputs.aur }}
+      updates: ${{ steps.filter.outputs.updates }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -45,7 +46,7 @@ jobs:
         run: |
           set -euo pipefail
           all_true() {
-            for k in mac core app cleanup model aur; do
+            for k in mac core app cleanup model aur updates; do
               echo "$k=true" >> "$GITHUB_OUTPUT"
             done
             exit 0
@@ -79,6 +80,7 @@ jobs:
           echo "cleanup=$(match "$wf|^bench/clean/" "$files")" >> "$GITHUB_OUTPUT"
           echo "model=$(match "$wf|^model/" "$files")" >> "$GITHUB_OUTPUT"
           echo "aur=$(match "$wf|^packaging/aur/" "$files")" >> "$GITHUB_OUTPUT"
+          echo "updates=$(match "$wf|^app/packaging/|^install\.ps1$|^mac/App/Info\.plist$" "$files")" >> "$GITHUB_OUTPUT"
 
   mac:
     needs: changes
@@ -232,6 +234,67 @@ jobs:
           runuser -u nobody -- makepkg --printsrcinfo | diff -u .SRCINFO -
           desktop-file-validate org.berang.Berang.desktop
 
+  # The feed that the Mac's Sparkle and Windows' WinSparkle both read, checked by each of their own programs.
+  # `release.yml` checks the real feed the same way before a tag publishes it.
+  updates:
+    needs: changes
+    if: needs.changes.outputs.updates == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-26, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check which item each system takes
+        if: runner.os == 'Linux'
+        working-directory: app/packaging
+        run: python3 -m unittest -v
+      - name: Check that Sparkle takes the Mac's item and skips Windows'
+        if: runner.os == 'macOS'
+        run: |
+          set -euo pipefail
+          # The same tarball and checksum as release.yml's.
+          curl -fsSL -o "$RUNNER_TEMP/sparkle.tar.xz" https://github.com/sparkle-project/Sparkle/releases/download/2.10.1/Sparkle-2.10.1.tar.xz
+          echo "1a856d2a9edb8e628de88121d7be04cf0e2167f8641650b78fca00b14244cf27  $RUNNER_TEMP/sparkle.tar.xz" | shasum -a 256 -c
+          mkdir "$RUNNER_TEMP/sparkle"
+          tar -xf "$RUNNER_TEMP/sparkle.tar.xz" -C "$RUNNER_TEMP/sparkle"
+          feed=$RUNNER_TEMP/appcast.xml
+          cp app/packaging/fixtures/mac-appcast.xml "$feed"
+          python3 app/packaging/appcast.py mark-macos "$feed"
+          python3 app/packaging/appcast.py add-windows "$feed" --version 0.2.0 --url https://example.test/Berang-Setup.exe --signature c2ln --length 1
+          sparkle=$RUNNER_TEMP/sparkle
+          clang -fobjc-arc -F "$sparkle" -I "$sparkle/Sparkle.framework/Versions/B/PrivateHeaders" \
+            -framework Foundation -framework Sparkle -Wl,-rpath,"$sparkle" -o "$RUNNER_TEMP/sparkle-check" app/packaging/sparkle-check.m
+          "$RUNNER_TEMP/sparkle-check" "$feed" Berang.zip Berang-Setup.exe
+      - name: Check that WinSparkle takes Windows' item and skips the Mac's
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $parseErrors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile("install.ps1", [ref]$null, [ref]$parseErrors) | Out-Null
+          if ($parseErrors) { $parseErrors | ForEach-Object { $_.Message }; throw "install.ps1 doesn't parse" }
+          $winsparkle = ./app/packaging/windows/fetch-winsparkle.ps1 -Destination $env:RUNNER_TEMP/winsparkle
+          $dll = "$winsparkle/x64/Release/WinSparkle.dll"
+          $unmarked = "$env:RUNNER_TEMP/unmarked.xml"
+          $marked = "$env:RUNNER_TEMP/marked.xml"
+          $both = "$env:RUNNER_TEMP/both.xml"
+          Copy-Item app/packaging/fixtures/mac-appcast.xml $unmarked
+          Copy-Item $unmarked $marked
+          python app/packaging/appcast.py mark-macos $marked
+          Copy-Item $marked $both
+          python app/packaging/appcast.py add-windows $both --version 0.2.0 --url https://example.test/Berang-Setup.exe --signature c2ln --length 1
+          # Without a name for the Mac, WinSparkle takes the Mac's zip for its own. That is why the feed names it.
+          pwsh -File app/packaging/windows/check-feed.ps1 -Dll $dll -Feed $unmarked -Version 0.0.0rc1 -Expect found
+          if ($LASTEXITCODE -ne 0) { throw "WinSparkle didn't take an unmarked item" }
+          pwsh -File app/packaging/windows/check-feed.ps1 -Dll $dll -Feed $marked -Version 0.0.0rc1 -Expect none
+          if ($LASTEXITCODE -ne 0) { throw "WinSparkle took the Mac's item" }
+          pwsh -File app/packaging/windows/check-feed.ps1 -Dll $dll -Feed $both -Version 0.0.0rc1 -Expect found
+          if ($LASTEXITCODE -ne 0) { throw "WinSparkle didn't take Windows' item" }
+          # The Mac's build number, 123, is higher than 9.9.9, so a Windows build would be offered the zip if it took it.
+          pwsh -File app/packaging/windows/check-feed.ps1 -Dll $dll -Feed $both -Version 9.9.9 -Expect none
+          if ($LASTEXITCODE -ne 0) { throw "WinSparkle took the Mac's item beside Windows'" }
+
   cleanup:
     needs: changes
     if: needs.changes.outputs.cleanup == 'true'
@@ -284,6 +347,7 @@ jobs:
           for config in PlaceLayer PlaceManaged; do
             java -cp tla2tools.jar tlc2.TLC -checkpoint 0 -metadir "$RUNNER_TEMP/tlc-$config" -config "$config.cfg" -workers auto Place.tla
           done
+          java -cp tla2tools.jar tlc2.TLC -checkpoint 0 -metadir "$RUNNER_TEMP/tlc-UpdateWindows" -config UpdateWindows.cfg -workers auto Update.tla
           sed 's/PocketPublishWhole = TRUE/PocketPublishWhole = FALSE/' Update.cfg > "$RUNNER_TEMP/Update-pocket.cfg"
           if java -cp tla2tools.jar tlc2.TLC -checkpoint 0 -metadir "$RUNNER_TEMP/tlc-pocket" -config "$RUNNER_TEMP/Update-pocket.cfg" -workers auto Update.tla > "$RUNNER_TEMP/Update-pocket.log"; then
             echo "TLC allowed an incomplete Pocket install"
@@ -326,6 +390,7 @@ jobs:
           Permission DropStaleWindow NoStaleWindow
           ReadShortcut KeepReadingOnOpen OnlyReadToggles
           Update ClearBadge BadgeMeansWaiting
+          Update SkipOtherOs OnlyThisOs
           CarryOver MarkLast MarkedMeansMerged
           Highlight MatchPage NeverAnotherPage
           Highlight DropStale NothingAfterHide
@@ -378,7 +443,7 @@ jobs:
   # Stable single gate job so branch protection required checks work cleanly when suites are skipped.
   ci:
     name: CI
-    needs: [changes, mac, core, app, cleanup, model, aur]
+    needs: [changes, mac, core, app, cleanup, model, aur, updates]
     # A newer push cancels the older run; skip the gate then so the cancelled run does not report a failure.
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
@@ -392,12 +457,13 @@ jobs:
           CLEANUP: ${{ needs.cleanup.result }}
           MODEL: ${{ needs.model.result }}
           AUR: ${{ needs.aur.result }}
+          UPDATES: ${{ needs.updates.result }}
         run: |
           if [ "$CHANGES" != "success" ]; then
             echo "changes job failed ($CHANGES)"
             exit 1
           fi
-          for pair in "mac:$MAC" "core:$CORE" "app:$APP" "cleanup:$CLEANUP" "model:$MODEL" "aur:$AUR"; do
+          for pair in "mac:$MAC" "core:$CORE" "app:$APP" "cleanup:$CLEANUP" "model:$MODEL" "aur:$AUR" "updates:$UPDATES"; do
             name=${pair%%:*}
             result=${pair#*:}
             if [ "$result" != "success" ] && [ "$result" != "skipped" ]; then
