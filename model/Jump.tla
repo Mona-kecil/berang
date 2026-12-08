@@ -1,6 +1,7 @@
 ---- MODULE Jump ----
 \* Reading from your selection, while Berang reads: select text in the page being read and press the read shortcut.
-\* core/session/src/machine.rs, jump. mac/Sources/Berang/PlayerPlatform.swift queries the copied page.
+\* core/session/src/machine.rs, jump. mac/Sources/Berang/PlayerPlatform.swift and app/src/platform/macos/geometry.rs
+\* query the copied page.
 \*
 \* Berang reads a copy of one page, taken when reading started. While it reads, the read shortcut pauses or resumes,
 \* unless you have selected text in that page since reading started or last moved: then reading moves to the

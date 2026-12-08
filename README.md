@@ -219,6 +219,8 @@ in `Audio.cfg`.
 
 With `SafeOrder = FALSE`, the change lets go of the old combination before registering the new one, and TLC finds a failed change losing the shortcut. With `Watch = FALSE`, Berang doesn't watch the keyboard while recording, and TLC finds it taking another app's combination. With `Release = FALSE`, a speed shortcut recorded while Berang doesn't read stays registered, and TLC finds Berang holding it with the player closed.
 
+Two programs implement it: the Swift app's `Shortcuts.swift`, and the GPUI app's `app/src/shortcuts.rs` with Carbon hot keys in `app/src/platform/macos/hotkey.rs`. The GPUI app's tests replay each safeguard's counterexample: a change that fails keeps the old shortcut, a speed shortcut recorded while Berang doesn't read is let go of, and a press that never reaches Berang while you record is refused.
+
 The check runs with read the page, read an area, and one speed shortcut, as the two speed shortcuts behave alike; it covers 5.6 million states in about a minute. To also check both speed shortcuts together, set `Always = {"page"}` and `WhileReading = {"faster", "slower"}` in `Shortcuts.cfg`.
 
 [ReadShortcut.tla](model/ReadShortcut.tla) models the Omarchy shortcut and command socket. With
@@ -258,6 +260,8 @@ The OCR model files use the same verified checkpoint install as the voice files.
 - reading moves only to text selected since reading started or last moved, so a press meant to pause pauses;
 - reading moves only within the page being read, never to a selection in another window, tab, or a page a link opened;
 - only the shortcut moves reading; a click or a selection alone never does.
+
+The core's `jump` and the Mac's `app/src/platform/macos/geometry.rs` implement it: the page Berang copied is asked for its selection, and the session ignores one it has seen.
 
 With `Remember = FALSE`, Berang forgets the selection it moved to, and TLC finds a press meant to pause moving reading back to it. With `AskReadPage = FALSE`, Berang asks the window in front, and TLC finds it moving reading to a selection made in another page.
 

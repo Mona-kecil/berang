@@ -11,6 +11,7 @@ mod native;
 mod platform;
 mod player;
 mod read;
+mod shortcuts;
 mod tips;
 mod tray;
 mod voices;
@@ -83,7 +84,11 @@ struct Shell {
     snapshot: Option<Snapshot>,
     tip: Option<Tip>,
     pick_tip: bool,
+    /// Whether the reading that began is of an app's page.
+    began_app: bool,
     tip_timer: Option<gpui::Task<()>>,
+    #[cfg(target_os = "macos")]
+    shortcuts: platform::macos::shortcuts::Controller,
 }
 
 impl Global for Shell {}
@@ -134,6 +139,23 @@ fn read(
         },
         shortcut,
     );
+}
+
+/// The read shortcut. While reading it moves to text selected in the page being read, or else pauses or resumes
+/// (model/Jump.tla). Otherwise it reads the app in front.
+#[cfg(target_os = "macos")]
+fn read_or_pause(cx: &mut App) {
+    let active = snapshot(cx)
+        .filter(|snapshot| matches!(snapshot.status, Status::Playing | Status::Paused))
+        .map(|snapshot| snapshot.reading.as_ref().map(|reading| reading.page));
+    match active {
+        // JumpPage: the copied page is asked, not the app in front.
+        Some(page) => send(
+            SessionCommand::ReadShortcut(page.and_then(platform::macos::geometry::selection)),
+            cx,
+        ),
+        None => read(Instant::now(), false, cx),
+    }
 }
 
 /// What a failure's button does when it names a permission: the Mac opens System Settings with its guide beside it.
@@ -202,6 +224,13 @@ fn session_event(event: Event, cx: &mut App) {
             }
             main_window::refresh(cx);
             tray::refresh(cx);
+            #[cfg(target_os = "macos")]
+            platform::macos::shortcuts::set_reading(player_visible(cx), cx);
+        }
+        #[cfg(target_os = "macos")]
+        Event::Jumped => {
+            log("jumped to the selection");
+            learn_tip(Tip::Jump, cx);
         }
         #[cfg(not(target_os = "linux"))]
         Event::Highlight {
@@ -242,7 +271,10 @@ fn session_event(event: Event, cx: &mut App) {
         #[cfg(target_os = "macos")]
         Event::DiscardPage => platform::macos::geometry::clear(),
         #[cfg(target_os = "macos")]
-        Event::Scroll { page, block } => platform::macos::geometry::scroll(page, block),
+        Event::Scroll { page, block } => {
+            log(&format!("reading block {block}"));
+            platform::macos::geometry::scroll(page, block);
+        }
         #[cfg(target_os = "linux")]
         Event::Highlight {
             page, block, word, ..
@@ -254,11 +286,12 @@ fn session_event(event: Event, cx: &mut App) {
         }
         #[cfg(target_os = "linux")]
         Event::DiscardPage => cx.global::<Shell>().reader.track.clear(),
-        Event::Began { .. } => {
+        Event::Began { app } => {
             let shell = cx.global_mut::<Shell>();
             shell.tip = None;
             shell.tip_timer = None;
             shell.pick_tip = true;
+            shell.began_app = app;
         }
         event => cx.global_mut::<Shell>().reader.platform_event(event),
     }
@@ -268,7 +301,7 @@ fn session_event(event: Event, cx: &mut App) {
 fn begin_tip(file: bool, cx: &mut App) {
     let shell = cx.global_mut::<Shell>();
     shell.pick_tip = false;
-    shell.tip = shell.data.preferences.tips.next(file);
+    shell.tip = shell.data.preferences.tips.next(file, shell.began_app);
     if shell.tip.is_none() {
         return;
     }
@@ -285,6 +318,30 @@ fn begin_tip(file: bool, cx: &mut App) {
         });
     });
     cx.global_mut::<Shell>().tip_timer = Some(timer);
+}
+
+/// The keys of the shortcuts that work, for tips that name them.
+pub(crate) fn tip_keys(cx: &App) -> tips::Keys {
+    #[cfg(target_os = "macos")]
+    {
+        let shortcuts = &cx.global::<Shell>().shortcuts;
+        let keys = |action| {
+            shortcuts
+                .is_working(action)
+                .then(|| shortcuts.shown(action).replace(' ', "\u{00A0}"))
+        };
+        tips::Keys {
+            page: keys(shortcuts::Action::Page),
+            area: keys(shortcuts::Action::Area),
+            faster: keys(shortcuts::Action::Faster),
+            slower: keys(shortcuts::Action::Slower),
+        }
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = cx;
+        tips::Keys::default()
+    }
 }
 
 pub(crate) fn learn_tip(tip: Tip, cx: &mut App) {
@@ -370,7 +427,12 @@ fn show_player(cx: &mut App) {
     .detach();
 }
 
-fn initialize(data: Data, reader: Reader, cx: &mut App) {
+fn initialize(
+    data: Data,
+    reader: Reader,
+    #[cfg(target_os = "macos")] shortcuts: platform::macos::shortcuts::Controller,
+    cx: &mut App,
+) {
     cx.set_global(Shell {
         player: Slot::default(),
         main: Slot::default(),
@@ -379,7 +441,10 @@ fn initialize(data: Data, reader: Reader, cx: &mut App) {
         snapshot: None,
         tip: None,
         pick_tip: false,
+        began_app: false,
         tip_timer: None,
+        #[cfg(target_os = "macos")]
+        shortcuts,
     });
     #[cfg(target_os = "linux")]
     cx.set_global(layer::Layers::default());
@@ -518,12 +583,23 @@ fn main() {
         .run(move |cx| {
             let data = Data::load();
             let (reader, events) = Reader::start(&data);
-            initialize(data, reader, cx);
+            #[cfg(target_os = "macos")]
+            let (shortcuts, presses) =
+                platform::macos::shortcuts::start(&data.preferences.shortcuts);
+            initialize(
+                data,
+                reader,
+                #[cfg(target_os = "macos")]
+                shortcuts,
+                cx,
+            );
             Reader::observe(events, cx);
             cx.set_activation_policy(gpui::ActivationPolicy::Accessory);
             #[cfg(target_os = "macos")]
             platform::macos::frontmost::watch();
             tray::install(cx);
+            #[cfg(target_os = "macos")]
+            platform::macos::shortcuts::observe(presses, cx);
             #[cfg(target_os = "linux")]
             platform::linux::shortcut::install(cx, instance, shortcut);
             if open_window {

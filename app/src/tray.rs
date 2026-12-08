@@ -228,7 +228,7 @@ pub fn refresh(cx: &mut App) {
 }
 
 /// The hook for shortcut registration: the keys that read, such as `Alt+Escape`, or `None` when none works.
-#[allow(dead_code)]
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub fn set_shortcut(keys: Option<String>, cx: &mut App) {
     if !cx.has_global::<Tray>() {
         return;

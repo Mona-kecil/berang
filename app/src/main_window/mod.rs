@@ -2,6 +2,8 @@ use gpui::prelude::FluentBuilder as _;
 mod home;
 mod input;
 mod settings;
+#[cfg(target_os = "macos")]
+mod shortcuts;
 #[cfg(test)]
 mod tests;
 mod theme;
@@ -142,6 +144,8 @@ impl MainWindow {
             .detach();
         window.on_window_should_close(cx, |_, cx| {
             send(Command::StopPreview, cx);
+            #[cfg(target_os = "macos")]
+            crate::platform::macos::shortcuts::cancel_recording(cx);
             true
         });
         let installed = read_installed(cx);
@@ -168,6 +172,10 @@ impl MainWindow {
         if self.page == Page::Voices {
             send(Command::StopPreview, cx);
             self.considered = None;
+        }
+        #[cfg(target_os = "macos")]
+        if self.page == Page::Settings {
+            crate::platform::macos::shortcuts::cancel_recording(cx);
         }
         self.installed = read_installed(cx);
         self.page = page;
@@ -318,6 +326,14 @@ impl Render for MainWindow {
             })
             .text_size(px(14.0))
             .line_height(px(19.0))
+            .when(cfg!(target_os = "macos"), |root| {
+                #[cfg(target_os = "macos")]
+                let root =
+                    root.on_key_down(cx.listener(|this, event: &gpui::KeyDownEvent, _, cx| {
+                        this.record(event, cx)
+                    }));
+                root
+            })
             .on_action(cx.listener(|_, _: &Tab, window, cx| window.focus_next(cx)))
             .on_action(cx.listener(|_, _: &BackTab, window, cx| window.focus_prev(cx)))
             .on_action(cx.listener(|this, _: &Back, window, cx| this.go(Page::Home, window, cx)))

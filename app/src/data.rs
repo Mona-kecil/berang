@@ -25,6 +25,8 @@ pub struct Preferences {
     #[serde(flatten)]
     pub tips: crate::tips::History,
     pub player_spots: crate::player::Memory,
+    /// The shortcuts that differ from the standard ones, by action.
+    pub shortcuts: std::collections::BTreeMap<String, crate::shortcuts::Saved>,
 }
 
 impl Default for Preferences {
@@ -38,6 +40,7 @@ impl Default for Preferences {
             asked_screen_recording: false,
             tips: Default::default(),
             player_spots: Default::default(),
+            shortcuts: Default::default(),
         }
     }
 }

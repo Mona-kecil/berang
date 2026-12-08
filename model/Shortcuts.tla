@@ -1,5 +1,5 @@
 ---- MODULE Shortcuts ----
-\* Changing Berang's global shortcuts, Sources/Berang/Shortcuts.swift.
+\* Changing Berang's global shortcuts, mac/Sources/Berang/Shortcuts.swift and app/src/shortcuts.rs.
 \*
 \* Berang has four shortcuts. Read the page and read a screen area work at any time. Faster and slower change the
 \* speed, and Berang holds them only while the player shows, so the rest of the time those keys go to the app in

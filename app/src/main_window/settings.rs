@@ -50,6 +50,17 @@ impl MainWindow {
             .gap(px(14.0))
             .size_full()
             .child(self.header("Settings", t, cx))
+            .when(cfg!(target_os = "macos"), |page| {
+                // Clicking elsewhere cancels recording a shortcut.
+                #[cfg(target_os = "macos")]
+                let page = page
+                    .on_mouse_down(gpui::MouseButton::Left, |_, window, cx| {
+                        crate::platform::macos::shortcuts::cancel_recording(cx);
+                        window.refresh();
+                    })
+                    .child(self.shortcuts(t, cx));
+                page
+            })
             .child(
                 div()
                     .px_1()
