@@ -25,11 +25,16 @@
 \* Phonon's CPU checkpoint is staged beside its install directory. PublishPhononAtomically hides
 \* partial bytes. VerifyPhononDownload requires the pinned size and digest before publication.
 \* SerializePhononInstall holds the staging lock from the first write through publication.
+\* An update from the Swift app (docs/cross-platform-plan.md, M3) starts over what that app installed: its Core ML
+\* bundle in PhononTTS/models, which the GPUI app reads as it is. The Swift app publishes it whole by one rename, but a
+\* build from before that copied it file by file, so one may be left cut short. CheckLegacyBundle holds back a bundle
+\* with a missing or short file (`legacy_phonon::voices` compares each file's size), so the Voices window offers the
+\* download again instead of a voice that can't load.
 \* Check: java -cp tla2tools.jar tlc2.TLC -config Update.cfg Update.tla
 \*        java -cp tla2tools.jar tlc2.TLC -config UpdateWindows.cfg Update.tla
 EXTENDS Naturals, Sequences
 CONSTANTS KittenPublishWhole, PocketPublishWhole, PublishPhononAtomically, VerifyPhononDownload, SerializePhononInstall,
-          GentleReminders, ClearBadge, SkipOtherOs
+          GentleReminders, ClearBadge, SkipOtherOs, CheckLegacyBundle
 
 Engines == {"kitten", "pocket", "phonon"}
 \* What an engine's install writes, in order.
@@ -52,7 +57,8 @@ Whole(e) == IF e = "phonon" THEN published = "verified" ELSE written[e] = Len(St
 Init ==
     /\ running = TRUE /\ reading = FALSE /\ fetching = "none"
     /\ written \in [Engines \ {"phonon"} -> {0}]
-    /\ staged = "none" /\ published = "none"
+    /\ staged = "none"
+    /\ published \in IF CheckLegacyBundle THEN {"none", "verified"} ELSE {"none", "verified", "partial"}
     /\ version = 1 /\ feed \in 1..2
     /\ updater = "idle" /\ archive = "none" /\ installedFrom = "release" /\ automatic = FALSE
     /\ reminder \in [window : {FALSE}, badge : {FALSE}, asked : {FALSE}, front : BOOLEAN]

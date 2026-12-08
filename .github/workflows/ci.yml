@@ -413,6 +413,7 @@ jobs:
           ReadShortcut KeepReadingOnOpen OnlyReadToggles
           Update ClearBadge BadgeMeansWaiting
           Update SkipOtherOs OnlyThisOs
+          Update CheckLegacyBundle InstalledMeansWhole
           CarryOver MarkLast MarkedMeansMerged
           Highlight MatchPage NeverAnotherPage
           Highlight DropStale NothingAfterHide

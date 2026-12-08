@@ -7,6 +7,13 @@ name: Release
 # On main, a change to how releases are built or to the dependencies rebuilds the cache that tags and pull requests
 # build from.
 #
+# The Mac's zip holds the GPUI app (app/), which replaced the Swift app (mac/) in the release for M3 of
+# docs/cross-platform-plan.md. It keeps the Swift app's bundle ID, update key, feed, and signing certificate, so Sparkle
+# updates an installed Swift Berang to it, macOS keeps its Accessibility and Screen Recording permissions, which follow
+# the certificate, and the app takes the Swift app's settings (model/CarryOver.tla). The Berang certificate is
+# self-signed, as it has been since the first release, so the zip is not notarized: a Developer ID would change the
+# certificate, and every user would grant the permissions again.
+#
 # The Mac job publishes the Mac's zip and a feed with only the Mac's item. The Windows job builds and checks the
 # installer. The feed job adds the Windows item and signs the feed again, and the last job checks the feed with
 # WinSparkle itself before it replaces the feed on the release. A Windows failure leaves the Mac's release as it was.
@@ -15,9 +22,9 @@ on:
     tags: ["v*"]
     branches: [main]
     # GitHub skips path filters for tags, so every tag still releases.
-    paths: [".github/workflows/release.yml", "mac/build-app.sh", "mac/Package.resolved", "core/fetch-onnx-runtime.sh"]
+    paths: [".github/workflows/release.yml", "app/packaging/macos/**", "app/Cargo.lock", "app/rust-toolchain.toml", "mac/App/Info.plist", "core/Cargo.lock", "core/fetch-onnx-runtime.sh"]
   pull_request:
-    paths: [".github/workflows/release.yml", "mac/**", "core/**", "install.sh", "install.ps1", "app/packaging/**", "app/src/platform/windows/updater.rs"]
+    paths: [".github/workflows/release.yml", "app/**", "core/**", "mac/App/**", "install.sh", "install.ps1"]
   workflow_dispatch:
     inputs:
       version:
@@ -37,13 +44,18 @@ jobs:
         with:
           fetch-depth: 0  # build-app.sh numbers builds by commit count
 
-      # Keeps Xcode's compiled dependencies between runs. A tag can use only main's cache, which main
-      # makes whenever the dependencies change.
-      - uses: actions/cache@v4
+      - name: Install the Rust toolchain
+        working-directory: app
+        run: rustup toolchain install
+
+      # Keeps the compiled dependencies between runs. A tag can use only main's cache, which main makes whenever the
+      # dependencies change.
+      - uses: Swatinem/rust-cache@v2
         with:
-          path: mac/.xcbuild
-          key: xcbuild-${{ runner.os }}-${{ hashFiles('mac/Package.resolved') }}
-          restore-keys: xcbuild-${{ runner.os }}-
+          workspaces: app -> target
+          shared-key: app-release
+          key: ${{ hashFiles('app/rust-toolchain.toml') }}
+          save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Import the signing certificate
         env:
@@ -61,16 +73,31 @@ jobs:
           security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
           rm "$RUNNER_TEMP/berang.p12"
 
-      # build-app.sh builds the Rust core and signs the bundled ONNX Runtime library with the app's identity.
+      # build-app.sh builds the app, bundles Sparkle and ONNX Runtime, and signs everything with the Berang certificate.
+      # check-bundle.sh then fails the job if macOS would see a different app than the installed one: another
+      # designated requirement (which would drop the Accessibility and Screen Recording permissions), another
+      # Info.plist or entitlements, or a library missing from the bundle.
       - name: Build and sign
-        working-directory: mac
         run: |
           if [ "$GITHUB_REF_TYPE" = tag ]; then version=${GITHUB_REF_NAME#v}; else version=0.0.0; fi
-          SIGN_IDENTITY=Berang VERSION=$version ./build-app.sh
-          codesign --verify --deep --strict build/Berang.app
-          codesign -d -r- build/Berang.app
-          ditto -c -k --keepParent build/Berang.app ../Berang.zip
-          shasum -a 256 ../Berang.zip | cut -d ' ' -f 1 > ../Berang.zip.sha256
+          SIGN_IDENTITY=Berang VERSION=$version ./app/packaging/macos/build-app.sh
+          app=app/packaging/macos/build/Berang.app
+          codesign --verify --deep --strict "$app"
+          codesign -d -r- "$app"
+          ./app/packaging/macos/check-bundle.sh "$app"
+          ditto -c -k --keepParent "$app" Berang.zip
+          shasum -a 256 Berang.zip | cut -d ' ' -f 1 > Berang.zip.sha256
+
+      # Sparkle compares build numbers, so a release must have a higher one than the newest the feed offers the Mac,
+      # and its version number must be higher too, or installed copies never update.
+      - name: Check the release is newer than the live one
+        if: github.ref_type == 'tag'
+        run: |
+          set -euo pipefail
+          curl -fsSL -o "$RUNNER_TEMP/live.xml" "https://github.com/$GITHUB_REPOSITORY/releases/latest/download/appcast.xml"
+          info=app/packaging/macos/build/Berang.app/Contents/Info.plist
+          python3 app/packaging/appcast.py outranks "$RUNNER_TEMP/live.xml" --system macos \
+            --build "$(plutil -extract CFBundleVersion raw "$info")" --version "$(plutil -extract CFBundleShortVersionString raw "$info")"
 
       # The feed Sparkle checks: the latest release's appcast.xml, describing that release's zip, with the zip and the
       # feed signed by the update key. generate_appcast also stops if that key doesn't match the app's SUPublicEDKey.

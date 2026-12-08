@@ -35,6 +35,25 @@ pub(crate) fn desktop_top() -> f64 {
         .map_or(0.0, |screen| screen.frame().size.height)
 }
 
+/// The ONNX Runtime library that `build-app.sh` puts in the bundle's Frameworks folder, for Kitten and Pocket. Not
+/// when `ORT_DYLIB_PATH` names one, so a test run can still use its own.
+pub(crate) fn bundled_onnx_runtime() -> Option<std::path::PathBuf> {
+    let frameworks = objc2_foundation::NSBundle::mainBundle().privateFrameworksPath()?;
+    onnx_runtime_in(
+        std::path::Path::new(&frameworks.to_string()),
+        std::env::var_os("ORT_DYLIB_PATH").as_deref(),
+    )
+}
+
+fn onnx_runtime_in(
+    frameworks: &std::path::Path,
+    override_path: Option<&std::ffi::OsStr>,
+) -> Option<std::path::PathBuf> {
+    override_path
+        .is_none_or(|path| path.is_empty())
+        .then(|| frameworks.join("libonnxruntime.dylib"))
+}
+
 /// The system's decimal separator, such as `,` for a Dutch or Indonesian Mac.
 pub(crate) fn decimal_separator() -> String {
     objc2_foundation::NSLocale::currentLocale()
@@ -112,7 +131,26 @@ impl Drop for ReadingActivity {
 
 #[cfg(test)]
 mod tests {
-    use super::hold;
+    use super::{hold, onnx_runtime_in};
+    use std::ffi::OsStr;
+    use std::path::Path;
+
+    #[test]
+    fn the_bundled_runtime_yields_to_an_explicit_one() {
+        let frameworks = Path::new("/Applications/Berang.app/Contents/Frameworks");
+        assert_eq!(
+            onnx_runtime_in(frameworks, None),
+            Some(frameworks.join("libonnxruntime.dylib"))
+        );
+        assert_eq!(
+            onnx_runtime_in(frameworks, Some(OsStr::new(""))),
+            onnx_runtime_in(frameworks, None)
+        );
+        assert_eq!(
+            onnx_runtime_in(frameworks, Some(OsStr::new("/tmp/ort.dylib"))),
+            None
+        );
+    }
 
     #[test]
     fn the_token_is_held_only_while_the_session_works() {

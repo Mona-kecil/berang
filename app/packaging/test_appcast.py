@@ -120,6 +120,32 @@ class EditingTheFeed(unittest.TestCase):
         self.assertNotIn("sparkle-sign-warning", text)
 
 
+class ANewReleaseOutranksTheLiveOne(unittest.TestCase):
+    """The live feed here is 0.2.0 at build 123, with the Windows installer beside it."""
+
+    def test_a_higher_build_and_version_are_accepted(self):
+        self.assertIsNone(appcast.outranks(feed(), "macos", "124", "0.2.1"))
+
+    def test_the_same_or_a_lower_build_is_refused_even_with_a_higher_version(self):
+        for build in ("123", "99"):
+            self.assertIn("build", appcast.outranks(feed(), "macos", build, "0.3.0"))
+
+    def test_a_version_that_is_not_higher_is_refused_even_with_a_higher_build(self):
+        for version in ("0.2.0", "0.1.15"):
+            self.assertIn("version", appcast.outranks(feed(), "macos", "500", version))
+
+    def test_the_windows_item_does_not_count_for_the_mac(self):
+        tree = feed()
+        windows = tree.getroot().find("channel").findall("item")[-1]
+        windows.find(appcast.VERSION).text = "999"
+        windows.find(appcast.SHORT_VERSION).text = "9.9.9"
+        self.assertIsNone(appcast.outranks(tree, "macos", "124", "0.2.1"))
+
+    def test_an_empty_feed_accepts_any_build(self):
+        tree = ET.parse(io.StringIO("<rss><channel></channel></rss>"))
+        self.assertIsNone(appcast.outranks(tree, "macos", "1", "0.0.1"))
+
+
 class Versions(unittest.TestCase):
     def test_order(self):
         order = ["0.1.0", "0.1.1", "0.2", "0.2.0", "0.10.0", "1.0rc1", "1.0", "1.0.1", "123"]

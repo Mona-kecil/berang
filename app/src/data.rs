@@ -71,7 +71,10 @@ impl Data {
         #[cfg_attr(not(target_os = "macos"), allow(unused_mut))]
         let mut data = Self::at(root, phonon);
         #[cfg(target_os = "macos")]
-        data.carry_over();
+        {
+            data.paths.runtime = crate::platform::macos::bundled_onnx_runtime();
+            data.carry_over();
+        }
         data
     }
 

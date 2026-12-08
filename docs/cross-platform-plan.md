@@ -28,6 +28,13 @@ Facts this plan stands on:
   its shortcut (L2).
 - **Windows signing.** Windows ships unsigned. SmartScreen warns on every download, and the README explains how to
   run Berang anyway.
+- **M3 approved.** The owner approved switching the Mac release to the GPUI app on 2026-12-08.
+- **Windows paused.** The owner paused Windows progress after W5 on 2026-12-08. W2 (shortcuts) stays paused as before.
+- **Mac signing stays the Berang certificate.** Every release so far, 0.1.15 included, is signed with the self-signed
+  Berang certificate, with no team and no notarization. macOS keeps Accessibility and Screen Recording for the same
+  bundle ID and certificate, and `install.sh` checks the certificate's hash, so M3 keeps it. A Developer ID
+  certificate would change the designated requirement and ask every user for both permissions again. Notarizing is a
+  separate decision for the owner.
 
 ## Linux target: Hyprland on Omarchy
 
@@ -504,7 +511,7 @@ through PDFKit; the permission guide (`app/src/guide.rs`, `app/src/platform/guid
 and a new one for a window that opens late; the global shortcuts, their Settings, and the jump to a selection
 (`app/src/shortcuts.rs`, `platform/macos/{hotkey,shortcuts}.rs`, G3); updates through Sparkle
 (`app/src/platform/macos/updater.rs`), with the tray's Update to item and dot, and `app/packaging/macos/build-app.sh`,
-which builds the bundle M3 will release. Left for later slices: Books files and bundling ONNX Runtime.
+which builds the bundle M3 releases, with ONNX Runtime bundled beside Sparkle. Left for a later slice: Books files.
 
 - [ ] Waits for: G1 to G4
 - [ ] Files: `app/src/platform/mac/**` (AX through `objc2-application-services`, Vision and ScreenCaptureKit through
@@ -526,12 +533,30 @@ which builds the bundle M3 will release. Left for later slices: Books files and 
 
 ### M3 · Retire the Swift app
 
-- [ ] Waits for: M2
+- [x] Waits for: M2
 - [ ] Files: `mac/` (deleted), `core/ffi` (deleted), `ci.yml`, `release.yml`, `install.sh`, `README.md`, `AGENTS.md`
-- [ ] Change: the GPUI app becomes the Mac release, updating existing installs through Sparkle.
-- [ ] Result: one codebase for all three systems.
-- [ ] Live: update an installed Swift Berang to the GPUI build. Positions, speed, shortcuts, voices, and permissions
-  stay.
+  - [x] Done: `.github/workflows/{release,ci}.yml`, `app/packaging/macos/{build-app,check-bundle}.sh`,
+    `app/packaging/{appcast.py,test_appcast.py}`, `app/src/{data.rs,platform/macos/mod.rs}`,
+    `core/voice/src/phonon.rs`, `model/Update.*`, `README.md`. `install.sh` needed no change: it checks the same
+    certificate.
+  - [ ] Left until the owner has run the GPUI release: delete `mac/` and `core/ffi`, and take Swift out of `ci.yml` and
+    `AGENTS.md`. `mac/App` still holds the Info.plist, entitlements, brand, and previews the GPUI app builds from.
+- [x] Change: the GPUI app becomes the Mac release, updating existing installs through Sparkle. A `vX.Y.Z` tag builds
+  it with `app/packaging/macos/build-app.sh`, signs it with the Berang certificate, checks it with `check-bundle.sh`
+  (designated requirement, Info.plist, entitlements, Sparkle and ONNX Runtime in the bundle), and refuses a build or
+  version that isn't above the live feed's. The same bundle ID, update key, feed URL, and `sparkle:os="macos"` item.
+- [x] Result: one release pipeline that ships the GPUI app on the Mac. One codebase for all three systems waits for the
+  Swift source's deletion.
+- [x] Unit: `test_appcast.py` covers the release's newer-than-live check, TLC covers `CheckLegacyBundle`, and
+  `core/voice` tests that a Core ML Phonon bundle is offered whole and not when a file is short.
+- [x] Live, without the owner's install (throwaway bundle ID and update key, in `/tmp`): an old Swift 0.1.15 build
+  downloaded the GPUI build from a local signed feed, Sparkle replaced it when the old build quit, and the new build
+  started and took the Swift app's saved voice, speed, Keep voice ready time, shortcut, tips, and reading positions.
+  The real Core ML Phonon voice from the owner's Mac spoke through `InstalledPhonon`. Not run: Accessibility and Screen
+  Recording carry-over (the designated requirement is identical, but a grant belongs to the installed bundle ID), Open
+  at login (the same `SMAppService.mainApp` in both apps), and the owner's own install.
+- [ ] Live, by the owner: update the installed Swift Berang to the GPUI release. Positions, speed, shortcuts, voices,
+  and permissions stay.
 - [ ] Perf: the shared perf box.
 - [ ] Owner review: release.
 

@@ -4,8 +4,9 @@
 Sparkle skips an item whose enclosure names another system in `sparkle:os`. WinSparkle takes an enclosure with no
 `sparkle:os` as its own, unless the item's `sparkle:minimumSystemVersion` is above Windows' 10.0, which every Mac
 item's is. So today WinSparkle skips the Mac's item for that reason, and the name is what keeps it skipped if the field
-goes away. `mark-macos` names the Mac's system, `add-windows` adds the Windows item, and `pick` runs both programs'
-rules on a feed (model/Update.tla, SkipOtherOs). Each edit drops the old signature comments: sign the feed again
+goes away. `mark-macos` names the Mac's system, `add-windows` adds the Windows item, `pick` runs both programs'
+rules on a feed (model/Update.tla, SkipOtherOs), and `outranks` says whether a new build is newer than what a feed
+offers a system. Each edit drops the old signature comments: sign the feed again
 afterward with Sparkle's `sign_update`.
 """
 
@@ -151,6 +152,33 @@ def pick(tree, system, current):
     return None
 
 
+def newest(tree, system):
+    """The build number and version of the newest item `system` takes, or None."""
+    best = None
+    for item in tree.getroot().iter("item"):
+        build = item.findtext(VERSION)
+        if build and any(for_this_system(system, e.get(OS)) for e in enclosures(item)):
+            if best is None or compare(build, best[0]) > 0:
+                best = (build, item.findtext(SHORT_VERSION) or build)
+    return best
+
+
+def outranks(tree, system, build, version):
+    """Why a new build `build`, shown as `version`, would not update copies of the newest one in the feed, or None.
+
+    Sparkle compares build numbers, and shows the version. A version that is not higher would offer an update that
+    looks like a downgrade.
+    """
+    live = newest(tree, system)
+    if live is None:
+        return None
+    if compare(build, live[0]) <= 0:
+        return f"build {build} is not above the live build {live[0]}"
+    if compare(version, live[1]) <= 0:
+        return f"version {version} is not above the live version {live[1]}"
+    return None
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     commands = parser.add_subparsers(dest="command", required=True)
@@ -167,6 +195,11 @@ def main():
     choose.add_argument("--system", choices=["macos", "windows"], required=True)
     choose.add_argument("--current", required=True)
     choose.add_argument("--expect", help="a file name the pick must end with, or `none`")
+    rank = commands.add_parser("outranks")
+    rank.add_argument("feed")
+    rank.add_argument("--system", choices=["macos", "windows"], required=True)
+    rank.add_argument("--build", required=True)
+    rank.add_argument("--version", required=True)
     args = parser.parse_args()
 
     tree = load(args.feed)
@@ -176,6 +209,11 @@ def main():
     elif args.command == "add-windows":
         add_windows(tree, args.version, args.url, args.signature, args.length)
         save(tree, args.feed)
+    elif args.command == "outranks":
+        problem = outranks(tree, args.system, args.build, args.version)
+        if problem:
+            sys.exit(problem)
+        print(f"build {args.build} and version {args.version} are above the live ones")
     else:
         url = pick(tree, args.system, args.current)
         print(url or "none")
