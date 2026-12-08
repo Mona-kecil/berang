@@ -117,7 +117,9 @@ fn stage_path(path: &std::path::Path, value: &str, cx: &mut App) {
     let image = crate::platform::macos::ocr::supports(path);
     #[cfg(target_os = "linux")]
     let image = berang_ocr::supports(path);
-    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    #[cfg(target_os = "windows")]
+    let image = crate::platform::windows::ocr::supports(path);
+    #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
     if image {
         crate::learn_tip(crate::tips::Tip::Image, cx);
     }

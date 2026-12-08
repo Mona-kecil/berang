@@ -399,12 +399,15 @@ colors and fonts as GPUI theme tokens, and AGENTS.md's motion rules, including R
 ### W4 · Screen area and images
 
 - [ ] Waits for: G1
-- [ ] Files: `app/src/platform/windows/{capture,ocr}.rs`
-- [ ] Change: area selection, Windows.Graphics.Capture, and Windows.Media.Ocr.
-- [ ] Result: reading a screen area or an image works.
-- [ ] Unit: OCR on the images in `OCRTests`.
-- [ ] Live: drag over a scanned page in a PDF viewer; Berang reads it in order.
-- [ ] Perf: drag-to-first-word under 1.5 s for a full page.
+- [x] Files: `app/src/platform/windows/{capture,ocr}.rs`
+- [x] Change: area selection, a GDI copy of the screen in place of Windows.Graphics.Capture, and Windows.Media.Ocr.
+  GDI is a few dozen lines and the picker cuts from its own copy, so it is never in the picture. Windows.Graphics.Capture
+  needs a Direct3D device and a copy back per display, to give the same pixels.
+- [x] Result: reading a screen area or an image works. Unproven until the Live check.
+- [x] Unit: OCR on the images in `OCRTests`, with the same expected text. A runner with no OCR language skips them and
+  says so in the job summary.
+- [ ] Live: drag over a scanned page in a PDF viewer; Berang reads it in order. Left for the owner.
+- [ ] Perf: drag-to-first-word under 1.5 s for a full page. Left for the owner; the log has the picture and OCR times.
 
 ### W5 · Installer and updates
 

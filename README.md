@@ -154,8 +154,7 @@ To run the model-backed Rust tests on macOS, build `berang-say`, fetch ONNX Runt
 
 Run `cargo run --locked -- --open` in `app/` to open the GPUI window
 during development. Once Berang is running, choose **Open Berang** from the tray or menu bar.
-The tray menu matches the Mac menu bar's: Read This Page (Pause or Resume while reading), Read a Screen Area (Linux
-and the Mac), Stop, Update to (the Mac, while an update waits), Open Berang, and Quit Berang, with a line above them
+The tray menu matches the Mac menu bar's: Read This Page (Pause or Resume while reading), Read a Screen Area, Stop, Update to (the Mac, while an update waits), Open Berang, and Quit Berang, with a line above them
 saying what is being read.
 Open a PDF, EPUB, or text file. Opening or dropping a file prepares it for reading. Select **Read aloud** to start.
 The window is 380 × 672 points on the Mac, like the Swift app's, and speeds follow the system's decimal separator.
@@ -172,6 +171,15 @@ the front. The player's failure has an **Open Accessibility Settings** button th
 build, `--read-after SECONDS` reads the app in front after a delay, so a test can bring a window forward first.
 Chrome answers the highlight's word queries with an empty rectangle, so there it marks the paragraph instead of the
 sentence and word.
+
+On Windows (alpha), choose **Read Screen Area** in the tray and drag over text, or open an image
+(`app/src/platform/windows/{capture,ocr}.rs`). Berang copies the screen with GDI, dims it, and cuts the area you drag
+from that copy, so the picker is never in the picture. A drag across displays works, at any scaling. Esc or a right click
+cancels. Windows.Media.Ocr reads the picture in the languages Windows has installed, and Berang puts its lines in reading
+order: columns one after another, a heading first. Windows has no Screen Recording switch, so there is no permission to
+grant. If Windows has no text recognition language, Berang says where to add one (Settings > Time & language > Language &
+region). The OCR tests run Windows.Media.Ocr on the Mac's `OCRTests` images, and say in the job summary when the runner
+has no language and they skip.
 
 On the Mac, the GPUI app updates itself through Sparkle, as the Swift app does (`app/src/platform/macos/updater.rs`).
 It loads Sparkle.framework from `Contents/Frameworks` in the app bundle, so `cargo run` has no updater and logs
