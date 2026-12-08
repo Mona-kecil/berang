@@ -50,8 +50,15 @@ pub fn observe(messages: async_channel::Receiver<Message>, cx: &mut App) {
 fn handle(message: Message, cx: &mut App) {
     match message {
         Message::Pressed(action) => {
-            log(&format!("shortcut {action:?}"));
             let act = cx.global_mut::<Shell>().shortcuts.pressed(action);
+            // While recording, a press of one of Berang's own keys is offered as the new combination, which is
+            // refused as already in use, and the shortcut does not run.
+            log(&match act {
+                Some(_) => format!("shortcut {action:?}"),
+                None => {
+                    format!("shortcut {action:?} pressed while recording, so recorded, not run")
+                }
+            });
             changed(cx);
             if let Some(action) = act {
                 perform(action, cx);
@@ -136,4 +143,49 @@ pub fn offer(combo: &KeyCombo, cx: &mut App) {
 pub fn reset(cx: &mut App) {
     cx.global_mut::<Shell>().shortcuts.reset_to_defaults();
     changed(cx);
+}
+
+#[cfg(test)]
+mod tests {
+    use gpui::TestAppContext;
+
+    use super::*;
+    use crate::data::Data;
+
+    fn start(root: &std::path::Path, cx: &mut App) {
+        let data = Data::at(root.into(), root.join("Phonon"));
+        let (reader, _) = crate::Reader::start(&data);
+        crate::initialize(data, reader, silent(), cx);
+    }
+
+    fn learned_area(cx: &App) -> bool {
+        cx.global::<Shell>()
+            .data
+            .preferences
+            .tips
+            .tips_learned
+            .contains(Tip::Area.id())
+    }
+
+    /// Shortcuts.tla, YouPressAShortcut while recording: the press is the recording, not a command.
+    #[gpui::test]
+    fn a_press_of_a_held_shortcut_while_recording_does_not_run_it(cx: &mut TestAppContext) {
+        let root = tempfile::tempdir().unwrap();
+        cx.update(|cx| {
+            start(root.path(), cx);
+            start_recording(Action::Faster, cx);
+            handle(Message::Pressed(Action::Area), cx);
+            assert!(!learned_area(cx), "read a screen area ran while recording");
+            assert_eq!(
+                cx.global::<Shell>().shortcuts.note(Action::Faster),
+                Some("Read a screen area already uses ⌥ ⇧ ⎋.")
+            );
+            cancel_recording(cx);
+            handle(Message::Pressed(Action::Area), cx);
+            assert!(
+                learned_area(cx),
+                "read a screen area did not run when not recording"
+            );
+        });
+    }
 }

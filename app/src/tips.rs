@@ -35,7 +35,7 @@ impl Tip {
         Self::Keep,
     ];
 
-    fn id(self) -> &'static str {
+    pub(crate) fn id(self) -> &'static str {
         match self {
             Self::Jump => "jump",
             Self::Speed => "speed",

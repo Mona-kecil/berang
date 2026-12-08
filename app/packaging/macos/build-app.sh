@@ -46,6 +46,10 @@ rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" "$app/Contents/Frameworks"
 cp "$mac/Info.plist" "$app/Contents/"
 plist=$app/Contents/Info.plist
+# Open With and a double-click in Finder offer Berang only for the types this lists (PDF, EPUB, images, plain text),
+# and the app handles them in main.rs with on_open_urls.
+/usr/libexec/PlistBuddy -c "Print :CFBundleDocumentTypes:0:LSItemContentTypes" "$plist" >/dev/null ||
+  { echo "Info.plist declares no document types, so Finder can't open files with Berang" >&2; exit 1; }
 if [ -n "${VERSION:-}" ]; then
   /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" \
     -c "Set :CFBundleVersion $(git rev-list --count HEAD)" "$plist"

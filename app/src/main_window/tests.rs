@@ -281,3 +281,59 @@ async fn home_names_the_read_shortcut_and_says_when_it_fails(cx: &mut TestAppCon
     let mut cx = VisualTestContext::from_window(window.into(), cx);
     assert!(tree(&mut cx).contains("Press ⌥ ⎋ in any app to hear it."));
 }
+
+#[cfg(target_os = "macos")]
+#[gpui::test]
+async fn a_file_opened_from_finder_shows_home_and_is_staged(cx: &mut TestAppContext) {
+    let (window, folder) = open(cx).await;
+    // Finder's event arrives outside any window update, as `app` does.
+    let app = cx.clone();
+    let mut cx = VisualTestContext::from_window(window.into(), cx);
+    let root = window.root(&mut cx).unwrap();
+    cx.simulate_keystrokes("tab");
+    enter(&mut cx);
+    assert_eq!(root.read_with(&cx, |view, _| view.page), Page::Settings);
+    let path = folder.path().join("book.txt");
+    std::fs::write(&path, "One paragraph.\n\nAnother.").unwrap();
+    app.update(|cx| {
+        cx.global_mut::<Shell>().main.handle = Some(window.into());
+        open_file(&path, cx);
+    });
+    assert_eq!(root.read_with(&cx, |view, _| view.page), Page::Home);
+}
+
+/// The buttons and text boxes in `tree` that a screen reader couldn't name.
+fn unusable_controls(tree: &str) -> Vec<String> {
+    let tree: serde_json::Value = serde_json::from_str(tree).unwrap();
+    tree["nodes"]
+        .as_object()
+        .unwrap()
+        .values()
+        .filter_map(|node| {
+            let aria = &node["aria"];
+            let role = aria["role"].as_str()?;
+            let named = aria["label"]
+                .as_str()
+                .is_some_and(|label| !label.is_empty());
+            let problem = match role {
+                "Button" if !named => "has no label",
+                "TextInput" | "MultilineTextInput" if !named => "has no label",
+                _ => return None,
+            };
+            Some(format!("{role} {} {problem}", node["element_id"]))
+        })
+        .collect()
+}
+
+#[gpui::test]
+async fn every_button_and_text_box_on_every_page_has_a_name(cx: &mut TestAppContext) {
+    let (window, _root) = open(cx).await;
+    let mut cx = VisualTestContext::from_window(window.into(), cx);
+    let root = window.root(&mut cx).unwrap();
+    for page in [Page::Home, Page::Voices, Page::Settings] {
+        cx.update(|window, cx| root.update(cx, |this, cx| this.go(page, window, cx)));
+        let a11y = tree(&mut cx);
+        assert!(a11y.contains("Back to Home") || page == Page::Home);
+        assert_eq!(unusable_controls(&a11y), Vec::<String>::new(), "{page:?}");
+    }
+}

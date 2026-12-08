@@ -29,6 +29,7 @@ serde_json = "1"
 symphonia = { version = "0.5", default-features = false, features = ["aac", "isomp4"] }
 tempfile = "3"
 unicode-segmentation = "1"
+url = "2"
 
 [dev-dependencies]
 gpui = { git = "https://github.com/zed-industries/zed", rev = "344bcda06a42124147911e689684d48a8853ef6b", features = ["test-support"] }
@@ -41,7 +42,6 @@ tray-icon = "0.28"
 # StatusNotifierItem over D-Bus on its own thread.
 [target.'cfg(target_os = "linux")'.dependencies]
 berang-ocr = { path = "../core/ocr" }
-url = "2"
 tray-icon = { version = "0.28", default-features = false, features = ["ksni"] }
 futures-lite = "2"
 async-io = "2"
