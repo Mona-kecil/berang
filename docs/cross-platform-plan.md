@@ -409,17 +409,27 @@ colors and fonts as GPUI theme tokens, and AGENTS.md's motion rules, including R
 - [ ] Live: drag over a scanned page in a PDF viewer; Berang reads it in order. Left for the owner.
 - [ ] Perf: drag-to-first-word under 1.5 s for a full page. Left for the owner; the log has the picture and OCR times.
 
-### W5 · Installer and updates
+### W5 · Installer and updates (built; Live check and owner review left for the owner)
 
 - [ ] Waits for: W1 to W4
-- [ ] Files: `.github/workflows/release.yml`, `app/packaging/windows/**`, `install.ps1`, `README.md`, `site/public`
-- [ ] Change: an unsigned installer, updates through WinSparkle from the same `appcast.xml`, and an install line for
-  PowerShell.
-- [ ] Result: a release tag publishes the Windows build next to the Mac one.
-- [ ] Unit: the appcast lists both builds.
-- [ ] Live: install an old build, publish a test release, and update. Settings and positions stay.
+- [x] Files: `.github/workflows/{release,ci}.yml`, `app/packaging/{appcast.py,test_appcast.py,sparkle-check.m,fixtures/**}`,
+  `app/packaging/windows/**`, `app/src/platform/windows/updater.rs`, `app/src/main_window/system_settings.rs`,
+  `install.ps1`, `model/{Update.tla,Update.cfg,UpdateWindows.cfg}`, `README.md`
+- [x] Change: an unsigned per-user installer made with Inno Setup (one script, no administrator, a Start menu entry, an
+  uninstaller, and WinSparkle can run it), updates through WinSparkle from the Mac's `appcast.xml`, and
+  `install.ps1` for PowerShell. The installer puts the program in `%LOCALAPPDATA%\Programs\Berang` and Berang keeps its
+  data in `%LOCALAPPDATA%\Berang`, so an update or an uninstall leaves settings and positions. The feed names each
+  item's system (`sparkle:os`), because WinSparkle takes an item with no name for its own. Update.tla gained
+  `SkipOtherOs` and a Windows config. Releasing still publishes the Swift app on the Mac (M3).
+- [ ] Result: a release tag publishes the Windows build next to the Mac one. Built and checked on a pull request and a
+  manual run; no tag has been pushed.
+- [x] Unit: the appcast lists both builds, and the real Sparkle and the real WinSparkle each take their own item
+  (`test_appcast.py`, `sparkle-check.m`, `check-feed.ps1`). The Windows job installs, updates over, and uninstalls the
+  installer silently and checks the folders and the saved settings.
+- [ ] Live: install an old build, publish a test release, and update. Settings and positions stay. Left for the owner;
+  README's Windows paragraph describes how to update without publishing.
 - [ ] Perf: none.
-- [ ] Owner review: install experience, including the SmartScreen warning.
+- [ ] Owner review: install experience, including the SmartScreen warning. Left for the owner.
 
 ---
 
