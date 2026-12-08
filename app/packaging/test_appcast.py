@@ -13,8 +13,12 @@ MAC_FEED = (Path(__file__).parent / "fixtures" / "mac-appcast.xml").read_text()
 SETUP = "https://example.test/v0.2.0/Berang-Setup.exe"
 
 
-def feed(*, mark=True, windows=True):
+def feed(*, mark=True, windows=True, minimum=True):
     tree = ET.parse(io.StringIO(MAC_FEED))
+    if not minimum:
+        for item in tree.getroot().iter("item"):
+            for field in item.findall(appcast.MINIMUM_SYSTEM):
+                item.remove(field)
     if mark:
         appcast.mark_macos(tree)
     if windows:
@@ -35,8 +39,10 @@ class WhichItemEachSystemPicks(unittest.TestCase):
         self.assertIsNone(appcast.pick(tree, "windows", "0.10.0"))
 
     def test_windows_never_takes_the_macs_zip_even_when_its_build_number_is_higher(self):
-        # Build 123 sorts above 9.9.9, so an unfiltered WinSparkle would offer the zip.
-        self.assertIsNone(appcast.pick(feed(), "windows", "9.9.9"))
+        # Build 123 sorts above 9.9.9, so an unfiltered WinSparkle would offer the zip. Take away the Mac's minimum
+        # system version, so that only the name keeps the zip from Windows.
+        for minimum in (True, False):
+            self.assertIsNone(appcast.pick(feed(minimum=minimum), "windows", "9.9.9"))
 
     def test_the_mac_never_takes_the_windows_installer(self):
         tree = feed()
@@ -48,11 +54,20 @@ class WhichItemEachSystemPicks(unittest.TestCase):
         self.assertTrue(appcast.pick(tree, "macos", "122").endswith("Berang.zip"))
         self.assertIsNone(appcast.pick(tree, "macos", "999"))
 
-    def test_an_unmarked_mac_zip_is_what_winsparkle_would_take(self):
-        # The reason for mark-macos: without it, Windows is offered the zip.
-        unmarked = feed(mark=False, windows=False)
+    def test_an_unmarked_mac_zip_with_no_minimum_system_is_what_winsparkle_would_take(self):
+        # The reason for mark-macos: without the name and without the minimum, Windows is offered the zip.
+        unmarked = feed(mark=False, windows=False, minimum=False)
         self.assertTrue(appcast.pick(unmarked, "windows", "0.1.0").endswith("Berang.zip"))
-        self.assertIsNone(appcast.pick(feed(windows=False), "windows", "0.1.0"))
+        self.assertIsNone(appcast.pick(feed(windows=False, minimum=False), "windows", "0.1.0"))
+
+    def test_winsparkle_skips_the_macs_item_for_its_minimum_system_even_unmarked(self):
+        self.assertIsNone(appcast.pick(feed(mark=False, windows=False), "windows", "0.1.0"))
+
+    def test_which_minimum_systems_windows_meets(self):
+        for minimum in ("", "10", "10.0", "10.0.19045"):
+            self.assertTrue(appcast.windows_runs(minimum), minimum)
+        for minimum in ("11.0", "15.0", "10.15", "10.1"):
+            self.assertFalse(appcast.windows_runs(minimum), minimum)
 
     def test_a_feed_with_only_the_mac_item_offers_windows_nothing(self):
         self.assertIsNone(appcast.pick(feed(windows=False), "windows", "0.0.1"))

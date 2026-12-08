@@ -88,9 +88,10 @@ jobs:
             --download-url-prefix "https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/" "$RUNNER_TEMP/feed"
           cp "$RUNNER_TEMP/feed/appcast.xml" appcast.xml
 
-      # WinSparkle takes an item that names no system for its own, and generate_appcast names none. Name the Mac's, so
-      # Windows doesn't offer the zip, and sign the feed again because the edit voids its signature
-      # (app/packaging/appcast.py, model/Update.tla SkipOtherOs).
+      # WinSparkle takes an item that names no system for its own, and generate_appcast names none. Today it still
+      # skips the Mac's item, because that item's minimumSystemVersion is above Windows' 10.0, but that is a side effect
+      # of the Mac build. Name the Mac's item, so Windows never offers the zip, and sign the feed again because the edit
+      # voids its signature (app/packaging/appcast.py, model/Update.tla SkipOtherOs).
       - name: Name the Mac in the update feed
         env:
           SPARKLE_ED_KEY: ${{ secrets.SPARKLE_ED_KEY }}
@@ -291,7 +292,9 @@ jobs:
         run: |
           $dll = "$env:WINSPARKLE/x64/Release/WinSparkle.dll"
           # A build older than every release is offered the installer, and never the Mac's zip, even though the zip's
-          # build number is higher than a version number such as 9.9.9.
+          # build number is higher than a version number such as 9.9.9. This is the feed as built, with the Mac's
+          # minimum system version; ci.yml's `updates` job also asks about a feed without it, where only the name
+          # keeps the zip out.
           pwsh -File app/packaging/windows/check-feed.ps1 -Dll $dll -Feed artifacts/feed/appcast.xml -Version 0.0.0rc1 -Expect found
           if ($LASTEXITCODE -ne 0) { throw "the new feed offers Windows no update" }
           pwsh -File app/packaging/windows/check-feed.ps1 -Dll $dll -Feed artifacts/feed/appcast.xml -Version 9.9.9 -Expect none

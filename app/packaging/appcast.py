@@ -2,9 +2,11 @@
 """Edits the update feed that the Mac's Sparkle and Windows' WinSparkle both read, and says which item each picks.
 
 Sparkle skips an item whose enclosure names another system in `sparkle:os`. WinSparkle takes an enclosure with no
-`sparkle:os` as its own, so it would offer the Mac's zip. `mark-macos` names the Mac's system, `add-windows` adds the
-Windows item, and `pick` runs both programs' rules on a feed (model/Update.tla, SkipOtherOs). Each edit drops the old
-signature comments: sign the feed again afterward with Sparkle's `sign_update`.
+`sparkle:os` as its own, unless the item's `sparkle:minimumSystemVersion` is above Windows' 10.0, which every Mac
+item's is. So today WinSparkle skips the Mac's item for that reason, and the name is what keeps it skipped if the field
+goes away. `mark-macos` names the Mac's system, `add-windows` adds the Windows item, and `pick` runs both programs'
+rules on a feed (model/Update.tla, SkipOtherOs). Each edit drops the old signature comments: sign the feed again
+afterward with Sparkle's `sign_update`.
 """
 
 import argparse
@@ -19,6 +21,7 @@ VERSION = f"{{{SPARKLE}}}version"
 SHORT_VERSION = f"{{{SPARKLE}}}shortVersionString"
 SIGNATURE = f"{{{SPARKLE}}}edSignature"
 ARGUMENTS = f"{{{SPARKLE}}}installerArguments"
+MINIMUM_SYSTEM = f"{{{SPARKLE}}}minimumSystemVersion"
 
 # The installer is 64-bit only. A Windows process on ARM runs it emulated, as x64.
 WINDOWS = "windows-x64"
@@ -119,6 +122,17 @@ def for_this_system(system, enclosure_os):
     return enclosure_os in (None, "windows", WINDOWS)
 
 
+def windows_runs(minimum):
+    """Whether WinSparkle takes an item that asks for `minimum` as the system version, as Windows 10 and 11 report it.
+
+    WinSparkle checks the major and the minor number each against 10.0, so even `10.15` fails.
+    """
+    numbers = [int(n) for n in minimum.split(".") if n.isdigit()][:2]
+    if not numbers:
+        return True
+    return numbers[0] <= 10 and (numbers[1] if len(numbers) > 1 else 0) == 0
+
+
 def pick(tree, system, current):
     """The enclosure URL the program on `system` offers a build at version `current`, or None.
 
@@ -126,6 +140,8 @@ def pick(tree, system, current):
     """
     best = None
     for item in tree.getroot().iter("item"):
+        if system == "windows" and not windows_runs(item.findtext(MINIMUM_SYSTEM) or ""):
+            continue
         mine = [e for e in enclosures(item) if for_this_system(system, e.get(OS))]
         version = item.findtext(VERSION)
         if mine and version and (best is None or compare(version, best[0]) > 0):
