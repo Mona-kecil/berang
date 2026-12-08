@@ -18,6 +18,18 @@ This puts Berang in your Applications folder and opens it. From version 0.1.2, B
 
 Prefer not to use Terminal? Download `Berang.zip` from the [latest release](https://github.com/Mona-kecil/berang/releases/latest), unzip it, and move Berang to Applications. Berang is not notarized by Apple, so the first time you open it, macOS says it can't. Go to System Settings > Privacy & Security and click Open Anyway.
 
+### Windows (alpha)
+
+You need 64-bit Windows 10 version 2004 or later. Open PowerShell and run:
+
+```powershell
+irm https://raw.githubusercontent.com/Mona-kecil/berang/main/install.ps1 | iex
+```
+
+This installs Berang for your user, adds it to the Start menu, and opens it. It asks for no administrator. To update an older version, run the same command again. To remove Berang, see [Uninstall](#uninstall).
+
+You can also download `Berang-Setup.exe` from the [latest release](https://github.com/Mona-kecil/berang/releases/latest) and run it. Berang's Windows build is not signed, so Windows SmartScreen says it protected your PC. Choose **More info**, then **Run anyway**. The PowerShell command doesn't show this warning, because Windows warns only about files a browser downloaded.
+
 ## Get started
 
 When Berang first opens, its window walks you through what it needs:
@@ -70,6 +82,8 @@ Berang checks for a new version once a day. If it finds one while you work in an
 
 Each update must be signed with Berang's update key and its certificate, or Berang refuses it.
 
+On Windows, Berang checks once a day as well, and Settings has Check for updates daily and Check now. When it finds an update, Windows shows an update window instead of a dot on the icon. Choose Install update, and Berang closes, installs, and opens again. Your voices, reading positions, and settings stay: the program and your data are in separate folders. Each update must be signed with the same update key.
+
 ## What Berang reads
 
 - **Web pages** in Safari and Chrome. Berang skips menus, sidebars, ads, buttons, code, figures, and reference lists, and highlights the sentence and word it is reading.
@@ -119,6 +133,8 @@ Quit Berang from the menu bar, then delete:
 - Downloaded updates and other caches, in `~/Library/Caches/io.github.mona-kecil.berang`.
 
 You can also remove Berang from System Settings > Privacy & Security > Accessibility and Screen & System Audio Recording.
+
+On Windows, quit Berang from the tray, then choose Settings > Apps > Installed apps > Berang > Uninstall. That removes the program and keeps your data, so a later install picks up where you stopped. To remove that too, delete `%LOCALAPPDATA%\Berang`: your voices, reading positions, and settings.
 
 ## What's next
 
@@ -190,6 +206,29 @@ still publishes the Swift app. To test an update without touching your installed
 `TEST_BUNDLE_ID`, `TEST_FEED_URL`, and `TEST_PUBLIC_ED_KEY`, and serve a feed that `generate_appcast` signed with
 that key. In a debug build, `--update-after SECONDS` chooses Update to after a delay. The packaging script doesn't
 bundle ONNX Runtime yet.
+
+On Windows (alpha), `app/packaging/windows/build-installer.ps1 -Version 0.2.0` builds `build/Berang-Setup.exe` with
+[Inno Setup](https://jrsoftware.org/isinfo.php) 6. Inno Setup is one script (`berang.iss`) that makes a per-user
+installer with a Start menu entry and an uninstaller, and WinSparkle knows how to run it, with no WiX toolchain or
+packager to maintain. The installer asks for no administrator and puts the program in `%LOCALAPPDATA%\Programs\Berang`,
+which an update replaces. Berang keeps its settings, positions, and voices in `%LOCALAPPDATA%\Berang`
+(`app/src/data.rs`), which neither an update nor an uninstall touches. The program is built with a static C runtime, so
+a clean Windows 11 needs nothing else. Nothing is signed. The build includes WinSparkle 0.9.4
+(`app/packaging/windows/fetch-winsparkle.ps1` pins its checksum) beside the program.
+
+Updates come from the same `appcast.xml` as the Mac's, through WinSparkle (`app/src/platform/windows/updater.rs`).
+WinSparkle.dll is loaded from the program's folder, so `cargo run` has no updater and logs `updates off`. Berang looks
+once an hour and asks the feed when the last check was more than a day ago, so Check for updates daily takes effect at
+once. The setting lives in `gpui-settings.json`. WinSparkle's window shows what a check finds, and Install runs the
+installer with `/SILENT /LAUNCH=1`, which opens Berang again afterward. The feed's items are told apart by
+`sparkle:os`: Sparkle on the Mac skips an item for `windows-x64`, and WinSparkle takes an item with no `sparkle:os` for
+its own, so `app/packaging/appcast.py mark-macos` names the Mac's. `app/packaging/test_appcast.py` checks which item each
+system picks. In CI, `ci.yml`'s `updates` job asks the real Sparkle and the real WinSparkle, and the release workflow
+asks them again about the real feed before it publishes. `BERANG_VERSION` sets the version a build reports. To try an
+update without publishing, run the release workflow by hand twice (Actions > Release > Run workflow, with version
+`0.0.1` and then `0.0.2`), install the first installer, serve the second one's `appcast.xml` and `Berang-Setup.exe`
+from the machine, and start Berang with `BERANG_UPDATE_FEED` set to that feed's address. Berang still installs only an
+installer that Berang's update key signed.
 
 On the Mac, the first launch takes what the installed Swift app saved, once (`app/src/data/carry_over.rs`). Both apps
 have the same bundle ID, so they share one defaults domain, and the GPUI app reads it with `defaults export`
@@ -383,6 +422,8 @@ With `CloseOnGrant = FALSE`, the guide stays after the check sees access on, and
 - only you stop the reading;
 - the menu bar icon's dot and the menu's Update to item show only while an update waits for you to look at it;
 - an update window opens over your work only when you asked for it or Berang is already the app in front.
+- an update is a build for the system it runs on, so neither Sparkle nor WinSparkle takes the other's item from the
+  shared feed.
 
 With `KittenPublishWhole = FALSE` or `PocketPublishWhole = FALSE`, TLC reports the corresponding voice as ready
 while its files are still being staged. Berang checks each file's size and SHA-256 before publishing the directory
@@ -394,8 +435,11 @@ With `PublishPhononAtomically = FALSE`, TLC finds an interrupted Phonon download
 while it downloads and checks the files and publishes the checkpoint with one rename.
 
 With `ClearBadge = FALSE`, TLC finds the dot still showing after you opened the update. With `GentleReminders = FALSE`,
-it finds a window opening over another app for a check Berang made on its own. Update it with any change to
-`Updater.swift` or `app/src/platform/macos/updater.rs`.
+it finds a window opening over another app for a check Berang made on its own. With `SkipOtherOs = FALSE`, it finds a
+genuinely signed build for the other system being installed. `UpdateWindows.cfg` checks the same model with
+`GentleReminders = FALSE`, since WinSparkle opens its window for a check Berang made on its own, and without that one
+property. Update the model with any change to `Updater.swift`, `app/src/platform/macos/updater.rs`, or
+`app/src/platform/windows/updater.rs`.
 
 ### Pocket stream model
 
@@ -406,6 +450,15 @@ two batches waiting. With `DropOnCancel = FALSE`, TLC finds the previous read's 
 ### Releases
 
 A `v*` tag makes the release workflow build, sign, and zip the app. It also writes `appcast.xml`, the feed Berang checks for updates, signed with the update key in the `SPARKLE_ED_KEY` secret. The key's public half is `SUPublicEDKey` in `mac/App/Info.plist`. Keep the private key: without it, Berang can't update itself to any later release.
+
+The same tag also builds `Berang-Setup.exe`, the Windows installer, and adds its item to `appcast.xml`. Four jobs do
+it: the Mac job builds and publishes as before, with its item named for the Mac and the feed signed again; the Windows job
+builds the installer and runs it, updates over it, and uninstalls it silently; the feed job adds the Windows item,
+signs the installer and the feed with the same key, and asks Sparkle which item it takes; the last job asks WinSparkle,
+then uploads the installer and replaces the release's feed. If a Windows job fails, the release keeps the Mac's feed,
+which offers Windows nothing. A pull request that changes the packaging, or a run started from the Actions tab, runs the
+same jobs and keeps the files as workflow artifacts without publishing anything. To publish the Windows build of a tag
+whose Windows jobs failed, re-run the failed jobs.
 
 ### Voice previews
 
