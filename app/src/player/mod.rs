@@ -1,3 +1,5 @@
+#[cfg(all(test, target_os = "macos"))]
+mod assistive_tests;
 #[cfg(any(target_os = "macos", target_os = "windows"))]
 mod desktop;
 mod motion;
@@ -218,6 +220,7 @@ impl Player {
                     .h(px(28.0))
                     .text_size(px(12.0))
                     .aria_expanded(self.speed_open)
+                    .aria_selected(self.speed_open)
                     .when(self.speed_open, |b| b.bg(theme.hair))
                     .font_features(panel::tabular())
                     .child(speed_label(speed))
@@ -269,10 +272,15 @@ impl Render for Player {
             .as_ref()
             .map_or(1.0, |snapshot| snapshot.speed);
         let pace = shell.snapshot.as_ref().and_then(|snapshot| snapshot.pace);
+        // The controls that appear under the pointer, and the file's card with Start over, can't be reached by a
+        // screen reader or voice control, which don't use the pointer, so they stay while one is connected. The Swift
+        // player offers them as named actions on its bar, which GPUI has no way to expose.
+        let assistive = window.is_a11y_active();
+        let revealed = self.hovered || assistive;
         let next_panel = Panel::new(
             shell.snapshot.as_ref(),
             shell.tip,
-            self.hovered,
+            revealed,
             self.speed_open,
         );
         let open = next_panel.visible();
@@ -283,7 +291,7 @@ impl Render for Player {
         #[cfg(any(target_os = "macos", target_os = "windows"))]
         let reduce = reduce || desktop::reduce_motion();
         let now = Instant::now();
-        let expanded = self.hovered || self.speed_open;
+        let expanded = revealed || self.speed_open;
         let (bar_alpha, bar_moving) = self.bar_reveal.tick(expanded, reduce, now);
         let (panel_alpha, panel_moving) = self.panel_reveal.tick(open, reduce, now);
         if bar_moving || panel_moving {

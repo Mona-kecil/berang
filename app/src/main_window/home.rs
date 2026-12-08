@@ -49,7 +49,7 @@ impl MainWindow {
         let attention = needs_attention(cx);
         let title = voices::title(&current.name);
         let voice_label = if ready {
-            format!("Change voice, {title}")
+            format!("Voice: {title}. Change")
         } else {
             "Choose a voice".into()
         };

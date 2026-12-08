@@ -40,8 +40,15 @@ fn logging() -> bool {
     LOG.get().is_some_and(Option::is_some)
 }
 
-/// Prints a line, and appends it to `--log FILE` so a run started with `open` can be checked.
+static STARTED: std::sync::OnceLock<Instant> = std::sync::OnceLock::new();
+
+/// Prints a line, and appends it to `--log FILE` so a run started with `open` can be checked. Each line starts with
+/// the milliseconds since Berang started, so a log shows where the time went.
 pub fn log(line: &str) {
+    let line = format!(
+        "[{:>6} ms] {line}",
+        STARTED.get_or_init(Instant::now).elapsed().as_millis()
+    );
     eprintln!("{line}");
     if let Some(Some(path)) = LOG.get()
         && let Ok(mut file) = std::fs::OpenOptions::new()
@@ -205,6 +212,15 @@ fn session_event(event: Event, cx: &mut App) {
             }
             if shell.snapshot.as_ref().map(|previous| previous.status) != Some(snapshot.status) {
                 log(&format!("session {:?}", snapshot.status));
+            }
+            if let Some(staged) = &snapshot.staged
+                && shell
+                    .snapshot
+                    .as_ref()
+                    .and_then(|previous| previous.staged.as_ref())
+                    != Some(staged)
+            {
+                log(&format!("staged {}", staged.path));
             }
             shell.data.update(&snapshot);
             let file = snapshot.reading.as_ref().map(|reading| reading.file);
@@ -466,6 +482,7 @@ fn initialize(
 }
 
 fn main() {
+    STARTED.get_or_init(Instant::now);
     let mut args = std::env::args().skip(1);
     #[cfg(target_os = "linux")]
     let plain_launch = std::env::args().len() == 1;
@@ -596,68 +613,86 @@ fn main() {
     };
     log(&format!("start pid={}", std::process::id()));
 
-    application()
-        .with_quit_mode(QuitMode::Explicit)
-        .run(move |cx| {
-            let data = Data::load();
-            let (reader, events) = Reader::start(&data);
+    let application = application().with_quit_mode(QuitMode::Explicit);
+    // Finder's Open With and a double-click send the file here, before or after the app is ready.
+    #[cfg(target_os = "macos")]
+    let (opened, files_opened) = async_channel::unbounded::<PathBuf>();
+    #[cfg(target_os = "macos")]
+    application.on_open_urls(move |urls| {
+        // Like the Swift app, only the first file of a batch is opened.
+        if let Some(path) = urls.iter().find_map(|url| files::path_of_url(url)) {
+            let _ = opened.try_send(path);
+        }
+    });
+    application.run(move |cx| {
+        let data = Data::load();
+        let (reader, events) = Reader::start(&data);
+        #[cfg(target_os = "macos")]
+        let (shortcuts, presses) = platform::macos::shortcuts::start(&data.preferences.shortcuts);
+        initialize(
+            data,
+            reader,
             #[cfg(target_os = "macos")]
-            let (shortcuts, presses) =
-                platform::macos::shortcuts::start(&data.preferences.shortcuts);
-            initialize(
-                data,
-                reader,
-                #[cfg(target_os = "macos")]
-                shortcuts,
+            shortcuts,
+            cx,
+        );
+        Reader::observe(events, cx);
+        cx.set_activation_policy(gpui::ActivationPolicy::Accessory);
+        #[cfg(target_os = "macos")]
+        platform::macos::frontmost::watch();
+        tray::install(cx);
+        #[cfg(target_os = "macos")]
+        platform::macos::shortcuts::observe(presses, cx);
+        #[cfg(target_os = "macos")]
+        platform::macos::updater::start(cx);
+        #[cfg(target_os = "macos")]
+        cx.spawn(async move |cx| {
+            while let Ok(path) = files_opened.recv().await {
+                cx.update(|cx| {
+                    log(&format!("open file {}", path.display()));
+                    main_window::open_file(&path, cx);
+                });
+            }
+        })
+        .detach();
+        #[cfg(target_os = "linux")]
+        platform::linux::shortcut::install(cx, instance, shortcut);
+        if open_window {
+            run(Command::ShowWindow, cx);
+        }
+        #[cfg(all(target_os = "macos", debug_assertions))]
+        if let Some(path) = stage.as_deref().and_then(|path| path.to_str()) {
+            send(
+                SessionCommand::Stage {
+                    path: path.to_owned(),
+                    title: files::title(std::path::Path::new(path)),
+                },
                 cx,
             );
-            Reader::observe(events, cx);
-            cx.set_activation_policy(gpui::ActivationPolicy::Accessory);
-            #[cfg(target_os = "macos")]
-            platform::macos::frontmost::watch();
-            tray::install(cx);
-            #[cfg(target_os = "macos")]
-            platform::macos::shortcuts::observe(presses, cx);
-            #[cfg(target_os = "macos")]
-            platform::macos::updater::start(cx);
-            #[cfg(target_os = "linux")]
-            platform::linux::shortcut::install(cx, instance, shortcut);
-            if open_window {
-                run(Command::ShowWindow, cx);
-            }
-            #[cfg(all(target_os = "macos", debug_assertions))]
-            if let Some(path) = stage.as_deref().and_then(|path| path.to_str()) {
-                send(
-                    SessionCommand::Stage {
-                        path: path.to_owned(),
-                        title: files::title(std::path::Path::new(path)),
-                    },
-                    cx,
-                );
-            }
-            #[cfg(all(target_os = "macos", debug_assertions))]
-            if let Some(delay) = area_after {
-                cx.spawn(async move |cx| {
-                    cx.background_executor().timer(delay).await;
-                    cx.update(|cx| run(Command::ReadScreenArea, cx));
-                })
-                .detach();
-            }
-            #[cfg(all(target_os = "macos", debug_assertions))]
-            if let Some(delay) = update_after {
-                cx.spawn(async move |cx| {
-                    cx.background_executor().timer(delay).await;
-                    cx.update(|cx| run(Command::Update, cx));
-                })
-                .detach();
-            }
-            #[cfg(all(target_os = "macos", debug_assertions))]
-            if let Some(delay) = read_after {
-                cx.spawn(async move |cx| {
-                    cx.background_executor().timer(delay).await;
-                    cx.update(|cx| run(Command::Read, cx));
-                })
-                .detach();
-            }
-        });
+        }
+        #[cfg(all(target_os = "macos", debug_assertions))]
+        if let Some(delay) = area_after {
+            cx.spawn(async move |cx| {
+                cx.background_executor().timer(delay).await;
+                cx.update(|cx| run(Command::ReadScreenArea, cx));
+            })
+            .detach();
+        }
+        #[cfg(all(target_os = "macos", debug_assertions))]
+        if let Some(delay) = update_after {
+            cx.spawn(async move |cx| {
+                cx.background_executor().timer(delay).await;
+                cx.update(|cx| run(Command::Update, cx));
+            })
+            .detach();
+        }
+        #[cfg(all(target_os = "macos", debug_assertions))]
+        if let Some(delay) = read_after {
+            cx.spawn(async move |cx| {
+                cx.background_executor().timer(delay).await;
+                cx.update(|cx| run(Command::Read, cx));
+            })
+            .detach();
+        }
+    });
 }

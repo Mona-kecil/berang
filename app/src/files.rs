@@ -51,6 +51,12 @@ pub fn parse(path: &Path) -> Result<Page> {
     file_page(path, blocks, u32::try_from(start).unwrap_or_default())
 }
 
+/// The file a `file://` URL names, as Finder's Open With and a double-click send it. None for any other URL.
+#[cfg(target_os = "macos")]
+pub fn path_of_url(url: &str) -> Option<std::path::PathBuf> {
+    url::Url::parse(url).ok()?.to_file_path().ok()
+}
+
 pub(crate) fn file_page(path: &Path, blocks: Vec<String>, start: u32) -> Result<Page> {
     ensure!(!blocks.is_empty(), "This file has no readable text.");
     Ok(Page {
@@ -214,6 +220,17 @@ impl OutputDev for PdfPages {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn finder_urls_become_paths() {
+        assert_eq!(
+            path_of_url("file:///Users/me/My%20Books/River%20%C3%A9.epub"),
+            Some("/Users/me/My Books/River é.epub".into())
+        );
+        assert_eq!(path_of_url("https://example.com/a.pdf"), None);
+        assert_eq!(path_of_url("not a url"), None);
+    }
 
     #[test]
     fn a_title_drops_the_extension_only() {

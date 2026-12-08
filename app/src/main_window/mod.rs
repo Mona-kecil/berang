@@ -111,6 +111,47 @@ pub fn show(cx: &mut App) {
     .detach();
 }
 
+/// Stages `path`, which is `value` as text, for the card on Home to offer.
+fn stage_path(path: &std::path::Path, value: &str, cx: &mut App) {
+    #[cfg(target_os = "macos")]
+    let image = crate::platform::macos::ocr::supports(path);
+    #[cfg(target_os = "linux")]
+    let image = berang_ocr::supports(path);
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    if image {
+        crate::learn_tip(crate::tips::Tip::Image, cx);
+    }
+    send(
+        Command::Stage {
+            path: value.to_owned(),
+            title: files::title(path),
+        },
+        cx,
+    );
+}
+
+/// A file opened with Berang from Finder: Home shows it, as if it had been chosen there. Mirrors `Opener` in
+/// `main.swift`.
+#[cfg(target_os = "macos")]
+pub fn open_file(path: &std::path::Path, cx: &mut App) {
+    let Some(value) = path.to_str() else {
+        return;
+    };
+    stage_path(path, value, cx);
+    show(cx);
+    if let Some(handle) = cx
+        .global::<Shell>()
+        .main
+        .handle
+        .and_then(|handle| handle.downcast::<MainWindow>())
+    {
+        let _ = handle.update(cx, |this, window, cx| {
+            this.file_picker_error = false;
+            this.go(Page::Home, window, cx);
+        });
+    }
+}
+
 pub fn refresh(cx: &mut App) {
     if let Some(handle) = cx.global::<Shell>().main.handle {
         let _ = handle.update(cx, |_, window, _| window.refresh());
@@ -208,21 +249,7 @@ impl MainWindow {
             return;
         };
         self.go(Page::Home, window, cx);
-        #[cfg(target_os = "macos")]
-        let image = crate::platform::macos::ocr::supports(&path);
-        #[cfg(target_os = "linux")]
-        let image = berang_ocr::supports(&path);
-        #[cfg(any(target_os = "linux", target_os = "macos"))]
-        if image {
-            crate::learn_tip(crate::tips::Tip::Image, cx);
-        }
-        send(
-            Command::Stage {
-                path: value.to_owned(),
-                title: files::title(&path),
-            },
-            cx,
-        );
+        stage_path(&path, value, cx);
         cx.notify();
     }
 

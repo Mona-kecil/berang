@@ -119,4 +119,30 @@ and view tests on GPUI's test platform; nothing was clicked or typed on a real M
   then Read a Screen Area, which is what GPUI now does. Keep voice ready starts at 5 minutes, as in the Swift app.
 
 Still different: the Swift app speaks its sample line on the Voices page when you play your own voice, where GPUI plays
-the voice's preview clip; Home has no setup checklist yet; gaps 2, 3, 4, 6, 7, and 8 are untouched.
+the voice's preview clip; Home has no setup checklist yet; gaps 2, 3, 4, 6, 7, and 8 are covered below.
+
+## After the input and accessibility fixes
+
+Gaps 2, 3, 4, 6, 7, and 8 above, rechecked on a debug build with `open` and no input (log lines carry milliseconds
+since start):
+
+- **Open With and double-click (gap 2, row 4b)** work: `open -a Berang.app file.txt` logs `open file …` and then
+  `staged …`, for a cold launch and for a running app. The bundle's Info.plist already declared the types; the app
+  ignored the event. `build-app.sh` now fails if the types are missing.
+- **Player hover and drag (gap 3, row 5c)**: not a bug in the code. Hover starts at the first pointer movement (a view
+  test pins it). The player decides when to collapse, and whether a drag has started, from the real pointer and button
+  (`NSEvent.mouseLocation`, `pressedMouseButtons`), which a synthetic event may not set, so a synthetic event leaves
+  the player expanded for 350 ms at most. A real pointer was not tried.
+- **First read (gap 4, row 1)**: 1.4 to 1.7 s from the shortcut to the capture on four runs (1,500 to 2,400 words in
+  TextEdit, plain and rich), of which 1.4 to 1.5 s is loading the voice, which Swift's shared core does first too, and
+  20 to 170 ms is the Accessibility read. The 8.2 s did not come back. A voice load after a quiet minute is the cost
+  that remains.
+- **PDF start (gap 6, rows 23a, 23c)**: Preview on a recreated copy of the M2 PDF starts at block 0, the first
+  paragraph. Block 1 in that PDF begins "The road north climbs…" because its paragraphs repeat the same sentences in
+  turn, so the M2 note read a second paragraph as a second sentence. A window scrolled past the first paragraph's top
+  starts at the next one, as in Swift. Chrome and Safari were not run.
+- **Accessibility (gap 7)**: the main window's controls were all labelled; AccessKit answers the first query with an
+  empty group and fills the tree on the next frame. The player's Previous, Next, Stop, and Start over existed only
+  under the pointer; they now stay while assistive technology is connected.
+- **Recording a shortcut (gap 8)**: Berang's own keys were not run while recording. `shortcut Area` was logged, and
+  the press was offered as the new combination and refused ("already uses"). The log now says so, and a test pins it.

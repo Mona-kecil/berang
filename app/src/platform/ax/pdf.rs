@@ -117,4 +117,45 @@ mod tests {
         assert_eq!(pdf_start(&paragraphs, &[], &heights, screen(500.0)), 0);
         assert_eq!(pdf_start(&paragraphs, &frames, &[], screen(500.0)), 0);
     }
+
+    /// Preview's window, measured for a 3-page PDF with a running header (`otter.pdf` in the M2 check): the scroll area
+    /// starts 13.4 points below the document's own top edge, the first page 9.9 points below that, and a page of 792
+    /// points is drawn 1639.5 points tall. Opened at the top, reading starts with the first paragraph, not the second.
+    #[test]
+    fn preview_opened_at_the_top_starts_with_the_first_paragraph() {
+        let paragraphs: Vec<_> = (0..3)
+            .flat_map(|page| (0..4).map(move |row| paragraph(page, 105.0 + 110.0 * f64::from(row))))
+            .collect();
+        let page = |top: f64| {
+            Some(Rect {
+                x: 20.56,
+                y: top,
+                width: 1266.88,
+                height: 1639.49,
+            })
+        };
+        let frames = [page(95.86), page(1755.02), page(3414.18)];
+        let heights = [792.0; 3];
+        let screen = Rect {
+            x: 4.0,
+            y: 86.0,
+            width: 1300.0,
+            height: 924.0,
+        };
+        assert_eq!(pdf_start(&paragraphs, &frames, &heights, screen), 0);
+        // Scrolled by the 105 points of header and margin above the first paragraph: still the first.
+        let scrolled = |points: f64| Rect {
+            y: 86.0 + points * 1639.49 / 792.0 + 9.86,
+            ..screen
+        };
+        assert_eq!(
+            pdf_start(&paragraphs, &frames, &heights, scrolled(105.0)),
+            0
+        );
+        // Scrolled past its top edge by more than the two points of slack, it is the second.
+        assert_eq!(
+            pdf_start(&paragraphs, &frames, &heights, scrolled(110.0)),
+            1
+        );
+    }
 }
