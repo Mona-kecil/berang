@@ -312,3 +312,143 @@ fn a_shortcut_press_after_a_failure_reads_again() {
     send(&mut player, Command::ReadWindowShortcut(1));
     assert!(player.work.is_some());
 }
+
+#[test]
+fn preload_keeps_idle_and_arms_the_keep_ready_timer() {
+    // Preload.tla, PreloadKeepsIdle; Warm.tla, PreloadFinishes.
+    let mut player = machine();
+    send(&mut player, Command::Preload);
+    assert_eq!(player.snapshot.status, Status::Idle);
+    assert!(player.work.is_none());
+    let load_id = player
+        .effects
+        .iter()
+        .find_map(|effect| match effect {
+            Effect::Load { id, .. } => Some(*id),
+            _ => None,
+        })
+        .expect("preload emitted Effect::Load");
+    assert!(player.loaded(load_id, Ok(voice(Engine::Phonon)), &|_| true));
+    assert_eq!(player.snapshot.status, Status::Idle);
+    assert_eq!(player.loaded, Some(Engine::Phonon));
+    assert!(player.warm.is_some());
+}
+
+#[test]
+fn preload_check_load_engine_rejects_stale_engine_after_switch() {
+    // Preload.tla, CheckLoadEngine=FALSE.
+    let mut player = machine();
+    send(&mut player, Command::Preload);
+    let load_id = player
+        .effects
+        .iter()
+        .find_map(|effect| match effect {
+            Effect::Load { id, .. } => Some(*id),
+            _ => None,
+        })
+        .unwrap();
+    send(&mut player, Command::SelectVoice(voice(Engine::Kitten)));
+    assert!(!player.loaded(load_id, Ok(voice(Engine::Phonon)), &|_| true));
+    assert_eq!(player.loaded, None);
+    assert_eq!(player.snapshot.status, Status::Idle);
+    assert_eq!(player.snapshot.failure, None);
+}
+
+#[test]
+fn read_adopts_in_flight_preload_and_captures_in_parallel() {
+    // Preload.tla: adopting a matching preload avoids a second Effect::Load while capturing in parallel.
+    let mut player = machine();
+    send(&mut player, Command::Preload);
+    let load_id = player
+        .effects
+        .iter()
+        .find_map(|effect| match effect {
+            Effect::Load { id, .. } => Some(*id),
+            _ => None,
+        })
+        .unwrap();
+    player.effects.clear();
+    send(&mut player, Command::ReadWindowShortcut(7));
+    assert!(player.work.is_some());
+    assert!(
+        !player
+            .effects
+            .iter()
+            .any(|effect| matches!(effect, Effect::CancelLoad))
+    );
+    let req_id = player.id;
+    send(
+        &mut player,
+        Command::Authorized {
+            id: req_id,
+            result: Ok(()),
+        },
+    );
+    assert_eq!(player.snapshot.status, Status::Loading);
+    assert!(
+        !player
+            .effects
+            .iter()
+            .any(|effect| matches!(effect, Effect::Load { .. } | Effect::CancelLoad))
+    );
+    assert!(player.effects.iter().any(|effect| matches!(
+        ui(effect),
+        Some(Event::Capture { id, source: Source::WindowRequest(7) }) if *id == req_id
+    )));
+    // Capture finishes before voice load: stays Loading until load completes.
+    capture(&mut player, page(None));
+    assert_eq!(player.snapshot.status, Status::Loading);
+    assert!(player.loaded(load_id, Ok(voice(Engine::Phonon)), &|_| true));
+    assert_eq!(player.snapshot.status, Status::Playing);
+    assert_eq!(player.loaded, Some(Engine::Phonon));
+}
+
+#[test]
+fn discard_stale_capture_drops_buffered_page_when_replaced_during_load() {
+    // Preload.tla, DiscardStaleCapture=FALSE and CheckCaptureId=FALSE.
+    let mut player = machine();
+    send(&mut player, Command::ReadWindow(1));
+    let first_id = player.id;
+    send(
+        &mut player,
+        Command::Authorized {
+            id: first_id,
+            result: Ok(()),
+        },
+    );
+    let mut first_page = page(None);
+    first_page.title = "First page".into();
+    capture(&mut player, first_page);
+    assert_eq!(player.snapshot.status, Status::Loading);
+    send(&mut player, Command::ReadText("Latest request.".into()));
+    assert!(player.loaded(first_id, Ok(voice(Engine::Phonon)), &|_| true));
+    assert_eq!(player.snapshot.status, Status::Playing);
+    assert_eq!(
+        player.snapshot.reading.as_ref().unwrap().title,
+        "Sample text"
+    );
+    assert!(
+        player
+            .effects
+            .iter()
+            .any(|effect| matches!(ui(effect), Some(Event::DiscardPage)))
+    );
+}
+
+#[test]
+fn preload_failure_leaves_the_player_idle() {
+    let mut player = machine();
+    send(&mut player, Command::Preload);
+    let load_id = player
+        .effects
+        .iter()
+        .find_map(|effect| match effect {
+            Effect::Load { id, .. } => Some(*id),
+            _ => None,
+        })
+        .unwrap();
+    assert!(!player.loaded(load_id, Err("No runtime".into()), &|_| true));
+    assert_eq!(player.snapshot.status, Status::Idle);
+    assert_eq!(player.snapshot.failure, None);
+    assert_eq!(player.loaded, None);
+}

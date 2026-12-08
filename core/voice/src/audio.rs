@@ -15,6 +15,11 @@ use self::signal::Signal;
 
 pub const VOICE_RATE: u32 = 24_000;
 
+/// Queries the default audio host and output device ahead of the first read without opening a stream.
+pub fn warm_device() {
+    let _ = cpal::default_host().default_output_device();
+}
+
 const POLL: Duration = Duration::from_millis(5);
 const LOOKAHEAD: u64 = 3 * VOICE_RATE as u64;
 

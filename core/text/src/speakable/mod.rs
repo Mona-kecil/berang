@@ -33,6 +33,11 @@ pub enum UrlStyle {
     Skip,
 }
 
+/// Compiles the text-cleanup regular expressions ahead of the first read.
+pub fn warm() {
+    let _ = rules::rules();
+}
+
 /// The chunks to say for `text`.
 pub fn prepare(text: &str, urls: UrlStyle) -> Vec<Chunk> {
     chunks::chunks(text, &segments::segments(text, urls))

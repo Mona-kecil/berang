@@ -307,6 +307,10 @@ With `MatchPage = FALSE`, the worker measures a waiting word against the page it
 
 With `Recheck = FALSE`, the timer lets the voice go without checking that nothing has happened since it was set, and TLC finds a reading losing its voice and Always letting it go. With `Reload = FALSE`, play after a long pause reads on without loading the voice again, and TLC finds a reading with no voice.
 
+### Preload and parallel capture model
+
+`model/Preload.tla` models background voice preloading at launch and running window capture in parallel with voice loading (`core/session/src/machine.rs`). Preloading keeps the player hidden while the chosen engine loads and lets a read adopt the in-flight load instead of restarting it. A window read that needs to load its voice captures the page at the same time and waits for whichever finishes second. TLC checks that preloading never opens the player, that a loaded engine always matches the chosen engine, and that playback always speaks the latest request's page with the chosen engine. Disabling `PreloadKeepsIdle` opens loading UI during a background preload; disabling `CheckLoadEngine` lets a load for an earlier engine finish after switching engines; disabling `CheckCaptureId` or `DiscardStaleCapture` lets an earlier capture play for a later read.
+
 ### Placement model
 
 `model/Place.tla` models where the floating player sits while displays connect and disconnect, also while the player is hidden or Berang is quit. The player rests against the left or right edge of a display; when you drop it, it slides to the nearer edge at the height you dropped it. A spot is a display, an edge, and a height. TLC checks that:
