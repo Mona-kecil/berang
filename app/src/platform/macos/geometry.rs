@@ -14,7 +14,7 @@ use objc2_core_foundation::CFType;
 
 use super::element::{AxElement, element_of, text_of, url_of};
 use crate::highlight::{Marks, Spot};
-use crate::platform::ax::layout::{Layout, Measure, visible};
+use crate::platform::ax::layout::{Layout, Measure, Tracker, visible};
 use crate::platform::ax::source::Element as _;
 
 impl Measure for AxElement {
@@ -139,7 +139,7 @@ pub fn begin(id: u64, geometry: PageGeometry) {
 
 pub fn clear() {
     *HELD.lock().expect("held page") = None;
-    LAST.with(|last| last.take());
+    LAST.with(|last| last.borrow_mut().reset());
 }
 
 fn held(id: u64) -> Option<Arc<PageGeometry>> {
@@ -166,60 +166,20 @@ pub fn scroll(page: u64, block: u32) {
     }
 }
 
-/// What was drawn last, so that each tick asks only where the sentence's first letter is.
-struct Located {
-    spot: Spot,
-    /// Where the sentence's first letter was drawn; when it moves, the page or its window moved.
-    anchor: Option<Rect>,
-    marks: Option<Marks>,
-}
-
 thread_local! {
-    static LAST: RefCell<Option<Located>> = const { RefCell::new(None) };
+    static LAST: RefCell<Tracker> = RefCell::new(Tracker::default());
 }
 
 /// Where the sentence and word are on screen now, or none when they aren't known or can't be seen. Called on the
-/// main thread, for each new word and then each tick while it is heard. Each tick asks only where the sentence's
-/// first letter is; the rest is asked again when that moves, as it does when the page scrolls or its window moves.
+/// main thread, for each new word and then each tick while it is heard.
 pub fn locate(spot: &Spot) -> Option<Marks> {
     let geometry = held(spot.page)?;
-    if !geometry.in_front() {
-        LAST.with(|last| last.take());
-        return None;
-    }
-    let block = spot.block as usize;
-    let sentence = spot.sentence.start..spot.sentence.end;
-    let first = geometry.layout.anchor(block, &sentence);
-    let previous = LAST
-        .with(|last| last.take())
-        .filter(|last| last.anchor == first && same_sentence(&last.spot, spot));
-    let marks = match previous {
-        Some(last) if last.spot.word == spot.word => last.marks,
-        changed => {
-            let word = spot
-                .word
-                .and_then(|word| geometry.layout.frame_of(block, word.start..word.end));
-            match changed.and_then(|last| last.marks) {
-                // The sentence stayed where it was, and only the word moved on.
-                Some(marks) => Some(Marks { word, ..marks }),
-                None => geometry.viewport_frame().map(|viewport| Marks {
-                    viewport,
-                    sentence: geometry.layout.sentence(block, &sentence, first),
-                    word,
-                }),
-            }
-        }
-    };
     LAST.with(|last| {
-        last.replace(Some(Located {
-            spot: *spot,
-            anchor: first,
-            marks: marks.clone(),
-        }))
-    });
-    marks
-}
-
-fn same_sentence(a: &Spot, b: &Spot) -> bool {
-    a.page == b.page && a.block == b.block && a.sentence == b.sentence
+        let mut last = last.borrow_mut();
+        if !geometry.in_front() {
+            last.reset();
+            return None;
+        }
+        last.locate(&geometry.layout, spot, || geometry.viewport_frame())
+    })
 }

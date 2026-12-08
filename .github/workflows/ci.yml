@@ -274,7 +274,7 @@ jobs:
         if: matrix.suite == 'fast'
         working-directory: model
         run: |
-          for spec in Audio Warm Update PocketStream Place Jump Permission ReadApp ReadShortcut MainWindow PlaceMemory PlaceEvents PlayerTips ScreenArea CarryOver; do
+          for spec in Audio Warm Update PocketStream Place Jump Permission ReadApp ReadShortcut MainWindow PlaceMemory PlaceEvents PlayerTips ScreenArea CarryOver Highlight; do
             java -cp tla2tools.jar tlc2.TLC -checkpoint 0 -metadir "$RUNNER_TEMP/tlc-$spec" -config "$spec.cfg" -workers auto "$spec.tla"
           done
           for config in PlaceLayer PlaceManaged; do
@@ -323,6 +323,9 @@ jobs:
           ReadShortcut KeepReadingOnOpen OnlyReadToggles
           Update ClearBadge BadgeMeansWaiting
           CarryOver MarkLast MarkedMeansMerged
+          Highlight MatchPage NeverAnotherPage
+          Highlight DropStale NothingAfterHide
+          Highlight InFront NeverOverAnotherApp
           SAFEGUARDS
           while read -r spec safeguard property; do
             cfg="$RUNNER_TEMP/$safeguard.cfg"

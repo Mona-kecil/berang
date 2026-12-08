@@ -6,16 +6,18 @@
 //! viewport; hide. Nothing eases, as in `Highlight.draw`.
 //!
 //! On the Mac, `locate` asks the app where the words are drawn (`platform::macos::geometry`), and asks again every
-//! tick while a word is heard, so the highlight follows the page as it scrolls. Windows (W3) and Linux (the
-//! layer-shell highlight in `platform/linux`) fill in `locate` and `native`, and share `line_shape` and `Overlay`.
+//! tick while a word is heard, so the highlight follows the page as it scrolls. On Windows, asking UI Automation
+//! can take longer than a word lasts, so a worker thread asks (`platform::windows::geometry`), ticks itself, and
+//! sends each answer back to be drawn, as model/Highlight.tla requires. Linux (the layer-shell highlight in
+//! `platform/linux`) fills in `locate` and `native` later, and shares `line_shape` and `Overlay`.
 //! Until Linux moves over, `main.rs` sends the session's words to `platform/linux/layer.rs` there and not to this
 //! module, so no second overlay opens.
 
 #![cfg_attr(
-    not(target_os = "macos"),
+    target_os = "linux",
     allow(
         dead_code,
-        reason = "only the Mac locates words until Windows (W3) and Linux plug in theirs"
+        reason = "only the Mac and Windows locate words until Linux plugs in its own"
     )
 )]
 
@@ -23,10 +25,13 @@ pub(crate) mod shape;
 mod view;
 
 use berang_text::speakable::SourceSpan;
+#[cfg(target_os = "macos")]
 use std::time::Duration;
 
+#[cfg(target_os = "macos")]
+use gpui::Task;
 use gpui::{
-    App, AppContext as _, Bounds, Global, Rgba, Task, WindowBackgroundAppearance, WindowBounds,
+    App, AppContext as _, Bounds, Global, Rgba, WindowBackgroundAppearance, WindowBounds,
     WindowHandle, WindowKind, WindowOptions, point, px, rgb, size,
 };
 
@@ -35,9 +40,11 @@ use view::Overlay;
 
 #[cfg(target_os = "macos")]
 use crate::platform::macos::overlay as native;
+#[cfg(target_os = "windows")]
+use crate::platform::windows::{geometry, overlay as native};
 
 /// Nothing to prepare, place or hide yet.
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(any(target_os = "macos", target_os = "windows")))]
 mod native {
     use berang_text::page::start::Rect;
     use gpui::{App, Rgba, Window};
@@ -45,12 +52,16 @@ mod native {
     pub fn prepare(_: &Window) {}
     pub fn place(_: &Window, _: Rect, _: &App) {}
     pub fn hide(_: &Window, _: &App) {}
+    pub fn unit(_: &Window) -> f64 {
+        1.0
+    }
     pub fn accent() -> Option<Rgba> {
         None
     }
 }
 
 /// How often the Mac asks where the sentence is, so the highlight follows the page while it scrolls.
+#[cfg(target_os = "macos")]
 const TICK: Duration = Duration::from_millis(100);
 
 /// The sentence and word being heard, as ranges of one block's text, in the page the session asked for as `page`.
@@ -69,6 +80,7 @@ struct Highlight {
     marks: Option<Marks>,
     /// The word being heard, until the highlight is hidden.
     spot: Option<Spot>,
+    #[cfg(target_os = "macos")]
     ticker: Option<Task<()>>,
 }
 
@@ -76,12 +88,26 @@ impl Global for Highlight {}
 
 pub fn init(cx: &mut App) {
     cx.set_global(Highlight::default());
+    #[cfg(target_os = "windows")]
+    {
+        let answers = geometry::start();
+        cx.spawn(async move |cx| {
+            while let Ok(found) = answers.recv().await {
+                cx.update(|cx| arrived(found, cx));
+            }
+        })
+        .detach();
+    }
 }
 
 pub fn show(spot: Spot, cx: &mut App) {
     cx.global_mut::<Highlight>().spot = Some(spot);
+    #[cfg(target_os = "windows")]
+    geometry::follow(Some(spot));
+    #[cfg(not(target_os = "windows"))]
     set(locate(&spot), cx);
-    if cfg!(target_os = "macos") && cx.global::<Highlight>().ticker.is_none() {
+    #[cfg(target_os = "macos")]
+    if cx.global::<Highlight>().ticker.is_none() {
         let ticker = cx.spawn(async move |cx| {
             loop {
                 cx.background_executor().timer(TICK).await;
@@ -95,15 +121,30 @@ pub fn show(spot: Spot, cx: &mut App) {
 pub fn hide(cx: &mut App) {
     let state = cx.global_mut::<Highlight>();
     state.spot = None;
-    state.ticker = None;
+    #[cfg(target_os = "macos")]
+    {
+        state.ticker = None;
+    }
+    #[cfg(target_os = "windows")]
+    geometry::follow(None);
     set(None, cx);
 }
 
 /// Asks again where the word being heard is. It moves when the page scrolls, and it hides when another app is in
 /// front.
+#[cfg(target_os = "macos")]
 fn tick(cx: &mut App) {
     if let Some(spot) = cx.global::<Highlight>().spot {
         set(locate(&spot), cx);
+    }
+}
+
+/// The worker's answer for a word. Only the word heard now is drawn: the answer may have waited behind another
+/// word, or the highlight may have been hidden since (model/Highlight.tla, DropStale).
+#[cfg(target_os = "windows")]
+fn arrived(found: geometry::Found, cx: &mut App) {
+    if cx.global::<Highlight>().spot == Some(found.spot) {
+        set(found.marks, cx);
     }
 }
 
@@ -118,7 +159,7 @@ fn locate(spot: &Spot) -> Option<Marks> {
     crate::platform::macos::geometry::locate(spot)
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(any(target_os = "macos", target_os = "windows")))]
 fn locate(_: &Spot) -> Option<Marks> {
     None
 }

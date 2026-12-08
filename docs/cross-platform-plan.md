@@ -381,13 +381,17 @@ colors and fonts as GPUI theme tokens, and AGENTS.md's motion rules, including R
 - [ ] Perf: none.
 - [ ] Owner review: default keys.
 
-### W3 · Highlight
+### W3 · Highlight (built; Live check left for the owner)
 
 - [ ] Waits for: W1, G4
-- [ ] Files: `app/src/platform/windows/geometry.rs`
-- [ ] Change: word rectangles from `TextPattern.GetBoundingRectangles`.
+- [x] Files: `app/src/platform/windows/{geometry,overlay,pixels}.rs`, `model/Highlight.tla`
+- [x] Change: word rectangles from `TextPattern.GetBoundingRectangles`, asked on a worker thread so the page's app
+  can't stall drawing. The overlay is a topmost, click-through, no-activate layered window placed in physical
+  pixels, so mixed-DPI displays work. The page tracker moved from the Mac's geometry into `ax/layout.rs`, and both
+  use it.
 - [ ] Result: the highlight lands on the spoken word in Edge and Word.
-- [ ] Unit: none beyond G4's.
+- [x] Unit: pixel rectangles, window placement on negative and fractional coordinates, DPI scaling of the marks, and
+  the tracker's scroll cases. Highlight.tla checks the worker's stale answers.
 - [ ] Live: read 500 words in Edge while scrolling; the highlight follows the page.
 - [ ] Perf: drift as in G4.
 - [ ] Owner review: yes.

@@ -286,6 +286,18 @@ The core's `jump` and the Mac's `app/src/platform/macos/geometry.rs` implement i
 
 With `Remember = FALSE`, Berang forgets the selection it moved to, and TLC finds a press meant to pause moving reading back to it. With `AskReadPage = FALSE`, Berang asks the window in front, and TLC finds it moving reading to a selection made in another page.
 
+### Highlight model
+
+`model/Highlight.tla` models the reading highlight on Windows, where a worker thread asks UI Automation where the spoken word is and the answer reaches the drawing thread later, while the session moves on, hides the highlight, or begins another page, and you switch apps. TLC checks that:
+
+- the highlight is never on a word measured against another page;
+- nothing is drawn after the highlight is hidden or another page has begun;
+- nothing is drawn over another app.
+
+`app/src/highlight/mod.rs` and `app/src/platform/windows/geometry.rs` implement it. The worker answers only for the page it holds, the drawing thread draws an answer only for the word heard now, and the worker marks nothing while the page's app is behind another.
+
+With `MatchPage = FALSE`, the worker measures a waiting word against the page it holds, and TLC finds the highlight on a word of another page. With `DropStale = FALSE`, every answer is drawn, and TLC finds a highlight after it was hidden. With `InFront = FALSE`, the worker marks the page while another app is in front, and TLC finds marks over that app.
+
 ### Keep-ready model
 
 `model/Warm.tla` models how long the player keeps its voice loaded: readings, pauses, samples, and loads come and go while the timer from Keep voice ready runs and you change the setting. TLC checks that:

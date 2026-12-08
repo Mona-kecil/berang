@@ -4,12 +4,37 @@ use berang_text::page::start::Rect;
 use gpui::{Context, IntoElement, ParentElement as _, Render, Rgba, Styled as _, Window, div, px};
 
 /// What to draw: the part of the page on screen, the shape of the sentence, and the word. Rects are in
-/// screen points with the origin at the top left, y down.
+/// the platform's screen units, with the origin at the top left, y down: points on the Mac, physical pixels on
+/// Windows, where each window can have its own scale.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Marks {
     pub viewport: Rect,
     pub sentence: Vec<Rect>,
     pub word: Option<Rect>,
+}
+
+fn scaled(rect: Rect, unit: f64) -> Rect {
+    Rect {
+        x: rect.x / unit,
+        y: rect.y / unit,
+        width: rect.width / unit,
+        height: rect.height / unit,
+    }
+}
+
+impl Marks {
+    /// The marks in the window's points, where `unit` is the screen units in one point.
+    fn in_points(&self, unit: f64) -> Marks {
+        Marks {
+            viewport: scaled(self.viewport, unit),
+            sentence: self
+                .sentence
+                .iter()
+                .map(|rect| scaled(*rect, unit))
+                .collect(),
+            word: self.word.map(|rect| scaled(rect, unit)),
+        }
+    }
 }
 
 /// The overlay window's only view. It sets the marks and the window shows or hides itself to match, so a change
@@ -65,9 +90,10 @@ fn mark(rect: Rect, viewport: Rect, color: Rgba, radius: f32) -> impl IntoElemen
 }
 
 impl Render for Overlay {
-    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
         let mut view = div().relative().size_full();
-        if let Some(marks) = &self.marks {
+        let unit = super::native::unit(window);
+        if let Some(marks) = self.marks.as_ref().map(|marks| marks.in_points(unit)) {
             let accent = super::accent();
             for rect in &marks.sentence {
                 view = view.child(mark(
@@ -93,6 +119,26 @@ impl Render for Overlay {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn marks_in_physical_pixels_are_drawn_in_the_windows_points() {
+        let rect = |x: f64, y: f64, width: f64, height: f64| Rect {
+            x,
+            y,
+            width,
+            height,
+        };
+        let marks = Marks {
+            viewport: rect(300.0, 150.0, 1500.0, 900.0),
+            sentence: vec![rect(450.0, 300.0, 600.0, 45.0)],
+            word: Some(rect(600.0, 300.0, 150.0, 45.0)),
+        };
+        let points = marks.in_points(1.5);
+        assert_eq!(points.viewport, rect(200.0, 100.0, 1000.0, 600.0));
+        assert_eq!(points.sentence, [rect(300.0, 200.0, 400.0, 30.0)]);
+        assert_eq!(points.word, Some(rect(400.0, 200.0, 100.0, 30.0)));
+        assert_eq!(marks.in_points(1.0), marks);
+    }
 
     #[test]
     fn the_word_is_a_little_larger_than_its_text() {

@@ -62,6 +62,11 @@ pub fn hide(window: &Window, cx: &App) {
         .detach();
 }
 
+/// Marks are in points, which are the window's.
+pub fn unit(_: &Window) -> f64 {
+    1.0
+}
+
 /// The system accent color, as the Swift highlight uses it.
 pub fn accent() -> Option<Rgba> {
     let color =

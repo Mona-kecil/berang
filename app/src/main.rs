@@ -299,6 +299,13 @@ fn session_event(event: Event, cx: &mut App) {
             log(&format!("reading block {block}"));
             platform::macos::geometry::scroll(page, block);
         }
+        #[cfg(target_os = "windows")]
+        Event::DiscardPage => platform::windows::geometry::clear(),
+        #[cfg(target_os = "windows")]
+        Event::Scroll { page, block } => {
+            log(&format!("reading block {block}"));
+            platform::windows::geometry::scroll(page, block);
+        }
         #[cfg(target_os = "linux")]
         Event::Highlight {
             page, block, word, ..
@@ -562,11 +569,7 @@ fn main() {
         let result = (|| -> anyhow::Result<()> {
             let target = platform::windows::grab::frontmost()
                 .ok_or_else(|| anyhow::anyhow!("No other app is in front"))?;
-            platform::windows::grab::Grabber::connect()?.read(
-                &target,
-                &Gate::default(),
-                Some(&path),
-            )?;
+            platform::windows::grab::Grabber::connect()?.save(&target, &Gate::default(), &path)?;
             Ok(())
         })();
         if let Err(error) = result {

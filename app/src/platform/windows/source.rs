@@ -44,6 +44,8 @@ struct Entry<N> {
     details: Details,
     bounds: Option<Rect>,
     offscreen: bool,
+    /// The heading or link whose name this text was made from, which has the element that shows it.
+    owner: Option<NodeId>,
 }
 
 pub struct Source<N> {
@@ -114,6 +116,7 @@ impl<N: CachedNode> Source<N> {
             details,
             bounds: props.bounds,
             offscreen: props.offscreen,
+            owner: None,
         });
         if props.focused && !props.offscreen {
             self.focused = Some(id);
@@ -141,10 +144,20 @@ impl<N: CachedNode> Source<N> {
                 details: Details::default(),
                 bounds: props.bounds,
                 offscreen: props.offscreen,
+                owner: Some(id),
             });
         }
         self.entries[id as usize].info.children = children;
         Ok(id)
+    }
+
+    /// The element that shows `id`'s text: its own, or its owner's when it is a name made into text.
+    pub fn element(&self, id: NodeId) -> Option<&N> {
+        let entry = &self.entries[id as usize];
+        entry.node.as_ref().or_else(|| {
+            let owner = entry.owner?;
+            self.entries[owner as usize].node.as_ref()
+        })
     }
 
     pub fn start(&self, reading: &Reading) -> Start {

@@ -1,22 +1,28 @@
 use anyhow::{Result, ensure};
 use berang_text::page::start::{Rect, Start, StartPoint, TextRange};
-use windows::Win32::Foundation::{E_POINTER, HWND};
+use windows::Win32::Foundation::{E_POINTER, HWND, RECT};
 use windows::Win32::System::Com::{
     CLSCTX_INPROC_SERVER, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx, CoUninitialize,
+};
+use windows::Win32::System::Ole::{
+    SafeArrayAccessData, SafeArrayDestroy, SafeArrayGetLBound, SafeArrayGetUBound,
+    SafeArrayUnaccessData,
 };
 use windows::Win32::System::Variant::VARIANT;
 use windows::Win32::UI::Accessibility::*;
 use windows::core::Interface;
 
+use super::pixels;
 use super::roles::{Control, Landmark};
 use super::source::{CachedNode, Properties};
+use crate::platform::ax::layout::Measure;
 
 const MAX_TEXT: i32 = 2_000_000;
 
-struct Apartment;
+pub struct Apartment;
 
 impl Apartment {
-    fn enter() -> Result<Self> {
+    pub fn enter() -> Result<Self> {
         // This worker owns the COM apartment and does not create windows.
         unsafe { CoInitializeEx(None, COINIT_MULTITHREADED).ok()? };
         Ok(Self)
@@ -83,18 +89,36 @@ impl Automation {
     }
 }
 
+#[derive(Clone)]
 pub struct Element(IUIAutomationElement);
 
+/// A rectangle with an area, as `Properties::bounds` says.
+fn rect(value: RECT) -> Option<Rect> {
+    (value.right > value.left && value.bottom > value.top).then_some(Rect {
+        x: value.left.into(),
+        y: value.top.into(),
+        width: f64::from(value.right) - f64::from(value.left),
+        height: f64::from(value.bottom) - f64::from(value.top),
+    })
+}
+
 impl Element {
+    /// Where the element is on screen now, in physical pixels.
+    pub fn bounds(&self) -> Option<Rect> {
+        unsafe { self.0.CurrentBoundingRectangle() }
+            .ok()
+            .and_then(rect)
+    }
+
+    pub fn text_pattern(&self) -> Option<IUIAutomationTextPattern> {
+        unsafe { self.0.GetCurrentPatternAs(UIA_TextPatternId).ok() }
+    }
+
     fn cached<T: for<'a> TryFrom<&'a VARIANT> + Default>(&self, property: UIA_PROPERTY_ID) -> T {
         unsafe { self.0.GetCachedPropertyValue(property) }
             .ok()
             .and_then(|value| T::try_from(&value).ok())
             .unwrap_or_default()
-    }
-
-    fn text_pattern(&self) -> Option<IUIAutomationTextPattern> {
-        unsafe { self.0.GetCurrentPatternAs(UIA_TextPatternId).ok() }
     }
 }
 
@@ -183,14 +207,7 @@ impl CachedNode for Element {
                 },
                 name: self.0.CachedName().unwrap_or_default().to_string(),
                 classes,
-                bounds: self.0.CachedBoundingRectangle().ok().and_then(|rect| {
-                    (rect.right > rect.left && rect.bottom > rect.top).then_some(Rect {
-                        x: rect.left.into(),
-                        y: rect.top.into(),
-                        width: f64::from(rect.right) - f64::from(rect.left),
-                        height: f64::from(rect.bottom) - f64::from(rect.top),
-                    })
-                }),
+                bounds: self.0.CachedBoundingRectangle().ok().and_then(rect),
                 offscreen,
                 focused: self
                     .0
@@ -328,5 +345,105 @@ impl CachedNode for Element {
                 .unwrap_or_default()
                 .max(0) as u32
         }
+    }
+}
+
+/// One run of a block, as UI Automation can say where its text is drawn. A browser's text is in nodes that the
+/// document's text pattern gives a range for. An editor's is one range, the whole text, and the run's offsets are
+/// into it. A window with no text pattern says only where the run's element is.
+pub struct Piece {
+    element: Option<Element>,
+    pattern: Option<IUIAutomationTextPattern>,
+    whole: bool,
+}
+
+impl Piece {
+    pub fn new(
+        element: Option<&Element>,
+        pattern: Option<&IUIAutomationTextPattern>,
+        whole: bool,
+    ) -> Self {
+        Self {
+            element: element.cloned(),
+            pattern: pattern.cloned(),
+            whole,
+        }
+    }
+
+    /// The `length` characters from `location` characters into the piece's text. UI Automation moves a range
+    /// only by units, so the range is made empty at its start, and then its ends are moved there. A move that
+    /// stops short means the text isn't where the page was read, so there is no range.
+    fn range(&self, location: u32, length: u32) -> Option<IUIAutomationTextRange> {
+        let pattern = self.pattern.as_ref()?;
+        let from = i32::try_from(location).ok()?;
+        let to = i32::try_from(location.checked_add(length)?).ok()?;
+        let (start, end) = (TextPatternRangeEndpoint_Start, TextPatternRangeEndpoint_End);
+        unsafe {
+            let range = if self.whole {
+                pattern.DocumentRange()
+            } else {
+                pattern.RangeFromChild(&self.element.as_ref()?.0)
+            }
+            .ok()?;
+            range.MoveEndpointByRange(end, &range, start).ok()?;
+            let moved = range.MoveEndpointByUnit(end, TextUnit_Character, to).ok()?;
+            if moved != to {
+                return None;
+            }
+            if from > 0 {
+                let moved = range
+                    .MoveEndpointByUnit(start, TextUnit_Character, from)
+                    .ok()?;
+                if moved != from {
+                    return None;
+                }
+            }
+            Some(range)
+        }
+    }
+
+    /// Asks the app to scroll the text at `location` to the top of its view.
+    pub fn scroll_to(&self, location: u32) {
+        if let Some(range) = self.range(location, 1) {
+            let _ = unsafe { range.ScrollIntoView(true) };
+        }
+    }
+}
+
+impl Measure for Piece {
+    fn bounds_for_range(&self, location: u32, length: u32) -> Option<Rect> {
+        if length == 0 {
+            return None;
+        }
+        pixels::bounds(&rectangles(&self.range(location, length)?))
+    }
+
+    fn frame(&self) -> Option<Rect> {
+        self.element.as_ref()?.bounds()
+    }
+}
+
+/// `GetBoundingRectangles` fills a SAFEARRAY of doubles: `left, top, width, height` for each line of the range.
+fn rectangles(range: &IUIAutomationTextRange) -> Vec<f64> {
+    unsafe {
+        let Ok(array) = range.GetBoundingRectangles() else {
+            return Vec::new();
+        };
+        if array.is_null() {
+            return Vec::new();
+        }
+        let values = (|| {
+            let lower = SafeArrayGetLBound(array, 1).ok()?;
+            let upper = SafeArrayGetUBound(array, 1).ok()?;
+            let count = usize::try_from(upper.checked_sub(lower)?.checked_add(1)?).ok()?;
+            let mut data = std::ptr::null_mut();
+            SafeArrayAccessData(array, &mut data).ok()?;
+            // SAFETY: the array holds `count` doubles, and stays locked until it is unaccessed.
+            let values = std::slice::from_raw_parts(data.cast::<f64>(), count).to_vec();
+            let _ = SafeArrayUnaccessData(array);
+            Some(values)
+        })();
+        let _ = SafeArrayDestroy(array);
+        values.unwrap_or_default()
     }
 }
