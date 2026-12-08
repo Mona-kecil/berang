@@ -64,6 +64,9 @@ pub enum Command {
     ReadShortcut,
     #[cfg(any(target_os = "linux", target_os = "macos"))]
     ReadScreenArea,
+    /// The tray's Update to item.
+    #[cfg(target_os = "macos")]
+    Update,
     PlayPause,
     Stop,
     ShowWindow,
@@ -107,6 +110,8 @@ pub fn run(command: Command, cx: &mut App) {
             learn_tip(Tip::Area, cx);
             send(SessionCommand::OpenArea, cx);
         }
+        #[cfg(target_os = "macos")]
+        Command::Update => platform::macos::updater::check(cx),
         Command::PlayPause => send(SessionCommand::PlayPause, cx),
         Command::Stop => send(SessionCommand::Stop, cx),
         Command::ShowWindow => main_window::show(cx),
@@ -462,7 +467,7 @@ fn main() {
     let mut log_file = None;
     let mut open_window = false;
     #[cfg(all(target_os = "macos", debug_assertions))]
-    let (mut read_after, mut area_after, mut stage) = (None, None, None);
+    let (mut read_after, mut area_after, mut update_after, mut stage) = (None, None, None, None);
     #[cfg(target_os = "linux")]
     let (mut send_read, mut shortcut) = (false, platform::linux::shortcut::DEFAULT_TRIGGER.into());
     #[cfg(any(target_os = "linux", target_os = "windows"))]
@@ -494,6 +499,14 @@ fn main() {
             #[cfg(all(target_os = "macos", debug_assertions))]
             "--area-after" => {
                 area_after = args
+                    .next()
+                    .and_then(|seconds| seconds.parse::<f64>().ok())
+                    .map(std::time::Duration::from_secs_f64);
+            }
+            // Chooses the tray's Update to item after a delay.
+            #[cfg(all(target_os = "macos", debug_assertions))]
+            "--update-after" => {
+                update_after = args
                     .next()
                     .and_then(|seconds| seconds.parse::<f64>().ok())
                     .map(std::time::Duration::from_secs_f64);
@@ -600,6 +613,8 @@ fn main() {
             tray::install(cx);
             #[cfg(target_os = "macos")]
             platform::macos::shortcuts::observe(presses, cx);
+            #[cfg(target_os = "macos")]
+            platform::macos::updater::start(cx);
             #[cfg(target_os = "linux")]
             platform::linux::shortcut::install(cx, instance, shortcut);
             if open_window {
@@ -620,6 +635,14 @@ fn main() {
                 cx.spawn(async move |cx| {
                     cx.background_executor().timer(delay).await;
                     cx.update(|cx| run(Command::ReadScreenArea, cx));
+                })
+                .detach();
+            }
+            #[cfg(all(target_os = "macos", debug_assertions))]
+            if let Some(delay) = update_after {
+                cx.spawn(async move |cx| {
+                    cx.background_executor().timer(delay).await;
+                    cx.update(|cx| run(Command::Update, cx));
                 })
                 .detach();
             }

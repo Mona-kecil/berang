@@ -6,6 +6,11 @@
 \* if its EdDSA signature and code signature check out. The new build replaces the app when you choose Install and
 \* Relaunch, or when you quit.
 \*
+\* A check Berang makes on its own never opens a window over your work. When Berang isn't the app in front, the
+\* menu bar icon shows a dot and its menu offers the update, and Sparkle's window opens when you choose it.
+\* GentleReminders holds the window back. ClearBadge takes the dot away once you look at the update or the offer
+\* ends.
+\*
 \* Quitting or relaunching cuts any engine download short. An engine that appears installed must be whole, so
 \* it can read and the Voices window can still offer the download after an interruption.
 \*
@@ -15,7 +20,8 @@
 \* SerializePhononInstall holds the staging lock from the first write through publication.
 \* Check: java -cp tla2tools.jar tlc2.TLC -config Update.cfg Update.tla
 EXTENDS Naturals, Sequences
-CONSTANTS KittenPublishWhole, PocketPublishWhole, PublishPhononAtomically, VerifyPhononDownload, SerializePhononInstall
+CONSTANTS KittenPublishWhole, PocketPublishWhole, PublishPhononAtomically, VerifyPhononDownload, SerializePhononInstall,
+          GentleReminders, ClearBadge
 
 Engines == {"kitten", "pocket", "phonon"}
 \* What an engine's install writes, in order.
@@ -27,8 +33,10 @@ Proof(e) ==
     CASE e = "kitten" -> IF KittenPublishWhole THEN Len(Steps(e)) ELSE 1
       [] e = "pocket" -> IF PocketPublishWhole THEN Len(Steps(e)) ELSE 1
 
-VARIABLES running, reading, written, fetching, version, feed, updater, archive, installedFrom, automatic, staged, published
-vars == <<running, reading, written, fetching, version, feed, updater, archive, installedFrom, automatic, staged, published>>
+\* What shows of an update that waits: Sparkle's window, the dot and menu item, whether you asked for it by choosing
+\* a check or the menu item, and whether Berang is the app in front.
+VARIABLES running, reading, written, fetching, version, feed, updater, archive, installedFrom, automatic, staged, published, reminder
+vars == <<running, reading, written, fetching, version, feed, updater, archive, installedFrom, automatic, staged, published, reminder>>
 
 Installed(e) == IF e = "phonon" THEN published # "none" ELSE written[e] >= Proof(e)
 Whole(e) == IF e = "phonon" THEN published = "verified" ELSE written[e] = Len(Steps(e))
@@ -39,16 +47,17 @@ Init ==
     /\ staged = "none" /\ published = "none"
     /\ version = 1 /\ feed \in 1..2
     /\ updater = "idle" /\ archive = "none" /\ installedFrom = "release" /\ automatic = FALSE
+    /\ reminder \in [window : {FALSE}, badge : {FALSE}, asked : {FALSE}, front : BOOLEAN]
 
 \* Reading needs a whole engine. An engine that only looks installed fails to load and reads nothing.
 YouRead ==
     /\ running /\ ~reading /\ \E e \in Engines : Whole(e)
     /\ reading' = TRUE
-    /\ UNCHANGED <<running, written, fetching, version, feed, updater, archive, installedFrom, automatic, staged, published>>
+    /\ UNCHANGED <<running, written, fetching, version, feed, updater, archive, installedFrom, automatic, staged, published, reminder>>
 
 YouStop ==
     /\ reading /\ reading' = FALSE
-    /\ UNCHANGED <<running, written, fetching, version, feed, updater, archive, installedFrom, automatic, staged, published>>
+    /\ UNCHANGED <<running, written, fetching, version, feed, updater, archive, installedFrom, automatic, staged, published, reminder>>
 
 \* The Voices window offers Download for an engine that isn't installed, one download at a time.
 YouDownload ==
@@ -57,74 +66,102 @@ YouDownload ==
         /\ fetching' = e
         /\ written' = IF e = "phonon" THEN written ELSE [written EXCEPT ![e] = 0]
         /\ staged' = IF e = "phonon" THEN "none" ELSE staged
-        /\ UNCHANGED <<running, reading, version, feed, updater, archive, installedFrom, automatic, published>>
+        /\ UNCHANGED <<running, reading, version, feed, updater, archive, installedFrom, automatic, published, reminder>>
 
 FileArrives ==
     /\ fetching \in Engines \ {"phonon"}
     /\ written' = [written EXCEPT ![fetching] = @ + 1]
     /\ fetching' = IF written[fetching] + 1 = Len(Steps(fetching)) THEN "none" ELSE fetching
-    /\ UNCHANGED <<running, reading, version, feed, updater, archive, installedFrom, automatic, staged, published>>
+    /\ UNCHANGED <<running, reading, version, feed, updater, archive, installedFrom, automatic, staged, published, reminder>>
 
 PhononStartsWriting ==
     /\ fetching = "phonon" /\ staged = "none" /\ staged' = "partial"
     /\ published' = IF PublishPhononAtomically THEN published ELSE "partial"
-    /\ UNCHANGED <<running, reading, written, fetching, version, feed, updater, archive, installedFrom, automatic>>
+    /\ UNCHANGED <<running, reading, written, fetching, version, feed, updater, archive, installedFrom, automatic, reminder>>
 
 PhononFinishesWriting ==
     /\ fetching = "phonon" /\ staged = "partial" /\ staged' \in {"verified", "corrupt"}
-    /\ UNCHANGED <<running, reading, written, fetching, version, feed, updater, archive, installedFrom, automatic, published>>
+    /\ UNCHANGED <<running, reading, written, fetching, version, feed, updater, archive, installedFrom, automatic, published, reminder>>
 
 \* A second installer can overwrite files in the shared staging directory after verification.
 AnotherPhononWriter ==
     /\ ~SerializePhononInstall /\ fetching = "phonon" /\ staged = "verified" /\ staged' = "overwritten"
-    /\ UNCHANGED <<running, reading, written, fetching, version, feed, updater, archive, installedFrom, automatic, published>>
+    /\ UNCHANGED <<running, reading, written, fetching, version, feed, updater, archive, installedFrom, automatic, published, reminder>>
 
 PhononPublishes ==
     /\ fetching = "phonon" /\ staged \in {"verified", "corrupt", "overwritten"}
     /\ published' = IF VerifyPhononDownload /\ staged = "corrupt" THEN published ELSE staged
     /\ fetching' = "none" /\ staged' = "none"
-    /\ UNCHANGED <<running, reading, written, version, feed, updater, archive, installedFrom, automatic>>
+    /\ UNCHANGED <<running, reading, written, version, feed, updater, archive, installedFrom, automatic, reminder>>
 
 \* A newer build may be published at any time.
 NewRelease ==
     /\ feed < 3 /\ feed' = feed + 1
-    /\ UNCHANGED <<running, reading, written, fetching, version, updater, archive, installedFrom, automatic, staged, published>>
+    /\ UNCHANGED <<running, reading, written, fetching, version, updater, archive, installedFrom, automatic, staged, published, reminder>>
 
-\* Sparkle checks once a day or when you choose Check for Updates; during an update, asking again shows it.
+\* Berang comes to the front or goes behind another app.
+YouSwitchApps ==
+    /\ running /\ reminder' = [reminder EXCEPT !.front = ~@]
+    /\ UNCHANGED <<running, reading, written, fetching, version, feed, updater, archive, installedFrom, automatic, staged, published>>
+
+\* Sparkle checks once a day on its own, so nothing was asked for.
 Check ==
     /\ running /\ updater = "idle" /\ updater' = "checking"
+    /\ reminder' = [reminder EXCEPT !.asked = FALSE]
     /\ UNCHANGED <<running, reading, written, fetching, version, feed, archive, installedFrom, automatic, staged, published>>
 
+\* Check for Updates brings Berang to the front.
+YouCheck ==
+    /\ running /\ updater = "idle" /\ updater' = "checking"
+    /\ reminder' = [reminder EXCEPT !.asked = TRUE, !.front = TRUE]
+    /\ UNCHANGED <<running, reading, written, fetching, version, feed, archive, installedFrom, automatic, staged, published>>
+
+\* A newer build opens Sparkle's window when you asked or Berang is in front. Otherwise the dot and menu item wait for you.
 FeedAnswers ==
     /\ updater = "checking"
     /\ updater' = IF feed <= version THEN "idle" ELSE IF automatic THEN "downloading" ELSE "offered"
+    /\ reminder' = IF updater' # "offered" THEN reminder
+                   ELSE IF ~GentleReminders \/ reminder.asked \/ reminder.front
+                   THEN [reminder EXCEPT !.window = TRUE]
+                   ELSE [reminder EXCEPT !.badge = TRUE]
     /\ UNCHANGED <<running, reading, written, fetching, version, feed, archive, installedFrom, automatic, staged, published>>
 
+\* Choosing the menu item brings Berang to the front and opens Sparkle's window. Looking at the update takes the dot away.
+YouOpenUpdate ==
+    /\ running /\ updater = "offered" /\ reminder.badge
+    /\ reminder' = [reminder EXCEPT !.window = TRUE, !.asked = TRUE, !.front = TRUE,
+                                    !.badge = IF ClearBadge THEN FALSE ELSE @]
+    /\ UNCHANGED <<running, reading, written, fetching, version, feed, updater, archive, installedFrom, automatic, staged, published>>
+
+\* Remind Me Later, or closing the window, ends the offer and takes the dot away.
 YouSayLater ==
-    /\ updater = "offered" /\ updater' = "idle"
+    /\ updater = "offered" /\ reminder.window /\ updater' = "idle"
+    /\ reminder' = [reminder EXCEPT !.window = FALSE, !.badge = IF ClearBadge THEN FALSE ELSE @]
     /\ UNCHANGED <<running, reading, written, fetching, version, feed, archive, installedFrom, automatic, staged, published>>
 
 \* Install Update, optionally ticking "Automatically download and install updates in the future".
 YouInstall ==
-    /\ updater = "offered" /\ updater' = "downloading" /\ automatic' \in BOOLEAN
-    /\ UNCHANGED <<running, reading, written, fetching, version, feed, archive, installedFrom, staged, published>>
+    /\ updater = "offered" /\ reminder.window /\ updater' = "downloading" /\ automatic' \in BOOLEAN
+    /\ UNCHANGED <<running, reading, written, fetching, version, feed, archive, installedFrom, staged, published, reminder>>
 
 \* Whoever serves the download may serve a changed one.
 ArchiveArrives ==
     /\ updater = "downloading" /\ updater' = "verifying"
     /\ archive' \in {"signed", "tampered"}
-    /\ UNCHANGED <<running, reading, written, fetching, version, feed, installedFrom, automatic, staged, published>>
+    /\ UNCHANGED <<running, reading, written, fetching, version, feed, installedFrom, automatic, staged, published, reminder>>
 
 \* Sparkle keeps an update only if both signatures check out, and otherwise shows an error.
 Verify ==
     /\ updater = "verifying"
     /\ updater' = IF archive = "signed" THEN "ready" ELSE "idle"
     /\ archive' = IF archive = "signed" THEN archive ELSE "none"
+    /\ reminder' = IF archive = "signed" THEN reminder ELSE [reminder EXCEPT !.window = FALSE]
     /\ UNCHANGED <<running, reading, written, fetching, version, feed, installedFrom, automatic, staged, published>>
 
 Install ==
     /\ version' = feed /\ installedFrom' = archive
     /\ updater' = "idle" /\ archive' = "none"
+    /\ reminder' = [reminder EXCEPT !.window = FALSE, !.badge = FALSE, !.asked = FALSE]
 
 \* Install and Relaunch: Berang quits, the new build replaces it, and it opens again.
 YouRelaunch ==
@@ -132,18 +169,21 @@ YouRelaunch ==
     /\ reading' = FALSE /\ fetching' = "none"
     /\ UNCHANGED <<running, written, feed, automatic, staged, published>>
 
-\* Quitting installs an update that is ready.
+\* Quitting installs an update that is ready, and ends what was showing.
 YouQuit ==
     /\ running /\ running' = FALSE /\ reading' = FALSE /\ fetching' = "none"
-    /\ IF updater = "ready" THEN Install ELSE updater' = "idle" /\ archive' = "none" /\ UNCHANGED <<version, installedFrom>>
+    /\ IF updater = "ready" THEN Install
+       ELSE updater' = "idle" /\ archive' = "none" /\ UNCHANGED <<version, installedFrom>>
+            /\ reminder' = [reminder EXCEPT !.window = FALSE, !.badge = FALSE, !.asked = FALSE]
     /\ UNCHANGED <<written, feed, automatic, staged, published>>
 
 YouOpen ==
     /\ ~running /\ running' = TRUE
-    /\ UNCHANGED <<reading, written, fetching, version, feed, updater, archive, installedFrom, automatic, staged, published>>
+    /\ UNCHANGED <<reading, written, fetching, version, feed, updater, archive, installedFrom, automatic, staged, published, reminder>>
 
 Next ==
-    \/ YouRead \/ YouStop \/ YouDownload \/ FileArrives \/ NewRelease \/ Check \/ FeedAnswers \/ YouSayLater
+    \/ YouRead \/ YouStop \/ YouDownload \/ FileArrives \/ NewRelease \/ Check \/ YouCheck \/ FeedAnswers \/ YouSayLater
+    \/ YouSwitchApps \/ YouOpenUpdate
     \/ PhononStartsWriting \/ PhononFinishesWriting \/ AnotherPhononWriter \/ PhononPublishes
     \/ YouInstall \/ ArchiveArrives \/ Verify \/ YouRelaunch \/ YouQuit \/ YouOpen
 
@@ -156,6 +196,10 @@ PocketVisibleMeansWhole == Installed("pocket") => Whole("pocket")
 OnlySignedBuilds == installedFrom \in {"release", "signed"}
 \* An update never goes back to an older build.
 NeverOlder == [][version' >= version]_version
+\* The dot and menu item show only while an update waits for you to look at it.
+BadgeMeansWaiting == reminder.badge => updater = "offered" /\ ~reminder.window
+\* A window opens over what you're doing only when you asked for it or Berang is already in front.
+OpensOnlyForYou == [][~reminder.window /\ reminder.window' => reminder.asked' \/ reminder.front']_vars
 \* Only you stop the reading: by pressing stop, quitting, or choosing to relaunch.
 OnlyYouStopReading == [][reading /\ ~reading' => YouStop \/ YouQuit \/ YouRelaunch]_vars
 ====

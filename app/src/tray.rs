@@ -1,7 +1,8 @@
 //! The tray icon and its menu, the same items as the Mac menu bar's: what is being read, Read This Page (Pause or
 //! Resume while reading), Stop, Open Berang, and Quit Berang.
 //!
-//! Read Screen Area is on Linux and the Mac, and Update to is left out until the app has an updater.
+//! Read Screen Area is on Linux and the Mac. Update to, and a dot on the icon, appear while the Mac's updater has an
+//! update waiting for you (`set_update`).
 //!
 //! Mac and Windows use tray-icon's native backends. Linux uses its `ksni` backend, which speaks
 //! StatusNotifierItem over D-Bus on its own thread, so GPUI needs no GTK loop.
@@ -14,6 +15,8 @@ use gpui::{App, Global};
 use tray_icon::menu::{Menu, MenuEvent, MenuItem, PredefinedMenuItem};
 use tray_icon::{Icon, TrayIcon, TrayIconBuilder};
 
+#[cfg(target_os = "macos")]
+use crate::platform::update;
 use crate::{Command, log};
 
 #[cfg(target_os = "windows")]
@@ -24,6 +27,8 @@ use tray_icon::{MouseButton, MouseButtonState, TrayIconEvent};
 struct State {
     status: Status,
     reading: Option<Reading>,
+    /// The version an update waits with.
+    update: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -34,11 +39,15 @@ struct Reading {
 }
 
 impl State {
-    fn new(snapshot: Option<&Snapshot>) -> Self {
+    fn new(snapshot: Option<&Snapshot>, update: Option<String>) -> Self {
         let Some(snapshot) = snapshot else {
-            return Self::default();
+            return Self {
+                update,
+                ..Self::default()
+            };
         };
         Self {
+            update,
             status: snapshot.status,
             reading: snapshot.reading.as_ref().map(|reading| Reading {
                 title: reading.title.clone(),
@@ -68,6 +77,8 @@ enum Item {
     Stop,
     #[cfg(any(target_os = "linux", target_os = "macos"))]
     Area,
+    #[cfg(target_os = "macos")]
+    Update,
     Open,
     Quit,
 }
@@ -80,6 +91,8 @@ impl Item {
             Self::Stop => "stop",
             #[cfg(any(target_os = "linux", target_os = "macos"))]
             Self::Area => "area",
+            #[cfg(target_os = "macos")]
+            Self::Update => "update",
             Self::Open => "open",
             Self::Quit => "quit",
         }
@@ -149,16 +162,37 @@ fn entries(state: &State) -> Vec<Entry> {
         entries.push(item(Item::Stop, "Stop", true));
     }
     entries.push(Entry::Separator);
+    #[cfg(target_os = "macos")]
+    if let Some(version) = &state.update {
+        entries.push(item(Item::Update, update::label(version), true));
+    }
     entries.push(item(Item::Open, "Open Berang", true));
     entries.push(item(Item::Quit, "Quit Berang", true));
     entries
 }
 
-/// What the menu shows: the entries, and the shortcut that reads, when one is registered.
+/// What the menu shows: the entries, the shortcut that reads when one is registered, and whether the icon wears a
+/// dot because something waits for you.
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct Layout {
     entries: Vec<Entry>,
     shortcut: Option<String>,
+    dot: bool,
+}
+
+impl Layout {
+    /// The menu's labels, for the log, so a run started with `open` shows what the menu offers.
+    fn describe(&self) -> String {
+        let labels: Vec<_> = self
+            .entries
+            .iter()
+            .map(|entry| match entry {
+                Entry::Item { label, .. } => label.as_str(),
+                Entry::Separator => "-",
+            })
+            .collect();
+        format!("{labels:?} dot={}", self.dot)
+    }
 }
 
 /// Mac and Windows draw an accelerator beside the label. Linux's StatusNotifierItem menu can't, so the label carries it.
@@ -193,6 +227,8 @@ struct Tray {
     layout: Layout,
     /// Whether Read This Page pauses or resumes, for the menu thread, which can't see the session.
     toggles: Arc<AtomicBool>,
+    /// The version an update waits with.
+    update: Option<String>,
 }
 
 impl Global for Tray {}
@@ -205,10 +241,31 @@ impl Tray {
         match build(&layout) {
             Ok(menu) => {
                 self.icon.set_menu(Some(Box::new(menu)));
+                if layout.dot != self.layout.dot {
+                    self.show_dot(layout.dot);
+                    log(&format!("tray menu {}", layout.describe()));
+                }
                 self.layout = layout;
             }
             Err(error) => log(&format!("tray menu: {error}")),
         }
+    }
+
+    /// The Mac draws the icon as a template, so the menu bar colors it. Windows and Linux keep it black.
+    fn show_dot(&self, dot: bool) {
+        #[cfg(target_os = "macos")]
+        let result = self.icon.set_icon_templated(Some(icon(dot)));
+        #[cfg(not(target_os = "macos"))]
+        let result = self.icon.set_icon(Some(icon(dot)));
+        if let Err(error) = result {
+            log(&format!("tray icon: {error}"));
+        }
+        let name = if dot {
+            "Berang, needs attention"
+        } else {
+            "Berang"
+        };
+        let _ = self.icon.set_tooltip(Some(name));
     }
 }
 
@@ -217,14 +274,28 @@ pub fn refresh(cx: &mut App) {
     if !cx.has_global::<Tray>() {
         return;
     }
-    let state = State::new(crate::snapshot(cx));
+    let waiting = cx.global::<Tray>().update.clone();
+    let state = State::new(crate::snapshot(cx), waiting);
     let tray = cx.global_mut::<Tray>();
     tray.toggles.store(state.active(), Ordering::Relaxed);
     let layout = Layout {
         entries: entries(&state),
         shortcut: tray.layout.shortcut.clone(),
+        dot: state.update.is_some(),
     };
     tray.show(layout);
+}
+
+/// The hook for the updater: the version an update waits with, or `None` once you've looked at it or it is gone.
+/// The menu offers Update to that version, and the icon wears a dot.
+#[cfg(target_os = "macos")]
+pub fn set_update(version: Option<String>, cx: &mut App) {
+    if !cx.has_global::<Tray>() {
+        return;
+    }
+    log(&format!("update waiting: {version:?}"));
+    cx.global_mut::<Tray>().update = version;
+    refresh(cx);
 }
 
 /// The hook for shortcut registration: the keys that read, such as `Alt+Escape`, or `None` when none works.
@@ -235,30 +306,42 @@ pub fn set_shortcut(keys: Option<String>, cx: &mut App) {
     }
     let tray = cx.global_mut::<Tray>();
     let layout = Layout {
-        entries: tray.layout.entries.clone(),
         shortcut: keys,
+        ..tray.layout.clone()
     };
     tray.show(layout);
 }
 
-/// A 32 x 32 filled circle, black on clear, so a Mac template icon follows the menu bar.
-fn icon() -> Icon {
-    const N: u32 = 32;
-    let mut rgba = Vec::with_capacity((N * N * 4) as usize);
-    for y in 0..N {
-        for x in 0..N {
-            let (dx, dy) = (x as f32 - 15.5, y as f32 - 15.5);
-            let inside = dx * dx + dy * dy <= 13.0 * 13.0;
-            rgba.extend_from_slice(&[0, 0, 0, if inside { 255 } else { 0 }]);
+const HEIGHT: u32 = 32;
+
+/// A 32 x 32 filled circle, black on clear, so a Mac template icon follows the menu bar. With a dot, the bitmap is
+/// wider, and a small circle sits apart from the first at its top right. Returns the RGBA bytes and the width.
+fn bitmap(dot: bool) -> (Vec<u8>, u32) {
+    let width = if dot { HEIGHT + 12 } else { HEIGHT };
+    let mut rgba = Vec::with_capacity((width * HEIGHT * 4) as usize);
+    for y in 0..HEIGHT {
+        for x in 0..width {
+            let (px, py) = (x as f32, y as f32);
+            let (dx, dy) = (px - 15.5, py - 15.5);
+            let in_circle = dx * dx + dy * dy <= 13.0 * 13.0;
+            let (dx, dy) = (px - 37.5, py - 6.5);
+            let in_dot = dot && dx * dx + dy * dy <= 5.5 * 5.5;
+            rgba.extend_from_slice(&[0, 0, 0, if in_circle || in_dot { 255 } else { 0 }]);
         }
     }
-    Icon::from_rgba(rgba, N, N).expect("32 x 32 RGBA is a valid icon")
+    (rgba, width)
+}
+
+fn icon(dot: bool) -> Icon {
+    let (rgba, width) = bitmap(dot);
+    Icon::from_rgba(rgba, width, HEIGHT).expect("a filled RGBA bitmap is a valid icon")
 }
 
 pub fn install(cx: &mut App) {
     let layout = Layout {
-        entries: entries(&State::new(crate::snapshot(cx))),
+        entries: entries(&State::new(crate::snapshot(cx), None)),
         shortcut: None,
+        dot: false,
     };
     let menu = match build(&layout) {
         Ok(menu) => menu,
@@ -305,6 +388,8 @@ pub fn install(cx: &mut App) {
             id if id == Item::Stop.id() => Command::Stop,
             #[cfg(any(target_os = "linux", target_os = "macos"))]
             id if id == Item::Area.id() => Command::ReadScreenArea,
+            #[cfg(target_os = "macos")]
+            id if id == Item::Update.id() => Command::Update,
             id if id == Item::Open.id() => Command::ShowWindow,
             id if id == Item::Quit.id() => Command::Quit,
             _ => return,
@@ -322,9 +407,9 @@ pub fn install(cx: &mut App) {
         .with_menu(Box::new(menu))
         .with_tooltip("Berang");
     #[cfg(target_os = "macos")]
-    let builder = builder.with_icon_templated(icon());
+    let builder = builder.with_icon_templated(icon(false));
     #[cfg(not(target_os = "macos"))]
-    let builder = builder.with_icon(icon());
+    let builder = builder.with_icon(icon(false));
 
     match builder.build() {
         Ok(icon) => {
@@ -332,6 +417,7 @@ pub fn install(cx: &mut App) {
                 icon,
                 layout,
                 toggles,
+                update: None,
             });
             log("tray installed");
         }
@@ -386,6 +472,7 @@ mod tests {
             let state = State {
                 status,
                 reading: None,
+                update: None,
             };
             assert_eq!(
                 labels(&state),
@@ -400,6 +487,7 @@ mod tests {
         let state = State {
             status: Status::Playing,
             reading: reading("Moby Dick", Some(42)),
+            update: None,
         };
         assert_eq!(
             labels(&state),
@@ -419,6 +507,7 @@ mod tests {
         let state = State {
             status: Status::Paused,
             reading: reading("A page", None),
+            update: None,
         };
         assert_eq!(
             labels(&state),
@@ -438,6 +527,7 @@ mod tests {
         let state = State {
             status: Status::Playing,
             reading: reading("x", None),
+            update: None,
         };
         for entry in entries(&state) {
             if let Entry::Item { item, enabled, .. } = entry {
@@ -451,6 +541,7 @@ mod tests {
         let state = State {
             status: Status::Playing,
             reading: reading("Tom & Jerry", None),
+            update: None,
         };
         assert_eq!(labels(&state)[0], "Reading: Tom && Jerry");
     }
@@ -460,8 +551,43 @@ mod tests {
         let state = State {
             status: Status::Playing,
             reading: None,
+            update: None,
         };
         assert_eq!(labels(&state)[..2], ["Pause", "Stop"]);
+    }
+
+    #[test]
+    #[cfg(target_os = "macos")]
+    fn a_waiting_update_adds_its_item_before_open() {
+        let state = State {
+            update: Some("0.2.0".into()),
+            ..State::default()
+        };
+        assert_eq!(
+            labels(&state),
+            [
+                "Read This Page",
+                "-",
+                "Update to 0.2.0…",
+                "Open Berang",
+                "Quit Berang"
+            ]
+        );
+        assert_eq!(labels(&State::default()).len(), 4);
+    }
+
+    #[test]
+    fn the_dot_sits_apart_from_the_circle() {
+        let alpha = |dot: bool, x: u32, y: u32| {
+            let (rgba, width) = bitmap(dot);
+            rgba[((y * width + x) * 4 + 3) as usize]
+        };
+        let (plain, width) = bitmap(false);
+        assert_eq!((plain.len(), width), (32 * 32 * 4, 32));
+        assert_eq!(bitmap(true).1, 44);
+        assert_eq!(alpha(true, 15, 15), 255);
+        assert_eq!(alpha(true, 37, 6), 255);
+        assert_eq!(alpha(true, 30, 6), 0);
     }
 
     #[test]
@@ -469,6 +595,10 @@ mod tests {
         let ids = [Item::Status, Item::Read, Item::Stop, Item::Open, Item::Quit].map(Item::id);
         #[cfg(any(target_os = "linux", target_os = "macos"))]
         assert!(!ids.contains(&Item::Area.id()));
+        #[cfg(target_os = "macos")]
+        assert!(!ids.contains(&Item::Update.id()));
+        #[cfg(target_os = "macos")]
+        assert_ne!(Item::Update.id(), Item::Area.id());
         for (index, id) in ids.iter().enumerate() {
             assert!(!ids[..index].contains(id), "{id}");
         }

@@ -485,7 +485,9 @@ highlight rectangles; screen areas (`screencapture`) and image files through Vis
 shows from a file (PDFKit, Vision); apps that draw their text (ScreenCaptureKit, Vision); Open File reads PDFs
 through PDFKit; the permission guide (`app/src/guide.rs`, `app/src/platform/guide.rs`), with Permission.tla's rules
 and a new one for a window that opens late; the global shortcuts, their Settings, and the jump to a selection
-(`app/src/shortcuts.rs`, `platform/macos/{hotkey,shortcuts}.rs`, G3). Left for later slices: Books files and Sparkle.
+(`app/src/shortcuts.rs`, `platform/macos/{hotkey,shortcuts}.rs`, G3); updates through Sparkle
+(`app/src/platform/macos/updater.rs`), with the tray's Update to item and dot, and `app/packaging/macos/build-app.sh`,
+which builds the bundle M3 will release. Left for later slices: Books files and bundling ONNX Runtime.
 
 - [ ] Waits for: G1 to G4
 - [ ] Files: `app/src/platform/mac/**` (AX through `objc2-application-services`, Vision and ScreenCaptureKit through

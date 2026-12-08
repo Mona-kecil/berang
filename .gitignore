@@ -35,3 +35,4 @@ bench/results_gpu_vs_cpu/
 spikes/kitten-rust/target/
 spikes/kitten-rust/listen/
 app/target/
+app/packaging/macos/build/
