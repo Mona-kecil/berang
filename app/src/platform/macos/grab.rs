@@ -9,7 +9,8 @@ use std::sync::OnceLock;
 use std::time::{Duration, Instant};
 
 use berang_text::page::start::{
-    BlockExtents, Rect, Selection, Start, StartPoint, text_area_start, web_start,
+    BlockExtents, Rect, Selection, Start, StartPoint, TextRange, text_area_line, text_area_start,
+    web_start,
 };
 use berang_text::page::{
     self, DocumentKind, NodeId, PageBlock, PageSource, Reading, Role, ViewportKind,
@@ -71,6 +72,8 @@ pub struct Grabbed {
     pub start: Start,
     pub address: Option<String>,
     pub geometry: PageGeometry,
+    /// The selection present when this page was captured (model/Jump.tla, Remember).
+    pub selection: Option<(u32, String)>,
 }
 
 /// Reads the focused window of `target`.
@@ -86,7 +89,7 @@ pub fn grab(target: &Target, gate: &Gate) -> Result<Grabbed, GrabError> {
         {
             return Ok(read);
         }
-        let source = Source::new(figure_names().to_vec(), gate.clone());
+        let source = Source::new_lazy(figure_names, gate.clone());
         let root = source.id_of(&window);
         let focused = app
             .element("AXFocusedUIElement")
@@ -148,13 +151,39 @@ fn grabbed(
             .collect(),
     );
     let started = Instant::now();
-    let start = start_block(reading, source, &layout, &viewport, &clip);
+    let (start, text_selection) = start_block(reading, source, &layout, &viewport, &clip);
     crate::log(&format!(
         "start={} {:?} in {:.0} ms",
         start.block,
         start.point,
         started.elapsed().as_secs_f64() * 1000.0
     ));
+    let address = address(window, &viewport);
+    let geometry = match reading.viewport_kind {
+        ViewportKind::TextArea => PageGeometry::with_version(
+            target.pid,
+            layout,
+            viewport.clone(),
+            clip,
+            source
+                .node(reading.viewport)
+                .value
+                .as_deref()
+                .map(PageGeometry::hash_version),
+        ),
+        _ => PageGeometry::new(target.pid, layout, viewport.clone(), clip),
+    };
+    let selection = match reading.viewport_kind {
+        ViewportKind::TextArea => text_selection.and_then(|(range, offsets)| {
+            (range.length > 0).then(|| {
+                let text = viewport.string("AXSelectedText")?;
+                let block = text_area_line(&offsets, range.location);
+                (!text.is_empty()).then_some((block, text))
+            })?
+        }),
+        ViewportKind::Document => geometry.selected_current(),
+        ViewportKind::Window => None,
+    };
     Grabbed {
         app: target.name.clone(),
         window: window.string("AXTitle").unwrap_or_default(),
@@ -164,8 +193,9 @@ fn grabbed(
             .map(|block| block.text.clone())
             .collect(),
         start,
-        address: address(window, &viewport),
-        geometry: PageGeometry::new(target.pid, layout, viewport, clip),
+        address,
+        geometry,
+        selection,
     }
 }
 
@@ -256,23 +286,26 @@ fn start_block(
     layout: &Layout<AxElement>,
     viewport: &AxElement,
     clip: &AxElement,
-) -> Start {
+) -> (Start, Option<(TextRange, Vec<u32>)>) {
     let screen_start = Start {
         block: 0,
         point: StartPoint::Screen,
     };
     match reading.viewport_kind {
-        ViewportKind::Window => screen_start,
+        ViewportKind::Window => (screen_start, None),
         ViewportKind::Document => {
             let Some(screen) = visible(viewport.rect("AXFrame"), clip.rect("AXFrame")) else {
-                return screen_start;
+                return (screen_start, None);
             };
             let selection = web_selection(source, viewport, &reading.blocks);
-            web_start(
-                reading.blocks.len() as u32,
-                screen,
-                selection,
-                &WebExtents { layout, screen },
+            (
+                web_start(
+                    reading.blocks.len() as u32,
+                    screen,
+                    selection,
+                    &WebExtents { layout, screen },
+                ),
+                None,
             )
         }
         ViewportKind::TextArea => {
@@ -281,11 +314,13 @@ fn start_block(
                 .iter()
                 .map(|block| block.runs.first().map_or(0, |run| run.offset))
                 .collect();
-            text_area_start(
+            let selected = viewport.range("AXSelectedTextRange");
+            let start = text_area_start(
                 &offsets,
                 viewport.range("AXVisibleCharacterRange"),
-                viewport.range("AXSelectedTextRange"),
-            )
+                selected,
+            );
+            (start, selected.map(|range| (range, offsets)))
         }
     }
 }

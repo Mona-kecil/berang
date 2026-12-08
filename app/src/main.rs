@@ -102,6 +102,8 @@ struct Shell {
     update: Option<String>,
     #[cfg(target_os = "macos")]
     shortcuts: platform::macos::shortcuts::Controller,
+    #[cfg(target_os = "macos")]
+    activity: Option<platform::macos::ReadingActivity>,
 }
 
 impl Global for Shell {}
@@ -123,7 +125,13 @@ pub fn run(command: Command, cx: &mut App) {
         #[cfg(target_os = "macos")]
         Command::Update => platform::macos::updater::check(cx),
         Command::PlayPause => send(SessionCommand::PlayPause, cx),
-        Command::Stop => send(SessionCommand::Stop, cx),
+        Command::Stop => {
+            #[cfg(target_os = "macos")]
+            {
+                cx.global_mut::<Shell>().activity = None;
+            }
+            send(SessionCommand::Stop, cx);
+        }
         Command::ShowWindow => main_window::show(cx),
         Command::Quit => {
             send(SessionCommand::Stop, cx);
@@ -140,6 +148,13 @@ fn read(
 ) {
     #[cfg(target_os = "linux")]
     let target = platform::linux::grab::frontmost().map_err(|error| format!("{error:#}"));
+    #[cfg(target_os = "macos")]
+    {
+        let shell = cx.global_mut::<Shell>();
+        if shell.activity.is_none() {
+            shell.activity = platform::macos::ReadingActivity::begin();
+        }
+    }
     #[cfg(target_os = "macos")]
     let target = platform::macos::frontmost::current()
         .ok_or_else(|| "Click the app you want to hear, then choose Read again.".to_owned());
@@ -206,6 +221,14 @@ fn session_event(event: Event, cx: &mut App) {
                 shell.tip = None;
                 shell.tip_timer = None;
                 shell.pick_tip = false;
+                #[cfg(target_os = "macos")]
+                {
+                    shell.activity = None;
+                }
+            }
+            #[cfg(target_os = "macos")]
+            if snapshot.status != Status::Idle && shell.activity.is_none() {
+                shell.activity = platform::macos::ReadingActivity::begin();
             }
             if let Some(error) = &snapshot.failure {
                 log(&format!("reading failed: {}", error.message));
@@ -478,6 +501,8 @@ fn initialize(
         update: None,
         #[cfg(target_os = "macos")]
         shortcuts,
+        #[cfg(target_os = "macos")]
+        activity: None,
     });
     #[cfg(target_os = "linux")]
     cx.set_global(layer::Layers::default());
@@ -660,6 +685,16 @@ fn main() {
         .detach();
         #[cfg(target_os = "linux")]
         platform::linux::shortcut::install(cx, instance, shortcut);
+        // Preload.tla: warm the voice, text-cleanup regexes, audio device, and trust state in the background.
+        send(SessionCommand::Preload, cx);
+        let _ = std::thread::Builder::new()
+            .name("berang-warm".into())
+            .spawn(|| {
+                berang_text::speakable::warm();
+                berang_voice::audio::warm_device();
+                #[cfg(target_os = "macos")]
+                let _ = platform::macos::grab::trusted();
+            });
         if open_window {
             run(Command::ShowWindow, cx);
         }

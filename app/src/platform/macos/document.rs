@@ -87,5 +87,6 @@ fn grabbed(
         },
         address: Some(address),
         geometry: PageGeometry::new(target.pid, layout, viewport, clip),
+        selection: None,
     }
 }

@@ -41,6 +41,16 @@ pub struct PageGeometry {
 impl PageGeometry {
     pub fn new(pid: i32, layout: Layout<AxElement>, viewport: AxElement, clip: AxElement) -> Self {
         let version = version(&viewport);
+        Self::with_version(pid, layout, viewport, clip, version)
+    }
+
+    pub fn with_version(
+        pid: i32,
+        layout: Layout<AxElement>,
+        viewport: AxElement,
+        clip: AxElement,
+        version: Option<u64>,
+    ) -> Self {
         Self {
             pid,
             layout,
@@ -50,6 +60,12 @@ impl PageGeometry {
         }
     }
 
+    pub fn hash_version(text: &str) -> u64 {
+        let mut hasher = std::collections::hash_map::DefaultHasher::new();
+        text.hash(&mut hasher);
+        hasher.finish()
+    }
+
     /// The text selected now in the page as Berang copied it: the block it starts in, and the text. The page is asked,
     /// not the window in front. A selection on a page that has changed since, by a followed link or in another tab,
     /// is in none of the copy's elements, so it is nothing too (model/Jump.tla, AskReadPage).
@@ -57,6 +73,11 @@ impl PageGeometry {
         if version(&self.viewport) != self.version {
             return None;
         }
+        self.selected_current()
+    }
+
+    /// Reads the selection without re-checking the page version, for the capture that just built this geometry.
+    pub(super) fn selected_current(&self) -> Option<(u32, String)> {
         let (block, text) = match self.viewport.string("AXRole")?.as_str() {
             "AXTextArea" => {
                 let range = self
@@ -125,9 +146,7 @@ fn version(viewport: &AxElement) -> Option<u64> {
         }
         _ => return None,
     };
-    let mut hasher = std::collections::hash_map::DefaultHasher::new();
-    text.hash(&mut hasher);
-    Some(hasher.finish())
+    Some(PageGeometry::hash_version(&text))
 }
 
 /// The page held for the session's request `id`. Set by the grabber thread, read on the main thread.

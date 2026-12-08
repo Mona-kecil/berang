@@ -45,15 +45,40 @@ struct State<E> {
     named: HashMap<u64, Vec<NodeId>>,
 }
 
+enum FigureNames {
+    #[cfg(test)]
+    Fixed(Vec<String>),
+    Lazy(fn() -> &'static [String]),
+}
+
+impl FigureNames {
+    fn as_slice(&self) -> &[String] {
+        match self {
+            #[cfg(test)]
+            Self::Fixed(names) => names,
+            Self::Lazy(load) => load(),
+        }
+    }
+}
+
 pub struct Source<E> {
     state: RefCell<State<E>>,
     /// What browsers call a figure. The word is localized, so the caller lists it.
-    figure_names: Vec<String>,
+    figure_names: FigureNames,
     gate: Gate,
 }
 
 impl<E: Element> Source<E> {
+    #[cfg(test)]
     pub fn new(figure_names: Vec<String>, gate: Gate) -> Self {
+        Self::with_figure_names(FigureNames::Fixed(figure_names), gate)
+    }
+
+    pub fn new_lazy(figure_names: fn() -> &'static [String], gate: Gate) -> Self {
+        Self::with_figure_names(FigureNames::Lazy(figure_names), gate)
+    }
+
+    fn with_figure_names(figure_names: FigureNames, gate: Gate) -> Self {
         Self {
             state: RefCell::new(State {
                 elements: Vec::new(),
@@ -128,7 +153,10 @@ impl<E: Element> PageSource for Source<E> {
     fn details(&self, id: NodeId) -> Details {
         let description = self.element(id).description();
         Details {
-            is_figure: self.figure_names.contains(&description.role_description),
+            is_figure: self
+                .figure_names
+                .as_slice()
+                .contains(&description.role_description),
             classes: description.classes,
         }
     }
