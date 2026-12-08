@@ -3,6 +3,7 @@ pub mod fallback;
 mod fetch;
 pub mod geometry;
 pub mod grab;
+mod hyprland;
 pub mod instance;
 pub mod layer;
 pub mod notice;

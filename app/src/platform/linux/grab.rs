@@ -20,7 +20,7 @@ use super::geometry::{Page, PageGeometry};
 use super::selection::{self, Mark};
 use super::source::{Extents, Source};
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, PartialEq)]
 pub struct Target {
     pub(super) pid: u32,
     pub(super) title: String,
