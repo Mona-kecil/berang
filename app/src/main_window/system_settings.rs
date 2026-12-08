@@ -1,23 +1,23 @@
 //! The Settings rows the Mac has beyond the keep-ready time: Open at login, Check for updates daily, and the version
-//! with Check now. Mirrors `SettingsPage` in BerangWindow.swift. Linux and Windows have none of them yet.
+//! with Check now. Mirrors `SettingsPage` in BerangWindow.swift. Windows has the update rows. Linux has none of them,
+//! since pacman and the AUR helpers update it.
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(any(target_os = "macos", target_os = "windows")))]
 use super::{MainWindow, Theme};
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(any(target_os = "macos", target_os = "windows")))]
 use gpui::{AnyElement, Context};
 
-#[cfg(target_os = "macos")]
-mod mac {
+#[cfg(any(target_os = "macos", target_os = "windows"))]
+mod updates {
     use gpui::{
         AnyElement, Context, FontWeight, InteractiveElement as _, IntoElement, ParentElement, Role,
-        StatefulInteractiveElement as _, Styled, div, prelude::FluentBuilder as _, px,
+        StatefulInteractiveElement as _, Styled, div, px,
     };
 
     use crate::main_window::settings::{row, row_label};
     use crate::main_window::{ButtonPress, MainWindow, Theme};
-    use crate::platform::macos::login::{self, Login};
-    use crate::platform::macos::updater;
-    use crate::{Command, run, tray};
+    use crate::platform::updater;
+    use crate::{Command, run};
 
     fn version_label(version: &str) -> impl IntoElement {
         let text = format!("Version {version}");
@@ -27,42 +27,25 @@ mod mac {
             .aria_label(text)
     }
 
-    impl MainWindow {
-        pub(in crate::main_window) fn login_row(
-            &self,
-            t: Theme,
-            cx: &mut Context<Self>,
-        ) -> Option<AnyElement> {
-            let on = self.login == Login::On;
-            let note = self.login_error.clone().or_else(|| {
-                (self.login == Login::NeedsApproval)
-                    .then(|| "Allow Berang in Login Items.".to_owned())
-            });
-            Some(
-                div()
-                    .flex()
-                    .flex_col()
-                    .gap(px(4.0))
-                    .child(
-                        row(row_label("Open at login")).child(
-                            t.switch("open-at-login", "Open at login", on).on_press(
-                                cx.listener(move |this, _, _, cx| this.set_login(!on, cx)),
-                            ),
-                        ),
-                    )
-                    .when_some(note, |column, note| column.child(t.error(note)))
-                    .into_any_element(),
-            )
-        }
+    /// The version a daily check found. Only the Mac's menu bar keeps one waiting; Windows opens its update window.
+    #[cfg(target_os = "macos")]
+    fn waiting(cx: &gpui::App) -> Option<String> {
+        crate::tray::update_waiting(cx)
+    }
 
+    #[cfg(target_os = "windows")]
+    fn waiting(_: &gpui::App) -> Option<String> {
+        None
+    }
+
+    impl MainWindow {
         pub(in crate::main_window) fn update_rows(
             &self,
             t: Theme,
             cx: &mut Context<Self>,
         ) -> Option<AnyElement> {
             let daily = updater::checks_daily(cx);
-            let waiting = tray::update_waiting(cx);
-            let action = waiting.as_ref().map_or_else(
+            let action = waiting(cx).map_or_else(
                 || "Check now".to_owned(),
                 |version| format!("Update to {version}"),
             );
@@ -92,6 +75,47 @@ mod mac {
                                 .child(action),
                         ),
                     )
+                    .into_any_element(),
+            )
+        }
+    }
+}
+
+#[cfg(target_os = "macos")]
+mod mac {
+    use gpui::{
+        AnyElement, Context, IntoElement as _, ParentElement, Styled, div,
+        prelude::FluentBuilder as _, px,
+    };
+
+    use crate::main_window::settings::{row, row_label};
+    use crate::main_window::{ButtonPress, MainWindow, Theme};
+    use crate::platform::macos::login::{self, Login};
+
+    impl MainWindow {
+        pub(in crate::main_window) fn login_row(
+            &self,
+            t: Theme,
+            cx: &mut Context<Self>,
+        ) -> Option<AnyElement> {
+            let on = self.login == Login::On;
+            let note = self.login_error.clone().or_else(|| {
+                (self.login == Login::NeedsApproval)
+                    .then(|| "Allow Berang in Login Items.".to_owned())
+            });
+            Some(
+                div()
+                    .flex()
+                    .flex_col()
+                    .gap(px(4.0))
+                    .child(
+                        row(row_label("Open at login")).child(
+                            t.switch("open-at-login", "Open at login", on).on_press(
+                                cx.listener(move |this, _, _, cx| this.set_login(!on, cx)),
+                            ),
+                        ),
+                    )
+                    .when_some(note, |column, note| column.child(t.error(note)))
                     .into_any_element(),
             )
         }
@@ -136,11 +160,18 @@ mod mac {
 }
 
 #[cfg(not(target_os = "macos"))]
-impl MainWindow {
-    pub(super) fn login_row(&self, _: Theme, _: &mut Context<Self>) -> Option<AnyElement> {
+impl super::MainWindow {
+    pub(super) fn login_row(
+        &self,
+        _: super::Theme,
+        _: &mut gpui::Context<Self>,
+    ) -> Option<gpui::AnyElement> {
         None
     }
+}
 
+#[cfg(not(any(target_os = "macos", target_os = "windows")))]
+impl MainWindow {
     pub(super) fn update_rows(&self, _: Theme, _: &mut Context<Self>) -> Option<AnyElement> {
         None
     }

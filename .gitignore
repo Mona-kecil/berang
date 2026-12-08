@@ -36,3 +36,5 @@ spikes/kitten-rust/target/
 spikes/kitten-rust/listen/
 app/target/
 app/packaging/macos/build/
+
+app/packaging/windows/build/

@@ -13,3 +13,4 @@ mod source;
 mod tests;
 #[cfg(target_os = "windows")]
 mod uia;
+pub mod updater;

@@ -34,6 +34,8 @@ pub struct Preferences {
     pub shortcuts: std::collections::BTreeMap<String, crate::shortcuts::Saved>,
     /// The Mac app has taken what the Swift app saved, once (`carry_over`).
     pub carried_over: bool,
+    /// Whether Berang checks for an update once a day. Only Windows reads it: Sparkle keeps this setting on the Mac.
+    pub check_updates_daily: bool,
 }
 
 impl Default for Preferences {
@@ -49,6 +51,7 @@ impl Default for Preferences {
             player_spots: Default::default(),
             shortcuts: Default::default(),
             carried_over: false,
+            check_updates_daily: true,
         }
     }
 }
@@ -216,5 +219,31 @@ mod tests {
         assert_eq!(default_voice(Engine::Phonon).name, "default");
         assert_eq!(default_voice(Engine::Kitten).name, "eleanor");
         assert_eq!(default_voice(Engine::Pocket).name, "alba");
+    }
+
+    /// An update replaces the program but must leave what the last build saved, whatever fields it had.
+    #[test]
+    fn settings_an_older_build_saved_load_with_the_daily_check_on() {
+        let root = tempfile::tempdir().unwrap();
+        std::fs::write(
+            root.path().join(SETTINGS),
+            br#"{"engine":"Kitten","voice":"Eleanor","speed":2.5,"keep_seconds":60,"has_read":true}"#,
+        )
+        .unwrap();
+        let data = Data::at(root.path().into(), root.path().join("Phonon"));
+        assert_eq!(data.preferences.speed, 2.5);
+        assert_eq!(data.preferences.keep_seconds, 60);
+        assert!(data.preferences.has_read);
+        assert!(data.preferences.check_updates_daily);
+    }
+
+    #[test]
+    fn turning_the_daily_check_off_is_saved() {
+        let root = tempfile::tempdir().unwrap();
+        let mut data = Data::at(root.path().into(), root.path().join("Phonon"));
+        data.preferences.check_updates_daily = false;
+        data.store_preferences();
+        let reopened = Data::at(root.path().into(), root.path().join("Phonon"));
+        assert!(!reopened.preferences.check_updates_daily);
     }
 }
