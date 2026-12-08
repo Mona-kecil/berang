@@ -69,7 +69,7 @@ pub enum Command {
     Read(Option<platform::windows::grab::Target>, Instant),
     #[cfg(target_os = "linux")]
     ReadShortcut,
-    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
     ReadScreenArea,
     /// The tray's Update to item.
     #[cfg(target_os = "macos")]
@@ -115,7 +115,7 @@ pub fn run(command: Command, cx: &mut App) {
         Command::Read(target, requested) => read(requested, false, cx, target),
         #[cfg(target_os = "linux")]
         Command::ReadShortcut => read(Instant::now(), true, cx),
-        #[cfg(any(target_os = "linux", target_os = "macos"))]
+        #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
         Command::ReadScreenArea => {
             learn_tip(Tip::Area, cx);
             send(SessionCommand::OpenArea, cx);

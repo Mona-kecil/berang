@@ -209,6 +209,10 @@ jobs:
       # `cargo test` compiles all of app/src/ (including main) and runs the tests in one pass,
       # avoiding a second full compile/link of GPUI.
       - run: cargo test --locked
+      # The Windows OCR tests skip on a runner with no OCR language. Run them again with their output, which the
+      # first pass hides, so the log says whether they ran.
+      - if: runner.os == 'Windows'
+        run: cargo test --locked windows_tests -- --nocapture
 
   aur:
     needs: changes

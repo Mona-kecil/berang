@@ -1,7 +1,7 @@
 //! The tray icon and its menu, the same items as the Mac menu bar's: what is being read, Read This Page (Pause or
 //! Resume while reading), Stop, Read a Screen Area, Open Berang, and Quit Berang.
 //!
-//! Read Screen Area is on Linux and the Mac. Update to, and a dot on the icon, appear while the Mac's updater has an
+//! Read Screen Area is on every platform. Update to, and a dot on the icon, appear while the Mac's updater has an
 //! update waiting for you (`set_update`).
 //!
 //! Mac and Windows use tray-icon's native backends. Linux uses its `ksni` backend, which speaks
@@ -75,7 +75,7 @@ enum Item {
     Status,
     Read,
     Stop,
-    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
     Area,
     #[cfg(target_os = "macos")]
     Update,
@@ -89,7 +89,7 @@ impl Item {
             Self::Status => "status",
             Self::Read => "read",
             Self::Stop => "stop",
-            #[cfg(any(target_os = "linux", target_os = "macos"))]
+            #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
             Self::Area => "area",
             #[cfg(target_os = "macos")]
             Self::Update => "update",
@@ -118,7 +118,7 @@ fn item(item: Item, label: impl Into<String>, enabled: bool) -> Entry {
 }
 
 /// The Mac menu bar's wording, and the tray's wording elsewhere.
-#[cfg(any(target_os = "linux", target_os = "macos"))]
+#[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
 const AREA: &str = if cfg!(target_os = "macos") {
     "Read a Screen Area"
 } else {
@@ -159,7 +159,7 @@ fn entries(state: &State) -> Vec<Entry> {
     if state.active() {
         entries.push(item(Item::Stop, "Stop", true));
     }
-    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
     entries.push(item(Item::Area, AREA, true));
     entries.push(Entry::Separator);
     #[cfg(target_os = "macos")]
@@ -391,7 +391,7 @@ pub fn install(cx: &mut App) {
                 }
             }
             id if id == Item::Stop.id() => Command::Stop,
-            #[cfg(any(target_os = "linux", target_os = "macos"))]
+            #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
             id if id == Item::Area.id() => Command::ReadScreenArea,
             #[cfg(target_os = "macos")]
             id if id == Item::Update.id() => Command::Update,
@@ -453,7 +453,7 @@ mod tests {
 
     /// MenuBar.swift lists Read This Page, Stop, then Read a Screen Area.
     #[test]
-    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
     fn stop_comes_before_the_screen_area_while_reading() {
         let state = State {
             status: Status::Playing,
@@ -472,7 +472,7 @@ mod tests {
     }
 
     #[test]
-    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
     fn the_screen_area_follows_read() {
         let state = State::default();
         assert_eq!(
@@ -617,7 +617,7 @@ mod tests {
     #[test]
     fn items_have_distinct_ids() {
         let ids = [Item::Status, Item::Read, Item::Stop, Item::Open, Item::Quit].map(Item::id);
-        #[cfg(any(target_os = "linux", target_os = "macos"))]
+        #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
         assert!(!ids.contains(&Item::Area.id()));
         #[cfg(target_os = "macos")]
         assert!(!ids.contains(&Item::Update.id()));

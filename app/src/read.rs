@@ -12,7 +12,7 @@ use crate::{data::Data, files, voices};
 pub(crate) enum Reply {
     Session(Box<Event>),
     Captured(u64, Result<Option<Page>, Failure>),
-    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
     Recognizing(u64),
     #[cfg(target_os = "macos")]
     AskedScreenRecording,
@@ -47,7 +47,7 @@ pub struct Reader {
     pub session: Session,
     replies: async_channel::Sender<Reply>,
     captures: std::sync::mpsc::Sender<(u64, Capture, Gate)>,
-    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
     areas: std::sync::mpsc::Sender<(u64, Gate)>,
     #[cfg(target_os = "linux")]
     ocr_root: std::path::PathBuf,
@@ -97,13 +97,13 @@ impl Reader {
         let ocr_root = data.paths.ocr.clone().expect("OCR path");
         #[cfg(target_os = "linux")]
         let areas = spawn_area_picker(ocr_root.clone(), replies.clone());
-        #[cfg(target_os = "macos")]
+        #[cfg(any(target_os = "macos", target_os = "windows"))]
         let areas = spawn_area_picker(replies.clone());
         let reader = Self {
             session,
             replies,
             captures,
-            #[cfg(any(target_os = "linux", target_os = "macos"))]
+            #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
             areas,
             #[cfg(target_os = "linux")]
             ocr_root,
@@ -127,7 +127,7 @@ impl Reader {
                     Reply::Captured(id, result) => {
                         crate::send(Command::Captured { id, result }, cx);
                     }
-                    #[cfg(any(target_os = "linux", target_os = "macos"))]
+                    #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
                     Reply::Recognizing(id) => crate::send(Command::Recognizing { id }, cx),
                     #[cfg(target_os = "macos")]
                     Reply::AskedScreenRecording => {
@@ -204,7 +204,8 @@ impl Reader {
                 };
                 self.session.send(Command::Authorized { id, result });
             }
-            #[cfg(target_os = "linux")]
+            // Windows has no switch for recording the screen, so an area needs no permission.
+            #[cfg(any(target_os = "linux", target_os = "windows"))]
             Event::Authorize {
                 id,
                 source: Source::Area,
@@ -234,7 +235,7 @@ impl Reader {
                     });
                 }
             }
-            #[cfg(any(target_os = "linux", target_os = "macos"))]
+            #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
             Event::Capture {
                 id,
                 source: Source::Area,
@@ -266,7 +267,18 @@ impl Reader {
                     } else {
                         files::parse(path)
                     };
-                    #[cfg(not(any(target_os = "linux", target_os = "macos")))]
+                    #[cfg(target_os = "windows")]
+                    let parsed = if crate::platform::windows::ocr::supports(path) {
+                        crate::platform::windows::ocr::blocks(path)
+                            .and_then(|blocks| files::file_page(path, blocks, 0))
+                    } else {
+                        files::parse(path)
+                    };
+                    #[cfg(not(any(
+                        target_os = "linux",
+                        target_os = "macos",
+                        target_os = "windows"
+                    )))]
                     let parsed = files::parse(path);
                     let result = parsed.map_err(|error| {
                         crate::log(&format!("file open failed: {error:#}"));
@@ -681,12 +693,15 @@ fn spawn_area_picker(
 }
 
 /// ScreenArea.tla, OnlyCurrentSpeaks. Picks run one at a time while the session rejects replies from an earlier
-/// request. A stopped request closes the crosshair and skips recognition.
-#[cfg(target_os = "macos")]
+/// request. A stopped request closes the crosshair (the Mac) or the picker (Windows) and skips recognition.
+#[cfg(any(target_os = "macos", target_os = "windows"))]
 fn spawn_area_picker(
     replies: async_channel::Sender<Reply>,
 ) -> std::sync::mpsc::Sender<(u64, Gate)> {
+    #[cfg(target_os = "macos")]
     use crate::platform::macos::{capture, ocr};
+    #[cfg(target_os = "windows")]
+    use crate::platform::windows::{capture, ocr};
 
     let (send, queue) = std::sync::mpsc::channel::<(u64, Gate)>();
     std::thread::spawn(move || {
@@ -702,7 +717,21 @@ fn spawn_area_picker(
                     return Ok(None);
                 }
                 let _ = replies.try_send(Reply::Recognizing(id));
-                let blocks: Vec<String> = ocr::read(image.path())
+                #[cfg(target_os = "macos")]
+                let paragraphs = ocr::read(image.path());
+                #[cfg(target_os = "windows")]
+                let paragraphs = {
+                    let started = std::time::Instant::now();
+                    let paragraphs = ocr::read_pixels(image.width, image.height, &image.bgra);
+                    crate::log(&format!(
+                        "area of {} by {} read in {:.0} ms",
+                        image.width,
+                        image.height,
+                        started.elapsed().as_secs_f64() * 1000.0
+                    ));
+                    paragraphs
+                };
+                let blocks: Vec<String> = paragraphs
                     .map_err(|error| error.to_string())?
                     .into_iter()
                     .map(|paragraph| paragraph.text)

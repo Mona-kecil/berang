@@ -125,7 +125,13 @@ impl History {
                 Tip::Jump if !(app && cfg!(target_os = "macos")) => return false,
                 Tip::Move if cfg!(target_os = "linux") => return false,
                 Tip::StartOver if !file => return false,
-                Tip::Area | Tip::Image if !cfg!(any(target_os = "linux", target_os = "macos")) => {
+                Tip::Area | Tip::Image
+                    if !cfg!(any(
+                        target_os = "linux",
+                        target_os = "macos",
+                        target_os = "windows"
+                    )) =>
+                {
                     return false;
                 }
                 _ => {}
