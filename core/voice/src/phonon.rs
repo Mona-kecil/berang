@@ -1,4 +1,5 @@
-use std::path::Path;
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
 
 use anyhow::{Context as _, Result, bail};
 use ptts::checkpoint::{Checkpoint, DEFAULT_MODEL, ResolveOptions};
@@ -86,12 +87,29 @@ pub struct InstalledPhonon {
 
 enum InstalledEngine {
     Cpu {
-        model: Phonon,
-        name: String,
-        session: Session,
+        synth: Synth,
+        /// Voice embeddings not yet registered on `synth`, loaded on demand when selected.
+        unregistered: HashMap<String, PathBuf>,
+        /// The primed voice and its session, created on `set_voice` or first `speak` so loading a
+        /// non-default voice (such as Delia) does not prime `"default"` first and throw it away.
+        session: Option<(String, Session)>,
     },
     #[cfg(target_os = "macos")]
     Legacy(LegacyPhonon),
+}
+
+impl InstalledEngine {
+    fn open_cpu_session(
+        synth: &mut Synth,
+        unregistered: &mut HashMap<String, PathBuf>,
+        voice: &str,
+    ) -> Result<Session> {
+        if let Some(path) = unregistered.get(voice) {
+            synth.add_voice_file(voice, path)?;
+            unregistered.remove(voice);
+        }
+        Ok(synth.session_default(&SpeechOptions::default().voice(voice))?)
+    }
 }
 
 impl InstalledPhonon {
@@ -108,19 +126,18 @@ impl InstalledPhonon {
 
     pub fn load(root: &Path) -> Result<Self> {
         if install::cpu_installed(root) {
-            let model = Phonon::from_checkpoint(Checkpoint::resolve(
-                install::checkpoint(root),
-                CPU_OPTIONS,
-            )?)?;
-            let name = "default".to_owned();
-            let session = model
-                .synth
-                .session_default(&SpeechOptions::default().voice(&name))?;
+            let checkpoint = Checkpoint::resolve(install::checkpoint(root), CPU_OPTIONS)?;
+            let synth = checkpoint
+                .builder(Lang::En)
+                .device(DeviceKind::Cpu)
+                .build()
+                .context("The voice won't load.")?;
+            let unregistered = checkpoint.voices.into_iter().collect();
             return Ok(Self {
                 engine: InstalledEngine::Cpu {
-                    model,
-                    name,
-                    session,
+                    synth,
+                    unregistered,
+                    session: None,
                 },
             });
         }
@@ -136,15 +153,13 @@ impl InstalledPhonon {
     pub fn set_voice(&mut self, voice: &str) -> Result<()> {
         match &mut self.engine {
             InstalledEngine::Cpu {
-                model,
-                name,
+                synth,
+                unregistered,
                 session,
             } => {
-                if name != voice {
-                    *session = model
-                        .synth
-                        .session_default(&SpeechOptions::default().voice(voice))?;
-                    *name = voice.to_owned();
+                if session.as_ref().is_none_or(|(name, _)| name != voice) {
+                    let next = InstalledEngine::open_cpu_session(synth, unregistered, voice)?;
+                    *session = Some((voice.to_owned(), next));
                 }
                 Ok(())
             }
@@ -155,7 +170,7 @@ impl InstalledPhonon {
 
     pub fn sample_rate(&self) -> u32 {
         match &self.engine {
-            InstalledEngine::Cpu { model, .. } => model.sample_rate(),
+            InstalledEngine::Cpu { synth, .. } => synth.sample_rate(),
             #[cfg(target_os = "macos")]
             InstalledEngine::Legacy(_) => 24_000,
         }
@@ -163,8 +178,20 @@ impl InstalledPhonon {
 
     pub fn speak(&mut self, text: &str, mut sink: impl FnMut(&[f32]) -> bool) -> Result<()> {
         match &mut self.engine {
-            InstalledEngine::Cpu { session, .. } => {
-                for pcm in session.stream(text).context("The voice couldn't start.")? {
+            InstalledEngine::Cpu {
+                synth,
+                unregistered,
+                session,
+            } => {
+                let active = match session {
+                    Some((_, active)) => active,
+                    None => {
+                        let next =
+                            InstalledEngine::open_cpu_session(synth, unregistered, "default")?;
+                        &mut session.insert(("default".to_owned(), next)).1
+                    }
+                };
+                for pcm in active.stream(text).context("The voice couldn't start.")? {
                     if !sink(&pcm.context("The voice stopped.")?) {
                         break;
                     }
@@ -241,6 +268,16 @@ mod tests {
         assert!(install::cpu_installed(root));
         let mut voice = InstalledPhonon::load(root).expect("the voice loads");
         assert_eq!(voice.sample_rate(), 24_000);
+        // Speaking before `set_voice` must lazily prime the default voice.
+        let mut default_samples = Vec::new();
+        voice
+            .speak("Otters are playful animals.", |pcm| {
+                default_samples.extend_from_slice(pcm);
+                true
+            })
+            .expect("default voice speaks without set_voice");
+        assert!(default_samples.iter().any(|s| s.abs() > 0.05));
+        assert!(voice.set_voice("NoSuchVoice").is_err());
         for name in InstalledPhonon::voices(root) {
             voice.set_voice(&name).expect(&name);
             let mut samples = Vec::new();
