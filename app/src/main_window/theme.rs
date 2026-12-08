@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "windows"))]
 use gpui::Toggled;
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
@@ -78,7 +78,7 @@ impl Theme {
     }
 
     /// A switch, which reads as on or off to assistive technology.
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "windows"))]
     pub fn switch(
         self,
         id: impl Into<ElementId>,
