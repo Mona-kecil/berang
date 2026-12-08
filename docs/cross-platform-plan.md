@@ -22,12 +22,11 @@ Facts this plan stands on:
 - The page reader already works on a saved, platform-free copy of the accessibility tree (`SavedNode`, the format
   of the 29 test pages). That copy becomes the contract between the core and each system's adapter.
 
-## Decisions still open
+## Decisions
 
-Shortcut work is open on Omarchy (L2). Mac and Windows shortcuts (G3 and W2) stay paused.
-
-- **Windows signing.** Without a code-signing certificate, SmartScreen warns on every download. Azure Trusted Signing
-  costs about $10 a month. W5 needs the owner's choice.
+- **Shortcuts.** Mac and Windows shortcuts (G3 and W2) stay paused. Omarchy has its shortcut (L2).
+- **Windows signing.** Windows ships unsigned. SmartScreen warns on every download, and the README explains how to
+  run Berang anyway.
 
 ## Linux target: Hyprland on Omarchy
 
@@ -90,7 +89,7 @@ The thin app reads other apps on Omarchy (L1) and on Windows in alpha (W1).
 | 3 | W2 | Windows: shortcuts | G3 | yes |
 | 3 | W3 | Windows: highlight | W1, G4 | yes |
 | 3 | W4 | Windows: screen area and images | G1 | |
-| 3 | W5 | Windows: installer, signing, updates | W1–W4 | yes |
+| 3 | W5 | Windows: installer and updates | W1–W4 | yes |
 | 4 | L1 | Linux: read other apps ✓ | C3, G1 | |
 | 4 | L2 | Linux: shortcuts through the desktop portal | L3 | yes |
 | 4 | L3 | Linux: player placement and highlight on Hyprland | L1 | yes |
@@ -398,17 +397,17 @@ colors and fonts as GPUI theme tokens, and AGENTS.md's motion rules, including R
 - [ ] Live: drag over a scanned page in a PDF viewer; Berang reads it in order.
 - [ ] Perf: drag-to-first-word under 1.5 s for a full page.
 
-### W5 · Installer, signing, updates
+### W5 · Installer and updates
 
 - [ ] Waits for: W1 to W4
 - [ ] Files: `.github/workflows/release.yml`, `app/packaging/windows/**`, `install.ps1`, `README.md`, `site/public`
-- [ ] Change: a signed installer, updates through WinSparkle from the same `appcast.xml`, and an install line for
+- [ ] Change: an unsigned installer, updates through WinSparkle from the same `appcast.xml`, and an install line for
   PowerShell.
 - [ ] Result: a release tag publishes the Windows build next to the Mac one.
 - [ ] Unit: the appcast lists both builds.
 - [ ] Live: install an old build, publish a test release, and update. Settings and positions stay.
 - [ ] Perf: none.
-- [ ] Owner review: install experience; signing cost.
+- [ ] Owner review: install experience, including the SmartScreen warning.
 
 ---
 
