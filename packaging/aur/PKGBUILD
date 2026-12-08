@@ -40,7 +40,8 @@ prepare() {
 
 build() {
     cd berang/app
-    CARGO_TARGET_DIR="$srcdir/target" cargo build --frozen --release
+    # Arch's makepkg.conf sets RUSTFLAGS, which overrides .cargo/config.toml; keep x86-64-v3 for xn's AVX2 kernels.
+    CARGO_TARGET_DIR="$srcdir/target" RUSTFLAGS="${RUSTFLAGS:+$RUSTFLAGS }-C target-cpu=x86-64-v3" cargo build --frozen --release
 }
 
 package() {
