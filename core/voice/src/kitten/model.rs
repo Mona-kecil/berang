@@ -1,7 +1,8 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::fs::{self, File};
 use std::io::Read;
-use std::path::Path;
+use std::path::{Path, PathBuf};
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use anyhow::{Context, Result, anyhow, ensure};
 use ort::session::Session;
@@ -9,10 +10,13 @@ use ort::value::Tensor;
 use serde::Deserialize;
 
 use super::checkpoint;
+use super::dq_fold;
 
 const STYLE_WIDTH: usize = 256;
 const END_TOKEN: i64 = 10;
 const MODEL_FILE: &str = "kitten_tts_2_nano_en.onnx";
+const CACHED_MODEL_FILE: &str = ".kitten_tts_2_nano_en.f32.opt.v1.onnx";
+const DEFAULT_VOICE: &str = "eleanor";
 
 #[derive(Deserialize)]
 struct VoiceEntry {
@@ -39,6 +43,8 @@ pub fn voices(root: &Path) -> Result<Vec<String>> {
 pub(super) struct Model {
     session: Session,
     vocab: HashMap<char, i64>,
+    voices_path: PathBuf,
+    voice_names: HashSet<String>,
     packs: HashMap<String, Vec<f32>>,
 }
 
@@ -56,24 +62,41 @@ impl Model {
                 }
             })
             .collect();
-        let packs = read_packs(&folder.join("voices_en.npz"))?;
-        ensure!(
-            packs.contains_key("eleanor"),
-            "Kitten's Eleanor voice is missing."
-        );
+
+        let voices_path = folder.join("voices_en.npz");
+        let (voice_names, default_pack) = read_voice_index_and_one(&voices_path, DEFAULT_VOICE)?;
+        let default_pack = default_pack.context("Kitten's Eleanor voice is missing.")?;
+        let mut packs = HashMap::with_capacity(1);
+        packs.insert(DEFAULT_VOICE.to_owned(), default_pack);
 
         let environment = crate::onnx::environment(runtime, "Kitten")?;
-        let threads = std::thread::available_parallelism().map_or(1, |n| n.get().min(8));
-        let session = crate::onnx::open(&environment, &folder.join(MODEL_FILE), threads)?;
+        // Four intra-op threads match Apple Silicon's performance cores and avoid barrier drag on efficiency cores.
+        let threads = std::thread::available_parallelism().map_or(1, |n| n.get().min(4));
+        let session = open_session(&environment, folder, threads)?;
         Ok(Self {
             session,
             vocab,
+            voices_path,
+            voice_names,
             packs,
         })
     }
 
     pub(super) fn has_voice(&self, voice: &str) -> bool {
-        self.packs.contains_key(voice)
+        self.voice_names.contains(voice)
+    }
+
+    fn pack(&mut self, voice: &str) -> Result<&[f32]> {
+        if !self.packs.contains_key(voice) {
+            ensure!(
+                self.voice_names.contains(voice),
+                "No Kitten voice named {voice}."
+            );
+            let pack = read_single_pack(&self.voices_path, voice)?
+                .with_context(|| format!("No Kitten voice named {voice}."))?;
+            self.packs.insert(voice.to_owned(), pack);
+        }
+        Ok(&self.packs[voice])
     }
 
     pub(super) fn speak(
@@ -96,14 +119,14 @@ impl Model {
         }
         ids.extend([END_TOKEN, 0]);
         let n = ids.len();
-        let pack = self
-            .packs
-            .get(voice)
-            .with_context(|| format!("No Kitten voice named {voice}."))?;
-        let style = (n - 1).min(pack.len() / STYLE_WIDTH - 1) * STYLE_WIDTH;
+        let style_vec = {
+            let pack = self.pack(voice)?;
+            let style = (n - 1).min(pack.len() / STYLE_WIDTH - 1) * STYLE_WIDTH;
+            pack[style..style + STYLE_WIDTH].to_vec()
+        };
         let outputs = self.session.run(ort::inputs![
             "input_ids" => Tensor::from_array(([1, n], ids))?,
-            "style" => Tensor::from_array(([1, STYLE_WIDTH], pack[style..style + STYLE_WIDTH].to_vec()))?,
+            "style" => Tensor::from_array(([1, STYLE_WIDTH], style_vec))?,
             "speed" => Tensor::from_array(([1usize], vec![1.0f32]))?,
         ])?;
         let (_, audio) = outputs[0].try_extract_tensor::<f32>()?;
@@ -114,6 +137,43 @@ impl Model {
         );
         Ok(trim_and_fade(audio, durations, keep_start))
     }
+}
+
+fn open_session(
+    environment: &ort::environment::Environment,
+    folder: &Path,
+    threads: usize,
+) -> Result<Session> {
+    let source = folder.join(MODEL_FILE);
+    let cached = folder.join(CACHED_MODEL_FILE);
+    if cached.is_file()
+        && let Ok(session) = crate::onnx::open_preoptimized(environment, &cached, threads)
+    {
+        return Ok(session);
+    }
+
+    // Fold constant INT8 DequantizeLinear weights once into FP32 and cache the Level3-optimized graph atomically.
+    if let Ok(raw) = fs::read(&source)
+        && let Ok(Some(folded)) = dq_fold::fold_dequantize_linear(&raw)
+    {
+        let stamp = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map_or(0, |d| d.as_nanos());
+        let tmp = folder.join(format!(
+            ".{CACHED_MODEL_FILE}.{}.{stamp}.tmp",
+            std::process::id()
+        ));
+        if let Ok(session) = crate::onnx::optimize_from_memory(environment, &folded, &tmp, threads)
+        {
+            if fs::rename(&tmp, &cached).is_err() {
+                let _ = fs::remove_file(&tmp);
+            }
+            return Ok(session);
+        }
+        let _ = fs::remove_file(&tmp);
+    }
+
+    Ok(crate::onnx::open(environment, &source, threads)?)
 }
 
 fn trim_and_fade(audio: &[f32], durations: &[i64], keep_start: bool) -> Vec<f32> {
@@ -143,19 +203,38 @@ fn trim_and_fade(audio: &[f32], durations: &[i64], keep_start: bool) -> Vec<f32>
     wave
 }
 
-fn read_packs(path: &Path) -> Result<HashMap<String, Vec<f32>>> {
+fn read_voice_index_and_one(
+    path: &Path,
+    voice: &str,
+) -> Result<(HashSet<String>, Option<Vec<f32>>)> {
     let mut zip = zip::ZipArchive::new(File::open(path)?)?;
-    let mut packs = HashMap::new();
+    let mut names = HashSet::with_capacity(zip.len());
     for i in 0..zip.len() {
-        let mut file = zip.by_index(i)?;
-        let Some(name) = file.name()?.strip_suffix(".npy").map(str::to_owned) else {
-            continue;
-        };
-        let mut bytes = Vec::new();
-        file.read_to_end(&mut bytes)?;
-        packs.insert(name, read_npy(&bytes)?);
+        if let Some(Ok(entry)) = zip.name_for_index(i)
+            && let Some(name) = entry.strip_suffix(".npy")
+        {
+            names.insert(name.to_owned());
+        }
     }
-    Ok(packs)
+    let pack = read_pack_from_zip(&mut zip, voice)?;
+    Ok((names, pack))
+}
+
+fn read_single_pack(path: &Path, voice: &str) -> Result<Option<Vec<f32>>> {
+    let mut zip = zip::ZipArchive::new(File::open(path)?)?;
+    read_pack_from_zip(&mut zip, voice)
+}
+
+fn read_pack_from_zip(zip: &mut zip::ZipArchive<File>, voice: &str) -> Result<Option<Vec<f32>>> {
+    let entry_name = format!("{voice}.npy");
+    let mut file = match zip.by_name(&entry_name) {
+        Ok(file) => file,
+        Err(zip::result::ZipError::FileNotFound) => return Ok(None),
+        Err(err) => return Err(err.into()),
+    };
+    let mut bytes = Vec::with_capacity(file.size() as usize);
+    file.read_to_end(&mut bytes)?;
+    Ok(Some(read_npy(&bytes)?))
 }
 
 fn read_npy(bytes: &[u8]) -> Result<Vec<f32>> {

@@ -1,22 +1,75 @@
-use super::bart::Bart;
+use super::bart::LazyBart;
 use anyhow::{Context, Result};
 use berang_text::heteronyms;
 use misaki_rs::lexicon::PhonemeEntry;
 use misaki_rs::{G2P, Language};
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
+use std::fs;
 use std::path::Path;
+use std::time::{SystemTime, UNIX_EPOCH};
 
 /// Kitten's training text was cut at 350 phonemes.
 pub const LONGEST: usize = 350;
 const LEADING_CLAUSE_LIMIT: usize = 72;
-const MIN_CLAUSE: usize = 24;
+const MIN_CLAUSE: usize = 16;
+const PATCH_CACHE_FILE: &str = ".lexicon-patch-v1.json";
 
 pub struct Phonemizer {
     g2p: G2P,
 }
 
+#[derive(Deserialize, Serialize)]
+struct LexiconPatch {
+    gold_len: u64,
+    silver_len: u64,
+    emb_gold_count: usize,
+    emb_silver_count: usize,
+    gold_set: HashMap<String, PhonemeEntry>,
+    gold_remove: Vec<String>,
+    silver_set: HashMap<String, PhonemeEntry>,
+    silver_remove: Vec<String>,
+}
+
+fn entry_eq(a: &PhonemeEntry, b: &PhonemeEntry) -> bool {
+    match (a, b) {
+        (PhonemeEntry::Simple(x), PhonemeEntry::Simple(y)) => x == y,
+        (PhonemeEntry::Tagged(x), PhonemeEntry::Tagged(y)) => x == y,
+        _ => false,
+    }
+}
+
+fn diff_lexicon(
+    embedded: &HashMap<String, PhonemeEntry>,
+    disk: &HashMap<String, PhonemeEntry>,
+) -> (HashMap<String, PhonemeEntry>, Vec<String>) {
+    let mut set = HashMap::new();
+    for (key, value) in disk {
+        if !embedded.get(key).is_some_and(|old| entry_eq(old, value)) {
+            set.insert(key.clone(), value.clone());
+        }
+    }
+    let remove = embedded
+        .keys()
+        .filter(|key| !disk.contains_key(*key))
+        .cloned()
+        .collect();
+    (set, remove)
+}
+
+fn apply_diff(
+    target: &mut HashMap<String, PhonemeEntry>,
+    set: HashMap<String, PhonemeEntry>,
+    remove: Vec<String>,
+) {
+    for key in remove {
+        target.remove(&key);
+    }
+    target.extend(set);
+}
+
 fn lexicon(path: &Path) -> Result<HashMap<String, PhonemeEntry>> {
-    serde_json::from_slice(&std::fs::read(path).with_context(|| path.display().to_string())?)
+    serde_json::from_slice(&fs::read(path).with_context(|| path.display().to_string())?)
         .with_context(|| path.display().to_string())
 }
 
@@ -27,10 +80,64 @@ impl Phonemizer {
     }
 
     pub(super) fn load(dir: &Path) -> Result<Self> {
-        let bart = Bart::load(dir)?;
+        let bart = LazyBart::new(dir)?;
         let mut g2p = G2P::with_fallback(Language::EnglishUS, Some(Box::new(bart)));
-        g2p.lexicon.golds = lexicon(&dir.join("us_gold.json"))?;
-        g2p.lexicon.silvers = lexicon(&dir.join("us_silver.json"))?;
+        let gold_path = dir.join("us_gold.json");
+        let silver_path = dir.join("us_silver.json");
+        let gold_len = fs::metadata(&gold_path)
+            .with_context(|| gold_path.display().to_string())?
+            .len();
+        let silver_len = fs::metadata(&silver_path)
+            .with_context(|| silver_path.display().to_string())?
+            .len();
+
+        // `G2P::with_fallback` already parsed misaki-rs's embedded lexicons. Apply a cached delta (~800 entries)
+        // instead of re-parsing 6 MB of JSON from disk on every voice load.
+        let cache_path = dir.join(PATCH_CACHE_FILE);
+        if let Ok(bytes) = fs::read(&cache_path)
+            && let Ok(patch) = serde_json::from_slice::<LexiconPatch>(&bytes)
+            && patch.gold_len == gold_len
+            && patch.silver_len == silver_len
+            && patch.emb_gold_count == g2p.lexicon.golds.len()
+            && patch.emb_silver_count == g2p.lexicon.silvers.len()
+        {
+            apply_diff(&mut g2p.lexicon.golds, patch.gold_set, patch.gold_remove);
+            apply_diff(
+                &mut g2p.lexicon.silvers,
+                patch.silver_set,
+                patch.silver_remove,
+            );
+            return Ok(Phonemizer { g2p });
+        }
+
+        let golds = lexicon(&gold_path)?;
+        let silvers = lexicon(&silver_path)?;
+        let (gold_set, gold_remove) = diff_lexicon(&g2p.lexicon.golds, &golds);
+        let (silver_set, silver_remove) = diff_lexicon(&g2p.lexicon.silvers, &silvers);
+        let patch = LexiconPatch {
+            gold_len,
+            silver_len,
+            emb_gold_count: g2p.lexicon.golds.len(),
+            emb_silver_count: g2p.lexicon.silvers.len(),
+            gold_set,
+            gold_remove,
+            silver_set,
+            silver_remove,
+        };
+        if let Ok(bytes) = serde_json::to_vec(&patch) {
+            let stamp = SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .map_or(0, |d| d.as_nanos());
+            let tmp = dir.join(format!(
+                ".{PATCH_CACHE_FILE}.{}.{stamp}.tmp",
+                std::process::id()
+            ));
+            if fs::write(&tmp, &bytes).is_ok() && fs::rename(&tmp, &cache_path).is_err() {
+                let _ = fs::remove_file(&tmp);
+            }
+        }
+        g2p.lexicon.golds = golds;
+        g2p.lexicon.silvers = silvers;
         Ok(Phonemizer { g2p })
     }
 
@@ -137,5 +244,29 @@ mod tests {
         let tail = "bˌʌt lˈɪsənɪŋ hæz wˈʌn ədvˈæntɪʤ ɹˈidɪŋ nˈɛvəɹ wˈɪl.";
         assert_eq!(pieces(&format!("{lead} {tail}")), [lead, tail]);
         assert_eq!(pieces("wˈʌn, tˈu, θɹˈi."), ["wˈʌn, tˈu, θɹˈi."]);
+    }
+
+    #[test]
+    fn lexicon_diff_round_trips_every_entry_exactly() {
+        let mut embedded = HashMap::new();
+        embedded.insert("same".into(), PhonemeEntry::Simple("sAm".into()));
+        embedded.insert("changed".into(), PhonemeEntry::Simple("old".into()));
+        embedded.insert("removed".into(), PhonemeEntry::Simple("rm".into()));
+
+        let mut disk = HashMap::new();
+        disk.insert("same".into(), PhonemeEntry::Simple("sAm".into()));
+        disk.insert("changed".into(), PhonemeEntry::Simple("new".into()));
+        disk.insert(
+            "added".into(),
+            PhonemeEntry::Tagged(HashMap::from([("DEFAULT".into(), Some("æd".into()))])),
+        );
+
+        let (set, remove) = diff_lexicon(&embedded, &disk);
+        let mut patched = embedded;
+        apply_diff(&mut patched, set, remove);
+        assert_eq!(patched.len(), disk.len());
+        for (k, v) in &disk {
+            assert!(entry_eq(&patched[k], v), "mismatch for {k}");
+        }
     }
 }
