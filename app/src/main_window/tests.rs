@@ -1,4 +1,4 @@
-use gpui::{KeyUpEvent, Keystroke, TestAppContext, VisualTestContext, WindowHandle};
+use gpui::{KeyUpEvent, Keystroke, TestAppContext, VisualTestContext, WindowBounds, WindowHandle};
 
 use super::*;
 use crate::data::Data;
@@ -38,29 +38,33 @@ fn tree(cx: &mut VisualTestContext) -> String {
 }
 
 #[gpui::test]
-async fn home_accepts_multiline_text_and_exposes_its_controls(cx: &mut TestAppContext) {
+async fn home_shows_the_file_button_and_the_voice_and_nothing_else(cx: &mut TestAppContext) {
     let (window, _root) = open(cx).await;
     let mut cx = VisualTestContext::from_window(window.into(), cx);
-    let home = window.root(&mut cx).unwrap();
     let a11y = tree(&mut cx);
-    for label in [
-        "Settings",
-        "Choose a File",
-        "Text to read",
-        "Read Aloud",
-        "Choose a voice",
-    ] {
+    for label in ["Settings", "Choose a File", "Choose a voice"] {
         assert!(a11y.contains(label), "{label} missing from {a11y}");
     }
-    cx.simulate_keystrokes("tab tab tab");
-    cx.simulate_input("Café 🦦");
-    cx.simulate_keystrokes("enter");
-    cx.simulate_input("Second paragraph.");
+    for label in ["Text to read", "Read Aloud", "Type or paste text"] {
+        assert!(!a11y.contains(label), "{label} found in {a11y}");
+    }
+}
+
+#[gpui::test]
+async fn the_window_is_as_tall_as_the_swift_apps_on_the_mac(cx: &mut TestAppContext) {
+    let size = cx.update(|cx| match options(cx).window_bounds {
+        Some(WindowBounds::Windowed(bounds)) => bounds.size,
+        other => panic!("{other:?}"),
+    });
+    assert_eq!(size.width, px(380.0));
     assert_eq!(
-        home.read_with(&cx, |view, cx| view.draft.read(cx).text().to_owned()),
-        "Café 🦦\nSecond paragraph."
+        size.height,
+        px(if cfg!(target_os = "macos") {
+            672.0
+        } else {
+            640.0
+        })
     );
-    assert!(tree(&mut cx).contains("Second paragraph."));
 }
 
 #[cfg(target_os = "linux")]
@@ -107,11 +111,11 @@ async fn settings_picker_opens_and_closes_from_the_keyboard(cx: &mut TestAppCont
     enter(&mut cx);
     assert_eq!(root.read_with(&cx, |view, _| view.page), Page::Settings);
     let settings = tree(&mut cx);
-    assert!(settings.contains("Keep voice ready, 1 min"));
-    assert!(!settings.contains("Version"));
-    // The Mac's four shortcuts come before it, after Back.
+    assert!(settings.contains("Keep voice ready, 5 min"));
+    assert_eq!(settings.contains("Version"), cfg!(target_os = "macos"));
+    // The Mac's four shortcuts and Open at login come before it, after Back.
     cx.simulate_keystrokes(if cfg!(target_os = "macos") {
-        "tab tab tab tab tab tab"
+        "tab tab tab tab tab tab tab"
     } else {
         "tab tab"
     });
@@ -197,6 +201,77 @@ async fn settings_lists_the_shortcuts_and_records_a_new_one(cx: &mut TestAppCont
     let settings = tree(&mut cx);
     assert!(settings.contains("Read this page: ⌥ ⎋. Change"));
     assert!(!settings.contains("Reset shortcuts"));
+}
+
+#[cfg(target_os = "macos")]
+#[gpui::test]
+async fn settings_has_the_swift_apps_rows_in_its_order(cx: &mut TestAppContext) {
+    let (window, _root) = open(cx).await;
+    let mut cx = VisualTestContext::from_window(window.into(), cx);
+    cx.simulate_keystrokes("tab");
+    enter(&mut cx);
+    let settings = tree(&mut cx);
+    let at = |label: &str| {
+        settings
+            .find(label)
+            .unwrap_or_else(|| panic!("{label} missing from {settings}"))
+    };
+    let order = [
+        "Read slower: ",
+        "Open at login",
+        "Keep voice ready, 5 min",
+        "Check for updates daily",
+        "Version ",
+        "Check now",
+    ];
+    for pair in order.windows(2) {
+        assert!(
+            at(pair[0]) < at(pair[1]),
+            "{pair:?} out of order in {settings}"
+        );
+    }
+    assert!(settings.contains("Switch"), "{settings}");
+}
+
+#[cfg(target_os = "macos")]
+#[gpui::test]
+async fn open_at_login_reads_as_on_and_explains_what_macos_asks_for(cx: &mut TestAppContext) {
+    use crate::platform::macos::login::Login;
+
+    let (window, _root) = open(cx).await;
+    let mut cx = VisualTestContext::from_window(window.into(), cx);
+    let root = window.root(&mut cx).unwrap();
+    cx.simulate_keystrokes("tab");
+    enter(&mut cx);
+    assert!(!tree(&mut cx).contains("Allow Berang in Login Items."));
+    root.update(&mut cx, |view, cx| {
+        view.login = Login::NeedsApproval;
+        cx.notify();
+    });
+    assert!(tree(&mut cx).contains("Allow Berang in Login Items."));
+    root.update(&mut cx, |view, cx| {
+        view.login = Login::On;
+        view.login_error = Some("Berang is not in Applications.".into());
+        cx.notify();
+    });
+    let settings = tree(&mut cx);
+    assert!(settings.contains("Berang is not in Applications."));
+    assert!(settings.contains(r#""toggled": "True""#), "{settings}");
+}
+
+#[cfg(target_os = "macos")]
+#[gpui::test]
+async fn check_now_becomes_update_to_while_one_waits(cx: &mut TestAppContext) {
+    let (window, _root) = open(cx).await;
+    let mut cx = VisualTestContext::from_window(window.into(), cx);
+    cx.update(|_, cx| {
+        crate::tray::set_update(Some("9.9.9".into()), cx);
+    });
+    cx.simulate_keystrokes("tab");
+    enter(&mut cx);
+    let settings = tree(&mut cx);
+    assert!(settings.contains("Update to 9.9.9"), "{settings}");
+    assert!(!settings.contains("Check now"));
 }
 
 #[cfg(target_os = "macos")]

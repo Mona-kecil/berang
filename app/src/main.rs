@@ -90,6 +90,9 @@ struct Shell {
     /// Whether the reading that began is of an app's page.
     began_app: bool,
     tip_timer: Option<gpui::Task<()>>,
+    /// The version a daily update check found, until the user looks at it.
+    #[cfg(target_os = "macos")]
+    update: Option<String>,
     #[cfg(target_os = "macos")]
     shortcuts: platform::macos::shortcuts::Controller,
 }
@@ -448,6 +451,8 @@ fn initialize(
         pick_tip: false,
         began_app: false,
         tip_timer: None,
+        #[cfg(target_os = "macos")]
+        update: None,
         #[cfg(target_os = "macos")]
         shortcuts,
     });

@@ -1,5 +1,7 @@
 use std::rc::Rc;
 
+#[cfg(target_os = "macos")]
+use gpui::Toggled;
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AccessibleAction, App, BoxShadow, Div, ElementId, FontWeight, InteractiveElement, IntoElement,
@@ -73,6 +75,28 @@ impl Theme {
                 button.focusable().tab_stop(true).cursor_pointer()
             })
             .when(!enabled, |button| button.opacity(0.4))
+    }
+
+    /// A switch, which reads as on or off to assistive technology.
+    #[cfg(target_os = "macos")]
+    pub fn switch(
+        self,
+        id: impl Into<ElementId>,
+        label: impl Into<SharedString>,
+        on: bool,
+    ) -> Stateful<Div> {
+        self.button(id, label, true)
+            .role(Role::Switch)
+            .aria_toggled(if on { Toggled::True } else { Toggled::False })
+            .flex_none()
+            .w(px(42.0))
+            .h(px(24.0))
+            .p(px(2.0))
+            .rounded(px(12.0))
+            .bg(if on { self.teal } else { self.edge })
+            .when(on, |track| track.justify_end())
+            .when(!on, |track| track.justify_start())
+            .child(div().size(px(18.0)).rounded(px(9.0)).bg(gpui::white()))
     }
 
     pub fn quiet(

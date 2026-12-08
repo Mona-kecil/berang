@@ -4,6 +4,7 @@ mod input;
 mod settings;
 #[cfg(target_os = "macos")]
 mod shortcuts;
+mod system_settings;
 #[cfg(test)]
 mod tests;
 mod theme;
@@ -42,7 +43,15 @@ pub fn bind_keys(cx: &mut App) {
 }
 
 fn options(cx: &App) -> WindowOptions {
-    let dimensions = size(px(380.0), px(640.0));
+    // The Swift window measures 672 pt tall on the Mac, title bar included.
+    let dimensions = size(
+        px(380.0),
+        px(if cfg!(target_os = "macos") {
+            672.0
+        } else {
+            640.0
+        }),
+    );
     WindowOptions {
         window_bounds: Some(WindowBounds::Windowed(Bounds::centered(
             None, dimensions, cx,
@@ -118,25 +127,25 @@ enum Page {
 struct MainWindow {
     page: Page,
     focus: FocusHandle,
-    draft: Entity<Input>,
     search: Entity<Input>,
     installed: Vec<(Engine, Vec<String>)>,
     considered: Option<Voice>,
     keep_picker: bool,
+    /// What macOS last said of Open at login, and the reason it couldn't change it.
+    #[cfg(target_os = "macos")]
+    login: crate::platform::macos::login::Login,
+    #[cfg(target_os = "macos")]
+    login_error: Option<String>,
     file_picker: bool,
     file_picker_error: bool,
     downloading: Option<Engine>,
-    _input_subscriptions: [Subscription; 2],
+    _search_subscription: Subscription,
 }
 
 impl MainWindow {
     fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let draft = cx.new(|cx| Input::new("Text to read", "Type or paste text", true, cx));
         let search = cx.new(|cx| Input::new("Search voices", "Search voices", false, cx));
-        let _input_subscriptions = [
-            cx.subscribe(&draft, |_, _, _: &Edited, cx| cx.notify()),
-            cx.subscribe(&search, |_, _, _: &Edited, cx| cx.notify()),
-        ];
+        let _search_subscription = cx.subscribe(&search, |_, _, _: &Edited, cx| cx.notify());
         let focus = cx.focus_handle();
         window.focus(&focus, cx);
         window
@@ -152,15 +161,18 @@ impl MainWindow {
         Self {
             page: Page::Home,
             focus,
-            draft,
             search,
             installed,
             considered: None,
             keep_picker: false,
+            #[cfg(target_os = "macos")]
+            login: Default::default(),
+            #[cfg(target_os = "macos")]
+            login_error: None,
             file_picker: false,
             file_picker_error: false,
             downloading: None,
-            _input_subscriptions,
+            _search_subscription,
         }
     }
 
@@ -180,6 +192,10 @@ impl MainWindow {
         self.installed = read_installed(cx);
         self.page = page;
         self.keep_picker = false;
+        #[cfg(target_os = "macos")]
+        if page == Page::Settings {
+            self.refresh_login(cx);
+        }
         window.focus(&self.focus, cx);
         cx.notify();
     }

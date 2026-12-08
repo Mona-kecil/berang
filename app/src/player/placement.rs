@@ -47,6 +47,26 @@ pub(super) struct Dock<'a> {
 }
 
 impl Memory {
+    #[cfg(target_os = "macos")]
+    pub(crate) fn is_empty(&self) -> bool {
+        self.preferred.is_none() && self.spots.is_empty()
+    }
+
+    /// A place the Swift app saved, as the first thing the player remembers (PlaceMemory.tla, Drag). `top` is how far
+    /// down the display's usable room the player sits, from 0 to 1.
+    #[cfg(target_os = "macos")]
+    pub(crate) fn remember_swift_spot(&mut self, display: &str, left: bool, top: f64) {
+        let key = display.to_lowercase();
+        self.spots.insert(
+            key.clone(),
+            Spot {
+                side: if left { Side::Left } else { Side::Right },
+                top: (top as f32).clamp(0.0, 1.0),
+            },
+        );
+        self.preferred = Some(key);
+    }
+
     /// PlaceMemory.tla, Show, Plug and Unplug. Looking up a fallback never saves it.
     pub(super) fn dock<'a>(&self, screens: &'a [Screen]) -> Option<Dock<'a>> {
         if let Some(id) = &self.preferred

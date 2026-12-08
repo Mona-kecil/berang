@@ -157,8 +157,8 @@ during development. Once Berang is running, choose **Open Berang** from the tray
 The tray menu matches the Mac menu bar's: Read This Page (Pause or Resume while reading), Read a Screen Area (Linux
 and the Mac), Stop, Update to (the Mac, while an update waits), Open Berang, and Quit Berang, with a line above them
 saying what is being read.
-Type or paste text and choose **Read Aloud**, or open a PDF, EPUB, or text file. Opening or dropping
-a file prepares it for reading. Select **Read File** to start.
+Open a PDF, EPUB, or text file. Opening or dropping a file prepares it for reading. Select **Read aloud** to start.
+The window is 380 × 672 points on the Mac, like the Swift app's, and speeds follow the system's decimal separator.
 
 On the Mac, choose **Read** in the menu bar to read the app you were last in. The GPUI app reads it through the
 Accessibility API (`app/src/platform/macos`) and starts at the selected text, the paragraph you clicked, or the first
@@ -182,6 +182,16 @@ still publishes the Swift app. To test an update without touching your installed
 `TEST_BUNDLE_ID`, `TEST_FEED_URL`, and `TEST_PUBLIC_ED_KEY`, and serve a feed that `generate_appcast` signed with
 that key. In a debug build, `--update-after SECONDS` chooses Update to after a delay. The packaging script doesn't
 bundle ONNX Runtime yet.
+
+On the Mac, the first launch takes what the installed Swift app saved, once (`app/src/data/carry_over.rs`). Both apps
+have the same bundle ID, so they share one defaults domain, and the GPUI app reads it with `defaults export`
+(`app/src/platform/macos/swift_settings.rs`): the voice, speed, Keep voice ready time, shortcuts, tips learned and shown,
+the player's place, whether Screen Recording was asked, and the reading positions. Files are keyed by their `file://`
+URL, as the Swift app keys them, so a file or page you read before resumes where you stopped. A speed or voice already
+saved in `gpui-settings.json` stays, and a page keeps the later of the two readings. Settings has Open at login
+(`SMAppService`), Check for updates daily, and Version with Check now, in the Swift app's order. The import reads the
+defaults domain of the running bundle, so a test build with `TEST_BUNDLE_ID` reads a domain you made for the test, not
+the installed Berang's.
 
 Kitten and Pocket need ONNX Runtime. On Apple silicon, run
 `core/fetch-onnx-runtime.sh /tmp/berang-onnx` and set
@@ -309,6 +319,16 @@ Hyprland is asked only because something changed. Dragging a floating window ann
 reports differently from the cache makes Berang ask once. With `CheckFrame = FALSE` the highlight is drawn on the old
 position, with `AskWhenStale = FALSE` a silent move hides the word for good, and with `EventsOnly = FALSE` Berang asks
 Hyprland on a timer.
+
+### Carry-over model
+
+`model/CarryOver.tla` models the GPUI Mac app's first launch over the Swift app: the two apps share a defaults domain,
+the Swift app saved a speed and a reading of a page, and the GPUI app may already hold its own choices and later
+readings. A launch can crash between its two writes. TLC checks that the app takes the Swift app's speed when it has none
+of its own, that a speed changes only when you choose it, that a page is never replaced by an earlier reading, and that
+a mark that the settings were taken means the positions were merged. Disabling `KeepGpuiChoices` lets the import replace
+a speed you chose. Disabling `MergeByDate` lets it replace a later reading. Disabling `MarkLast` lets a crash leave the
+mark with the positions not merged. Update it with any change to `app/src/data/carry_over.rs`.
 
 ### Player tips model
 

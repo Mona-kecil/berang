@@ -274,7 +274,7 @@ jobs:
         if: matrix.suite == 'fast'
         working-directory: model
         run: |
-          for spec in Audio Warm Update PocketStream Place Jump Permission ReadApp ReadShortcut MainWindow PlaceMemory PlaceEvents PlayerTips ScreenArea; do
+          for spec in Audio Warm Update PocketStream Place Jump Permission ReadApp ReadShortcut MainWindow PlaceMemory PlaceEvents PlayerTips ScreenArea CarryOver; do
             java -cp tla2tools.jar tlc2.TLC -checkpoint 0 -metadir "$RUNNER_TEMP/tlc-$spec" -config "$spec.cfg" -workers auto "$spec.tla"
           done
           for config in PlaceLayer PlaceManaged; do
@@ -322,7 +322,22 @@ jobs:
           Permission DropStaleWindow NoStaleWindow
           ReadShortcut KeepReadingOnOpen OnlyReadToggles
           Update ClearBadge BadgeMeansWaiting
+          CarryOver MarkLast MarkedMeansMerged
           SAFEGUARDS
+          while read -r spec safeguard property; do
+            cfg="$RUNNER_TEMP/$safeguard.cfg"
+            log="$RUNNER_TEMP/$safeguard.log"
+            sed "s/$safeguard = TRUE/$safeguard = FALSE/" "$spec.cfg" > "$cfg"
+            status=0
+            java -cp tla2tools.jar tlc2.TLC -checkpoint 0 -metadir "$RUNNER_TEMP/tlc-$safeguard" -config "$cfg" -workers auto "$spec.tla" > "$log" 2>&1 || status=$?
+            if [ "$status" -ne 13 ] || ! grep -qF "Action property $property is violated." "$log"; then
+              cat "$log"
+              exit 1
+            fi
+          done <<'ACTION_SAFEGUARDS'
+          CarryOver KeepGpuiChoices ChoicesStay
+          CarryOver MergeByDate NeverLosesLaterReading
+          ACTION_SAFEGUARDS
           cfg="$RUNNER_TEMP/Update-gentle.cfg"
           log="$RUNNER_TEMP/Update-gentle.log"
           sed 's/GentleReminders = TRUE/GentleReminders = FALSE/' Update.cfg > "$cfg"

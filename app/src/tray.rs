@@ -1,5 +1,5 @@
 //! The tray icon and its menu, the same items as the Mac menu bar's: what is being read, Read This Page (Pause or
-//! Resume while reading), Stop, Open Berang, and Quit Berang.
+//! Resume while reading), Stop, Read a Screen Area, Open Berang, and Quit Berang.
 //!
 //! Read Screen Area is on Linux and the Mac. Update to, and a dot on the icon, appear while the Mac's updater has an
 //! update waiting for you (`set_update`).
@@ -156,11 +156,11 @@ fn entries(state: &State) -> Vec<Entry> {
         _ => "Read This Page",
     };
     entries.push(item(Item::Read, read, true));
-    #[cfg(any(target_os = "linux", target_os = "macos"))]
-    entries.push(item(Item::Area, AREA, true));
     if state.active() {
         entries.push(item(Item::Stop, "Stop", true));
     }
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    entries.push(item(Item::Area, AREA, true));
     entries.push(Entry::Separator);
     #[cfg(target_os = "macos")]
     if let Some(version) = &state.update {
@@ -227,8 +227,6 @@ struct Tray {
     layout: Layout,
     /// Whether Read This Page pauses or resumes, for the menu thread, which can't see the session.
     toggles: Arc<AtomicBool>,
-    /// The version an update waits with.
-    update: Option<String>,
 }
 
 impl Global for Tray {}
@@ -274,7 +272,10 @@ pub fn refresh(cx: &mut App) {
     if !cx.has_global::<Tray>() {
         return;
     }
-    let waiting = cx.global::<Tray>().update.clone();
+    #[cfg(target_os = "macos")]
+    let waiting = update_waiting(cx);
+    #[cfg(not(target_os = "macos"))]
+    let waiting = None;
     let state = State::new(crate::snapshot(cx), waiting);
     let tray = cx.global_mut::<Tray>();
     tray.toggles.store(state.active(), Ordering::Relaxed);
@@ -290,12 +291,16 @@ pub fn refresh(cx: &mut App) {
 /// The menu offers Update to that version, and the icon wears a dot.
 #[cfg(target_os = "macos")]
 pub fn set_update(version: Option<String>, cx: &mut App) {
-    if !cx.has_global::<Tray>() {
-        return;
-    }
     log(&format!("update waiting: {version:?}"));
-    cx.global_mut::<Tray>().update = version;
+    cx.global_mut::<crate::Shell>().update = version;
     refresh(cx);
+    crate::main_window::refresh(cx);
+}
+
+/// The version an update waits with, which Settings offers in place of Check now.
+#[cfg(target_os = "macos")]
+pub fn update_waiting(cx: &App) -> Option<String> {
+    cx.global::<crate::Shell>().update.clone()
 }
 
 /// The hook for shortcut registration: the keys that read, such as `Alt+Escape`, or `None` when none works.
@@ -417,7 +422,6 @@ pub fn install(cx: &mut App) {
                 icon,
                 layout,
                 toggles,
-                update: None,
             });
             log("tray installed");
         }
@@ -445,6 +449,26 @@ mod tests {
             })
             .filter(|label| !label.contains("Screen Area"))
             .collect()
+    }
+
+    /// MenuBar.swift lists Read This Page, Stop, then Read a Screen Area.
+    #[test]
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    fn stop_comes_before_the_screen_area_while_reading() {
+        let state = State {
+            status: Status::Playing,
+            reading: reading("A page", None),
+            update: None,
+        };
+        let entries = entries(&state);
+        assert_eq!(
+            entries[1..4],
+            [
+                item(Item::Read, "Pause", true),
+                item(Item::Stop, "Stop", true),
+                item(Item::Area, AREA, true)
+            ]
+        );
     }
 
     #[test]
