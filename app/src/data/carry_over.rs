@@ -109,6 +109,8 @@ fn merge_positions(mine: Option<&[u8]>, theirs: &[u8]) -> Option<Vec<u8>> {
 
 #[cfg(test)]
 mod tests {
+    use berang_session::{Engine, Voice};
+
     use super::*;
     use crate::platform::macos::swift_settings::{parse, tests::EXPORT};
     use crate::shortcuts::Saved as Shortcut;
@@ -157,7 +159,42 @@ mod tests {
         let reopened = super::super::Data::at(root.path().into(), root.path().join("Phonon"));
         assert!(reopened.preferences.carried_over);
         assert_eq!(reopened.preferences.speed, 1.5);
-        assert_eq!(reopened.voice().name, "eleanor");
+        assert_eq!(
+            reopened.voice(),
+            Voice {
+                engine: Engine::Kitten,
+                name: "eleanor".into()
+            }
+        );
+    }
+
+    #[test]
+    fn a_swift_app_that_never_chose_a_voice_leaves_the_start_to_what_is_installed() {
+        let mut saved = swift();
+        (saved.engine, saved.voice) = (None, None);
+
+        let fresh = tempfile::tempdir().unwrap();
+        let mut new = data(fresh.path());
+        new.carry_over_from(&saved);
+        assert_eq!(
+            new.voice(),
+            Voice {
+                engine: Engine::Phonon,
+                name: "Delia".into()
+            }
+        );
+
+        let with_kitten = tempfile::tempdir().unwrap();
+        super::super::tests::install_kitten(with_kitten.path());
+        let mut kept = data(with_kitten.path());
+        kept.carry_over_from(&saved);
+        assert_eq!(
+            kept.voice(),
+            Voice {
+                engine: Engine::Kitten,
+                name: "eleanor".into()
+            }
+        );
     }
 
     #[test]

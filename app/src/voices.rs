@@ -44,6 +44,18 @@ fn engine_key(engine: Engine) -> &'static str {
     }
 }
 
+/// The voice for a Berang that has no voice downloaded, which its first read downloads. Phonon streams, so its first
+/// audio comes sooner than Kitten's, and it is the smaller of the two streaming engines. Delia is its American female
+/// voice nearest to Kitten's Eleanor, which a user of the Swift app may remember.
+pub fn first_voice() -> Voice {
+    Voice {
+        engine: Engine::Phonon,
+        name: "Delia".into(),
+    }
+}
+
+/// The voice an engine already on this device reads with when none was chosen. These stay as they were, so nobody's
+/// voice changes under them.
 pub fn default_voice(engine: Engine) -> Voice {
     Voice {
         engine,

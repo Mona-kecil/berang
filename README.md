@@ -23,7 +23,7 @@ Prefer not to use Terminal? Download `Berang.zip` from the [latest release](http
 When Berang first opens, its window walks you through what it needs:
 
 1. **Let me read other apps**: Accessibility, so Berang can read the text in other apps. Click Allow. Berang opens System Settings and floats a small guide beside it: switch Berang on. If Berang isn't in the list, drag the guide's icon into it. When it's on, Berang comes back to the front.
-2. **Pick my voice.** Hear each one, then download its engine once: Kitten (32 MB, 10 voices), Phonon (75 MB, 38 voices), or Pocket (130 MB, 8 voices). Setup starts on Eleanor, a Kitten voice.
+2. **Pick my voice.** Hear each one, then download its engine once: Kitten (32 MB, 10 voices), Phonon (75 MB, 38 voices), or Pocket (130 MB, 8 voices). Setup starts on Delia, a Phonon voice, so a new install downloads Phonon first. If you already have an engine, or chose a voice before, Berang keeps it.
 
 Berang asks for Screen Recording the first time you read a screen area or an app that draws its own text, with the same guide. After you switch it on, choose Quit & Reopen when macOS offers it.
 
