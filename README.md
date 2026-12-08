@@ -199,13 +199,18 @@ has no language and they skip.
 
 On the Mac, the GPUI app updates itself through Sparkle, as the Swift app does (`app/src/platform/macos/updater.rs`).
 It loads Sparkle.framework from `Contents/Frameworks` in the app bundle, so `cargo run` has no updater and logs
-`updates off`. `app/packaging/macos/build-app.sh` builds `build/Berang.app` with Sparkle 2.10.1 embedded and signs it.
-It starts from the Swift app's `Info.plist`, so the bundle ID, `SUFeedURL`, and `SUPublicEDKey` stay the same, and a
-Berang installed from the Swift app's releases would update to this build through the same feed. The release workflow
-still publishes the Swift app. To test an update without touching your installed Berang's settings, build with
+`updates off`. `app/packaging/macos/build-app.sh` builds `build/Berang.app` with Sparkle 2.10.1 and ONNX Runtime 1.32.0
+(`core/fetch-onnx-runtime.sh`) in `Contents/Frameworks`, and signs both with the app. The app loads ONNX Runtime from
+there unless `ORT_DYLIB_PATH` is set. It starts from the Swift app's `Info.plist`, so the bundle ID, `SUFeedURL`, and
+`SUPublicEDKey` stay the same, and `check-bundle.sh` fails a build that differs from the Swift app in its designated
+requirement, `Info.plist`, entitlements, or bundled libraries. The release workflow publishes this app as the Mac's zip,
+and a Berang installed from the Swift app's releases updates to it through the same feed. The zip is signed with the
+Berang certificate and not notarized, as the Swift app's was. To test an update without touching your installed
+Berang's settings, build with
 `TEST_BUNDLE_ID`, `TEST_FEED_URL`, and `TEST_PUBLIC_ED_KEY`, and serve a feed that `generate_appcast` signed with
-that key. In a debug build, `--update-after SECONDS` chooses Update to after a delay. The packaging script doesn't
-bundle ONNX Runtime yet.
+that key. Put an older build of the Swift app, with the same three values in its `Info.plist` and `SUAutomaticallyUpdate`
+set, in `/tmp`, start it, and it downloads and stages the update by itself; quit it and Sparkle replaces the bundle. In
+a debug build, `--update-after SECONDS` chooses Update to after a delay.
 
 On Windows (alpha), `app/packaging/windows/build-installer.ps1 -Version 0.2.0` builds `build/Berang-Setup.exe` with
 [Inno Setup](https://jrsoftware.org/isinfo.php) 6. Inno Setup is one script (`berang.iss`) that makes a per-user
@@ -241,7 +246,12 @@ saved in `gpui-settings.json` stays, and a page keeps the later of the two readi
 defaults domain of the running bundle, so a test build with `TEST_BUNDLE_ID` reads a domain you made for the test, not
 the installed Berang's.
 
-Kitten and Pocket need ONNX Runtime. On Apple silicon, run
+A Mac that updates from the Swift app keeps its voice. Phonon's Core ML files in `~/Library/Application Support/PhononTTS/models`
+are used as they are, when every file named in `bundle.json` is whole (`core/voice/src/legacy_phonon.rs`), and a
+downloaded CPU checkpoint, if there is one, takes their place. Kitten and Pocket were stored in MLX's format, which ONNX
+Runtime can't read, so the first read with one of them downloads its ONNX model, reusing the voice and phonemizer files already on disk.
+
+Kitten and Pocket need ONNX Runtime. A built app has it. Under `cargo run` on Apple silicon, run
 `core/fetch-onnx-runtime.sh /tmp/berang-onnx` and set
 `ORT_DYLIB_PATH=/tmp/berang-onnx/libonnxruntime.dylib` before launching. On Linux and Windows,
 set `ORT_DYLIB_PATH` to the installed CPU runtime library. Set `BERANG_DATA_DIR` to a temporary
@@ -441,7 +451,10 @@ while it downloads and checks the files and publishes the checkpoint with one re
 
 With `ClearBadge = FALSE`, TLC finds the dot still showing after you opened the update. With `GentleReminders = FALSE`,
 it finds a window opening over another app for a check Berang made on its own. With `SkipOtherOs = FALSE`, it finds a
-genuinely signed build for the other system being installed. `UpdateWindows.cfg` checks the same model with
+genuinely signed build for the other system being installed. The Mac app starts over what the Swift app installed:
+Phonon's Core ML bundle may be there whole, or cut short by an old build that copied it file by file. With
+`CheckLegacyBundle = FALSE`, TLC finds the cut-short bundle shown as an installed voice; Berang compares each file's size
+before it offers the bundle. `UpdateWindows.cfg` checks the same model with
 `GentleReminders = FALSE`, since WinSparkle opens its window for a check Berang made on its own, and without that one
 property. Update the model with any change to `Updater.swift`, `app/src/platform/macos/updater.rs`, or
 `app/src/platform/windows/updater.rs`.

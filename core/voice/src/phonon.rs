@@ -181,6 +181,58 @@ impl InstalledPhonon {
 mod tests {
     use super::*;
 
+    /// The Swift app's Core ML voice, in `PhononTTS/models`, is what a user updating from it has. The GPUI app reads
+    /// it as it is, so the update asks for no download (docs/cross-platform-plan.md, M3).
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn a_swift_installs_core_ml_voice_is_offered_without_a_download() {
+        let root = tempfile::tempdir().unwrap();
+        let models = legacy_phonon::directory(root.path());
+        std::fs::create_dir_all(&models).unwrap();
+        std::fs::write(models.join("host.safetensors"), b"weights").unwrap();
+        let bundle = |size: usize| {
+            format!(
+                r#"{{"voices":["Zed","default","Alfie"],"files":[{{"path":"host.safetensors","size":{size}}}]}}"#
+            )
+        };
+        std::fs::write(models.join("bundle.json"), bundle(7)).unwrap();
+        assert_eq!(
+            InstalledPhonon::voices(root.path()),
+            ["default", "Alfie", "Zed"]
+        );
+
+        // A bundle with a file cut short is not offered, so it can be downloaded again.
+        std::fs::write(models.join("bundle.json"), bundle(8)).unwrap();
+        assert!(InstalledPhonon::voices(root.path()).is_empty());
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    #[ignore = "requires the Swift app's Core ML voice; set BERANG_TEST_PHONON_CORE_ML to the folder holding `models`"]
+    fn a_swift_installs_core_ml_voice_makes_audio_at_24_khz() {
+        let root =
+            std::env::var_os("BERANG_TEST_PHONON_CORE_ML").expect("the folder holding models");
+        let root = Path::new(&root);
+        assert!(!install::cpu_installed(root));
+        let voices = InstalledPhonon::voices(root);
+        assert!(voices.contains(&"default".to_owned()), "{voices:?}");
+        let mut voice = InstalledPhonon::load(root).expect("the voice loads");
+        assert_eq!(voice.sample_rate(), 24_000);
+        for name in ["default", voices.last().unwrap()] {
+            voice.set_voice(name).expect(name);
+            let mut samples = Vec::new();
+            voice
+                .speak("Otters are playful animals.", |pcm| {
+                    samples.extend_from_slice(pcm);
+                    true
+                })
+                .expect("it speaks");
+            let seconds = samples.len() as f32 / 24_000.0;
+            assert!((0.5..6.0).contains(&seconds), "{name}: {seconds} s");
+            assert!(samples.iter().any(|s| s.abs() > 0.05), "{name}");
+        }
+    }
+
     #[test]
     #[ignore = "requires a downloaded CPU checkpoint; set BERANG_TEST_PHONON to its install root"]
     fn installed_voice_makes_audio_at_24_khz() {
