@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use berang_session::{Engine, Snapshot, Voice, VoicePaths};
 use serde::{Deserialize, Serialize};
 
-use crate::voices::{ENGINES, default_voice, installed};
+use crate::voices::{ENGINES, default_voice, first_voice, installed};
 
 #[cfg(target_os = "macos")]
 mod carry_over;
@@ -104,12 +104,10 @@ impl Data {
                 name: self.preferences.voice.clone(),
             };
         }
-        default_voice(
-            ENGINES
-                .into_iter()
-                .find(|engine| !installed(&self.paths, *engine).is_empty())
-                .unwrap_or(Engine::Phonon),
-        )
+        ENGINES
+            .into_iter()
+            .find(|engine| !installed(&self.paths, *engine).is_empty())
+            .map_or_else(first_voice, default_voice)
     }
 
     pub fn positions(&self) -> Option<Vec<u8>> {
@@ -158,4 +156,65 @@ fn replace(root: &Path, name: &str, bytes: &[u8]) -> std::io::Result<()> {
     temp.write_all(bytes)?;
     temp.persist(root.join(name))?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn data(root: &Path) -> Data {
+        Data::at(root.into(), root.join("Phonon"))
+    }
+
+    /// `voices::installed` calls Kitten installed when its voice list can be read.
+    pub(super) fn install_kitten(root: &Path) {
+        let folder = root.join("Kitten/onnx-2-nano-en");
+        std::fs::create_dir_all(&folder).unwrap();
+        std::fs::write(
+            folder.join("config.json"),
+            r#"{"voices":{"en":[{"key":"eleanor"},{"key":"grace"}]}}"#,
+        )
+        .unwrap();
+    }
+
+    fn voice(engine: Engine, name: &str) -> Voice {
+        Voice {
+            engine,
+            name: name.into(),
+        }
+    }
+
+    #[test]
+    fn a_fresh_install_starts_on_a_phonon_voice_that_has_a_preview() {
+        let root = tempfile::tempdir().unwrap();
+        let start = data(root.path()).voice();
+        assert_eq!(start, voice(Engine::Phonon, "Delia"));
+        assert!(crate::voices::recorded(Engine::Phonon).any(|name| name == start.name));
+        assert!(crate::voices::profile(&start).is_some());
+    }
+
+    #[test]
+    fn a_saved_kitten_voice_is_kept_even_with_nothing_installed() {
+        let root = tempfile::tempdir().unwrap();
+        let mut first = data(root.path());
+        first.preferences.engine = "Kitten".into();
+        first.preferences.voice = "grace".into();
+        first.store_preferences();
+
+        assert_eq!(data(root.path()).voice(), voice(Engine::Kitten, "grace"));
+    }
+
+    #[test]
+    fn no_saved_voice_with_kitten_installed_stays_on_kitten() {
+        let root = tempfile::tempdir().unwrap();
+        install_kitten(root.path());
+        assert_eq!(data(root.path()).voice(), voice(Engine::Kitten, "eleanor"));
+    }
+
+    #[test]
+    fn engines_already_on_the_device_keep_their_standard_voices() {
+        assert_eq!(default_voice(Engine::Phonon).name, "default");
+        assert_eq!(default_voice(Engine::Kitten).name, "eleanor");
+        assert_eq!(default_voice(Engine::Pocket).name, "alba");
+    }
 }
