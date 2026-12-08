@@ -17,7 +17,8 @@ $build = Join-Path $here "build"
 
 if (-not $Binary) {
     # A static C runtime keeps the program from needing the Visual C++ Redistributable, which a clean Windows 11 lacks.
-    $env:RUSTFLAGS = "-C target-feature=+crt-static"
+    # Setting RUSTFLAGS overrides .cargo/config.toml, so keep x86-64-v3 for xn's AVX2 kernels.
+    $env:RUSTFLAGS = "-C target-cpu=x86-64-v3 -C target-feature=+crt-static"
     $env:BERANG_VERSION = $Version
     Push-Location $app
     try {

@@ -1,0 +1,9 @@
+# `xn` selects its x86 quantized matmul kernels (AVX2 + FMA) at compile time via
+# `cfg(target_feature = "avx")`. Without `x86-64-v3`, x86_64 builds fall back to
+# scalar `vec_dot_unopt`, slowing Phonon voice loading and synthesis by ~10x.
+# Apple silicon (`aarch64-apple-darwin`) already has NEON in its baseline target.
+[target.x86_64-unknown-linux-gnu]
+rustflags = ["-C", "target-cpu=x86-64-v3"]
+
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-cpu=x86-64-v3"]
