@@ -516,8 +516,14 @@ mod windows_tests {
                 .starts_with("Otters are distinguished by their long, slim bodies"),
             "{blocks:#?}"
         );
+        // Vision reads "a high metabolic rate" here. Windows.Media.Ocr reads "a high metab- Olic rate" across the
+        // line break, so this checks the paragraph's start and the words either side of that break.
         assert!(
-            paragraphs[1].text.contains("a high metabolic rate"),
+            paragraphs[1]
+                .text
+                .starts_with("Some species are adapted to cold waters")
+                && paragraphs[1].text.contains("need a high metab")
+                && paragraphs[1].text.contains("rate to stay warm"),
             "{blocks:#?}"
         );
     }
