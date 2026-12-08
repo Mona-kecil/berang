@@ -1,0 +1,18 @@
+<?xml version="1.0" standalone="yes"?><!-- sparkle-sign-warning:
+IMPORTANT: This file was signed by Sparkle. Any modifications to this file requires re-signing this file with generate_appcast or sign_update! The signed signature will be embedded at the end of this file.
+--><rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0">
+    <channel>
+        <title>Berang</title>
+        <item>
+            <title>0.2.0</title>
+            <pubDate>Tue, 08 Dec 2026 16:24:46 +0700</pubDate>
+            <sparkle:version>123</sparkle:version>
+            <sparkle:shortVersionString>0.2.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
+            <enclosure url="https://github.com/Mona-kecil/berang/releases/download/v0.2.0/Berang.zip" length="5508" type="application/octet-stream" sparkle:edSignature="/Gjx4P2uarvuU8AZtFstBbH84uwBviM2jsm5bASTvAb3nuGMvfxjAIAdDL5CLLtJbYVqnBvF5hq1IAa9PTBHCw=="></enclosure>
+        </item>
+    </channel>
+</rss><!-- sparkle-signatures:
+edSignature: e8BPpJpok5VjZuXdBX8ZsPwI4mMptzxh5Yu50TXbmyvB2NYcWqBOHUbQLahGJC/u8skrTmMd2MELDlKUhVe0Bw==
+length: 1030
+-->
