@@ -34,8 +34,8 @@ $silent = @("/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART")
 New-Item -ItemType Directory -Force $data | Out-Null
 $settings = Join-Path $data "gpui-settings.json"
 $positions = Join-Path $data "gpui-positions.json"
-Set-Content -NoNewline $settings '{"speed":2.5,"keep_seconds":60,"has_read":true}'
-Set-Content -NoNewline $positions '{"file:///c/book.epub":{"paragraph":42}}'
+Set-Content -LiteralPath $settings -Value '{"speed":2.5,"keep_seconds":60,"has_read":true}' -NoNewline
+Set-Content -LiteralPath $positions -Value '{"file:///c/book.epub":{"paragraph":42}}' -NoNewline
 $settingsBefore = Get-Content -Raw $settings
 $positionsBefore = Get-Content -Raw $positions
 
