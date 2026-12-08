@@ -161,7 +161,7 @@ impl Panel {
                                 .flex_1()
                                 .min_w_0()
                                 .text_color(t.soft)
-                                .child(tip.text()),
+                                .child(tip.text(&crate::tip_keys(cx))),
                         )
                         .child(
                             button("dismiss-tip", "Dismiss tip", t)

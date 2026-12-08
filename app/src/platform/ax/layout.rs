@@ -56,6 +56,21 @@ impl<M: Measure> Layout<M> {
         self.blocks.get(block).map_or(&[], Vec::as_slice)
     }
 
+    /// Where each block's first run starts in its element's text, which is where a text area's lines start.
+    pub fn first_offsets(&self) -> Vec<u32> {
+        self.blocks
+            .iter()
+            .map(|runs| runs.first().map_or(0, |run| run.offset))
+            .collect()
+    }
+
+    /// The first block with a run whose element `is`.
+    pub fn block_of(&self, mut is: impl FnMut(&M) -> bool) -> Option<usize> {
+        self.blocks
+            .iter()
+            .position(|runs| runs.iter().any(|run| is(&run.element)))
+    }
+
     /// The union of the runs' frames.
     pub fn frame(&self, block: usize) -> Option<Rect> {
         unite(self.runs(block).iter().filter_map(Run::frame))
@@ -233,6 +248,33 @@ mod tests {
                 layout.frame_of(0, 4..5).unwrap()
             )
         );
+    }
+
+    #[test]
+    fn a_text_areas_lines_start_where_their_first_runs_do() {
+        let element = Grid::new(0.0, 0.0, 90);
+        let layout = Layout::new(vec![
+            vec![run(element.clone(), 0, 30, 0)],
+            vec![],
+            vec![run(element.clone(), 0, 30, 31), run(element, 30, 40, 70)],
+        ]);
+        assert_eq!(layout.first_offsets(), [0, 0, 31]);
+    }
+
+    #[test]
+    fn a_selected_element_is_found_in_the_block_that_shows_it() {
+        let (first, second) = (Grid::new(0.0, 0.0, 10), Grid::new(0.0, 40.0, 10));
+        let layout = Layout::new(vec![
+            vec![run(first.clone(), 0, 10, 0)],
+            vec![run(second.clone(), 0, 5, 0), run(first.clone(), 5, 10, 0)],
+        ]);
+        let is = |wanted: &Grid| {
+            let wanted = wanted.asked.clone();
+            move |element: &Grid| Rc::ptr_eq(&element.asked, &wanted)
+        };
+        assert_eq!(layout.block_of(is(&first)), Some(0));
+        assert_eq!(layout.block_of(is(&second)), Some(1));
+        assert_eq!(layout.block_of(is(&Grid::new(0.0, 0.0, 1))), None);
     }
 
     #[test]

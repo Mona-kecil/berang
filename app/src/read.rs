@@ -509,6 +509,8 @@ fn mac_page(
     if !recognized {
         geometry::begin(id, grabbed.geometry);
     }
+    // Jump.tla, Remember: the selection there when reading starts is the one the first press must not jump to.
+    let selection = (!recognized).then(|| geometry::selection(id)).flatten();
     Ok(Some(Page {
         title: if titled {
             grabbed.window
@@ -520,7 +522,7 @@ fn mac_page(
         blocks,
         start: start.block,
         resume: start.point == StartPoint::Screen && start.block == 0,
-        selection: None,
+        selection,
     }))
 }
 

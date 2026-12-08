@@ -24,7 +24,8 @@ Facts this plan stands on:
 
 ## Decisions
 
-- **Shortcuts.** Mac and Windows shortcuts (G3 and W2) stay paused. Omarchy has its shortcut (L2).
+- **Shortcuts.** Mac shortcuts (G3) are unpaused: the owner reopened them. Windows shortcuts (W2) stay paused. Omarchy has
+  its shortcut (L2).
 - **Windows signing.** Windows ships unsigned. SmartScreen warns on every download, and the README explains how to
   run Berang anyway.
 
@@ -57,7 +58,7 @@ The thin app reads other apps on Omarchy (L1) and on Windows in alpha (W1).
 
 1. Land the voice and audio PRs.
 2. Run two tracks in parallel.
-   - Mac: C10, then G1–G4, then M1–M3. The shortcut part of G3 stays paused.
+   - Mac: C10, then G1–G4, then M1–M3.
    - Omarchy: L3, L2, L4, then L5.
 3. Release the Omarchy and macOS betas.
 4. Do Windows W2–W5 last. W2 stays paused until the owner reopens shortcut work there.
@@ -83,7 +84,7 @@ The thin app reads other apps on Omarchy (L1) and on Windows in alpha (W1).
 | Thin app | T4 | GPUI tray and floating player ✓ | T3, P2 | yes |
 | 2 | G1 | GPUI app: window, voices, settings | C10, P2 | yes |
 | 2 | G2 | GPUI app: floating player and tips | G1 | yes |
-| 2 | G3 | GPUI app: tray menu and Mac shortcuts (shortcuts paused) | G1, C5 | yes |
+| 2 | G3 | GPUI app: tray menu and Mac shortcuts ✓ | G1, C5 | yes |
 | 2 | G4 | GPUI app: highlight overlay | G2 | yes |
 | 3 | W1 | Windows: read other apps ✓ (alpha) | C3, G1 | |
 | 3 | W2 | Windows: shortcuts | G3 | yes |
@@ -327,12 +328,16 @@ colors and fonts as GPUI theme tokens, and AGENTS.md's motion rules, including R
 - [ ] Perf: hover-to-expanded under 100 ms.
 - [ ] Owner review: side by side with the Swift player.
 
-### G3 · Tray menu and shortcuts
+### G3 · Tray menu and shortcuts (Mac merged; Windows paused)
 
 - [ ] Waits for: G1, C5
-- [ ] Files: `app/src/tray.rs`, `app/src/shortcuts.rs`, `app/src/platform/*/hotkey.rs`
-- [ ] Change: the menu bar or tray menu, and registering shortcuts in the order Shortcuts.tla requires.
-- [ ] Result: the tray menu works on every system. When Mac shortcut work resumes, ⌥⎋ reads from any app.
+- [ ] Files: `app/src/tray.rs`, `app/src/shortcuts.rs`, `app/src/platform/macos/{hotkey,shortcuts}.rs`,
+  `app/src/main_window/shortcuts.rs`
+- [ ] Change: the menu bar or tray menu, and registering shortcuts in the order Shortcuts.tla requires. On the Mac they are
+  Carbon hot keys, as in the Swift app, with the keyboard watcher while you record. Selecting text and pressing the read
+  shortcut while reading jumps there, as Jump.tla requires. Windows registers none until W2.
+- [ ] Result: the tray menu works on every system. On the Mac, ⌥⎋ reads from any app, Settings changes the four shortcuts,
+  and the tray shows the read shortcut beside Read.
 - [ ] Unit: the SafeOrder and Release safeguards, replayed against the Rust code.
 - [ ] Live: change the shortcut while another app holds the new keys; the old one keeps working.
 - [ ] Perf: none.
@@ -479,7 +484,8 @@ Slices done (`app/src/platform/{ax,macos}`): reading other apps through AX, with
 highlight rectangles; screen areas (`screencapture`) and image files through Vision; PDFs and images that Preview
 shows from a file (PDFKit, Vision); apps that draw their text (ScreenCaptureKit, Vision); Open File reads PDFs
 through PDFKit; the permission guide (`app/src/guide.rs`, `app/src/platform/guide.rs`), with Permission.tla's rules
-and a new one for a window that opens late. Left for later slices: Books files, Sparkle, and the Jump shortcut.
+and a new one for a window that opens late; the global shortcuts, their Settings, and the jump to a selection
+(`app/src/shortcuts.rs`, `platform/macos/{hotkey,shortcuts}.rs`, G3). Left for later slices: Books files and Sparkle.
 
 - [ ] Waits for: G1 to G4
 - [ ] Files: `app/src/platform/mac/**` (AX through `objc2-application-services`, Vision and ScreenCaptureKit through

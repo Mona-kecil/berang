@@ -9,7 +9,13 @@ async fn open(cx: &mut TestAppContext) -> (WindowHandle<MainWindow>, tempfile::T
         .update(|cx| {
             let data = Data::at(root.path().into(), root.path().join("Phonon"));
             let (reader, _) = crate::Reader::start(&data);
-            crate::initialize(data, reader, cx);
+            crate::initialize(
+                data,
+                reader,
+                #[cfg(target_os = "macos")]
+                crate::platform::macos::shortcuts::silent(),
+                cx,
+            );
             cx.open_window(options(cx), |window, cx| {
                 cx.new(|cx| MainWindow::new(window, cx))
             })
@@ -103,7 +109,12 @@ async fn settings_picker_opens_and_closes_from_the_keyboard(cx: &mut TestAppCont
     let settings = tree(&mut cx);
     assert!(settings.contains("Keep voice ready, 1 min"));
     assert!(!settings.contains("Version"));
-    cx.simulate_keystrokes("tab tab");
+    // The Mac's four shortcuts come before it, after Back.
+    cx.simulate_keystrokes(if cfg!(target_os = "macos") {
+        "tab tab tab tab tab tab"
+    } else {
+        "tab tab"
+    });
     enter(&mut cx);
     assert!(root.read_with(&cx, |view, _| view.keep_picker));
     let a11y = tree(&mut cx);
@@ -129,4 +140,69 @@ async fn dropping_a_file_on_settings_returns_to_home(cx: &mut TestAppContext) {
     });
     cx.simulate_event(gpui::FileDropEvent::Submit { position });
     assert_eq!(root.read_with(&cx, |view, _| view.page), Page::Home);
+}
+
+#[cfg(target_os = "macos")]
+#[gpui::test]
+async fn settings_lists_the_shortcuts_and_records_a_new_one(cx: &mut TestAppContext) {
+    use crate::platform::macos::shortcuts as mac;
+    use crate::shortcuts::Action;
+    use berang_text::keys::{ComboKey, KeyCombo};
+
+    let (window, _root) = open(cx).await;
+    let mut cx = VisualTestContext::from_window(window.into(), cx);
+    cx.simulate_keystrokes("tab");
+    enter(&mut cx);
+    let settings = tree(&mut cx);
+    for label in [
+        "Read this page: ⌥ ⎋. Change",
+        "Read a screen area: ⌥ ⇧ ⎋. Change",
+        "Read faster: ⌥ ⇧ .. Change",
+        "Read slower: ⌥ ⇧ ,. Change",
+    ] {
+        assert!(settings.contains(label), "{label} missing from {settings}");
+    }
+    assert!(!settings.contains("Reset shortcuts"));
+
+    cx.update(|window, cx| {
+        mac::start_recording(Action::Page, cx);
+        window.refresh();
+    });
+    assert!(tree(&mut cx).contains("Press the new keys. Esc cancels."));
+
+    let combo = KeyCombo::new(ComboKey::character("J"), "ca");
+    cx.update(|window, cx| {
+        mac::offer(&combo, cx);
+        window.refresh();
+    });
+    let settings = tree(&mut cx);
+    assert!(
+        settings.contains("Read this page: ⌃ ⌥ J. Change"),
+        "{settings}"
+    );
+    assert!(settings.contains("Reset shortcuts"));
+    assert!(!settings.contains("Press the new keys"));
+    cx.update(|_, cx| {
+        assert_eq!(
+            cx.global::<crate::Shell>().data.preferences.shortcuts.len(),
+            1,
+            "only the changed shortcut is saved"
+        );
+    });
+
+    cx.update(|window, cx| {
+        mac::reset(cx);
+        window.refresh();
+    });
+    let settings = tree(&mut cx);
+    assert!(settings.contains("Read this page: ⌥ ⎋. Change"));
+    assert!(!settings.contains("Reset shortcuts"));
+}
+
+#[cfg(target_os = "macos")]
+#[gpui::test]
+async fn home_names_the_read_shortcut_and_says_when_it_fails(cx: &mut TestAppContext) {
+    let (window, _root) = open(cx).await;
+    let mut cx = VisualTestContext::from_window(window.into(), cx);
+    assert!(tree(&mut cx).contains("Press ⌥ ⎋ in any app to hear it."));
 }

@@ -6,6 +6,8 @@ use gpui::{
 
 use super::theme::edge;
 use super::{ButtonPress, MainWindow, Page, Theme};
+#[cfg(target_os = "macos")]
+use crate::shortcuts::Action;
 use crate::{send, voices};
 
 impl MainWindow {
@@ -22,6 +24,8 @@ impl MainWindow {
         let ready = self.has_engine(current.engine);
         let can_read = !text.trim().is_empty() && ready && !busy;
         let instruction = read_instruction(cx);
+        let broken = shortcut_broken(cx);
+        let attention = needs_attention(cx);
         let title = voices::title(&current.name);
         let voice_label = if ready {
             format!("Change voice, {title}")
@@ -34,12 +38,21 @@ impl MainWindow {
             .size_full()
             .child(
                 div().flex().justify_end().child(
-                    t.quiet("settings", "Settings", "⚙")
-                        .h(px(30.0))
-                        .text_size(px(18.0))
-                        .on_press(
-                            cx.listener(|this, _, window, cx| this.go(Page::Settings, window, cx)),
-                        ),
+                    t.quiet(
+                        "settings",
+                        if attention {
+                            "Settings, a shortcut needs attention"
+                        } else {
+                            "Settings"
+                        },
+                        "⚙",
+                    )
+                    .when(attention, |button| button.text_color(t.alert))
+                    .h(px(30.0))
+                    .text_size(px(18.0))
+                    .on_press(
+                        cx.listener(|this, _, window, cx| this.go(Page::Settings, window, cx)),
+                    ),
                 ),
             )
             .child(
@@ -54,13 +67,28 @@ impl MainWindow {
                     .child(self.file_area(snapshot, t, ready && !busy, cx))
                     .child(
                         div()
-                            .id("read-from-tray")
-                            .role(gpui::Role::Label)
-                            .aria_label(instruction)
+                            .flex()
+                            .items_center()
+                            .gap_2()
                             .text_size(px(13.5))
                             .font_weight(FontWeight::BOLD)
-                            .text_color(t.soft)
-                            .child(instruction),
+                            .child(
+                                div()
+                                    .id("read-from-tray")
+                                    .role(gpui::Role::Label)
+                                    .aria_label(instruction.clone())
+                                    .text_color(if broken.is_some() { t.alert } else { t.soft })
+                                    .child(instruction),
+                            )
+                            .when(broken.is_some(), |line| {
+                                line.child(
+                                    t.quiet("change-shortcut", "Change the shortcut", "Change it")
+                                        .text_color(t.teal)
+                                        .on_press(cx.listener(|this, _, window, cx| {
+                                            this.go(Page::Settings, window, cx)
+                                        })),
+                                )
+                            }),
                     )
                     .child(
                         div()
@@ -228,16 +256,55 @@ impl MainWindow {
     }
 }
 
-fn read_instruction(_cx: &gpui::App) -> &'static str {
+/// The shortcut that reads, and whether it works. Settings is where to change a shortcut that doesn't.
+#[cfg(target_os = "macos")]
+fn shortcut_broken(cx: &gpui::App) -> Option<()> {
+    let shortcuts = &cx.global::<crate::Shell>().shortcuts;
+    [Action::Page, Action::Area]
+        .into_iter()
+        .any(|action| !shortcuts.is_working(action))
+        .then_some(())
+}
+
+/// Whether any shortcut doesn't work, which the Settings button flags.
+fn needs_attention(cx: &gpui::App) -> bool {
     #[cfg(target_os = "macos")]
-    return "Choose Read in the menu bar to hear copied text.";
+    return cx.global::<crate::Shell>().shortcuts.needs_attention();
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = cx;
+        false
+    }
+}
+
+#[cfg(not(target_os = "macos"))]
+fn shortcut_broken(_cx: &gpui::App) -> Option<()> {
+    None
+}
+
+fn read_instruction(cx: &gpui::App) -> String {
+    #[cfg(target_os = "macos")]
+    {
+        let shortcuts = &cx.global::<crate::Shell>().shortcuts;
+        if let Some(broken) = [Action::Page, Action::Area]
+            .into_iter()
+            .find(|action| !shortcuts.is_working(*action))
+        {
+            return format!("{} isn't working.", shortcuts.shown(broken));
+        }
+        format!(
+            "Press {} in any app to hear it.",
+            shortcuts.shown(Action::Page)
+        )
+    }
     #[cfg(not(target_os = "macos"))]
     {
         #[cfg(target_os = "linux")]
-        if _cx.has_global::<crate::platform::linux::RegisteredReadShortcut>() {
-            return "Press Super+R in any app to hear it.";
+        if cx.has_global::<crate::platform::linux::RegisteredReadShortcut>() {
+            return "Press Super+R in any app to hear it.".into();
         }
-        "Choose Read in the tray to hear the current app."
+        let _ = cx;
+        "Choose Read in the tray to hear the current app.".into()
     }
 }
 

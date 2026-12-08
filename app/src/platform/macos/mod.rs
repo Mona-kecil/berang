@@ -1,6 +1,7 @@
 //! What the Mac app does with AppKit and the Accessibility API: reading other apps (`grab`, `geometry`), the
 //! highlight's window (`overlay`), and helpers the player shares. Files and pictures of text come from PDFKit,
-//! Vision, and ScreenCaptureKit (`pdfkit`, `ocr`, `screen`, `document`).
+//! Vision, and ScreenCaptureKit (`pdfkit`, `ocr`, `screen`, `document`). Global shortcuts are Carbon hot keys
+//! (`hotkey`, `shortcuts`).
 
 pub mod capture;
 mod document;
@@ -9,10 +10,12 @@ pub mod frontmost;
 pub mod geometry;
 pub mod grab;
 pub mod guide;
+pub mod hotkey;
 pub mod ocr;
 pub mod overlay;
 pub mod pdfkit;
 pub mod screen;
+pub mod shortcuts;
 
 use gpui::{Bounds, Pixels, Window, point, px, size};
 use objc2::MainThreadMarker;
