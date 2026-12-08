@@ -1,11 +1,13 @@
 //! Kitten TTS 2 nano in English, with Misaki and the official ONNX Runtime CPU library.
 
 mod bart;
+mod dq_fold;
 mod g2p;
 mod install;
 mod model;
 
 use std::path::Path;
+use std::thread;
 
 use anyhow::{Result, ensure};
 
@@ -29,9 +31,17 @@ impl Kitten {
     pub fn load(root: &Path, runtime: Option<&Path>) -> Result<Self> {
         ensure!(is_installed(root), "Download Kitten in Voices first.");
         let folder = checkpoint(root);
+        let (phonemizer, model) = thread::scope(|scope| {
+            let load_g2p = scope.spawn(|| Phonemizer::load(&folder));
+            let model = Model::load(&folder, runtime);
+            let phonemizer = load_g2p
+                .join()
+                .map_err(|_| anyhow::anyhow!("Kitten's phonemizer loader stopped."))?;
+            Ok::<_, anyhow::Error>((phonemizer?, model?))
+        })?;
         Ok(Self {
-            phonemizer: Phonemizer::load(&folder)?,
-            model: Model::load(&folder, runtime)?,
+            phonemizer,
+            model,
             voice: "eleanor".into(),
         })
     }

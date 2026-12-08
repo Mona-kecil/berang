@@ -430,3 +430,37 @@ impl Fallback for Bart {
         Ok(self.spell(word))
     }
 }
+
+/// Defers loading `us_bart.safetensors` until an out-of-vocabulary word actually needs the neural fallback.
+pub struct LazyBart {
+    dir: std::path::PathBuf,
+    inner: std::sync::OnceLock<Result<Bart, String>>,
+}
+
+impl LazyBart {
+    pub fn new(dir: &Path) -> Result<Self> {
+        anyhow::ensure!(
+            dir.join("us_bart_config.json").is_file() && dir.join("us_bart.safetensors").is_file(),
+            "Kitten's BART fallback files are missing."
+        );
+        Ok(Self {
+            dir: dir.to_path_buf(),
+            inner: std::sync::OnceLock::new(),
+        })
+    }
+}
+
+impl Fallback for LazyBart {
+    fn phonemize(&self, word: &str) -> Result<String, FallbackError> {
+        let bart = self
+            .inner
+            .get_or_init(|| Bart::load(&self.dir).map_err(|e| format!("{e:#}")));
+        match bart {
+            Ok(bart) => Ok(bart.spell(word)),
+            Err(err) => Err(FallbackError::Espeak {
+                word: word.to_owned(),
+                error: err.clone(),
+            }),
+        }
+    }
+}
