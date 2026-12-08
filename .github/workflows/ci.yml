@@ -321,7 +321,17 @@ jobs:
           ScreenArea RequireCurrent OnlyCurrentSpeaks
           Permission DropStaleWindow NoStaleWindow
           ReadShortcut KeepReadingOnOpen OnlyReadToggles
+          Update ClearBadge BadgeMeansWaiting
           SAFEGUARDS
+          cfg="$RUNNER_TEMP/Update-gentle.cfg"
+          log="$RUNNER_TEMP/Update-gentle.log"
+          sed 's/GentleReminders = TRUE/GentleReminders = FALSE/' Update.cfg > "$cfg"
+          status=0
+          java -cp tla2tools.jar tlc2.TLC -checkpoint 0 -metadir "$RUNNER_TEMP/tlc-Update-gentle" -config "$cfg" -workers auto Update.tla > "$log" 2>&1 || status=$?
+          if [ "$status" -ne 13 ] || ! grep -qF 'Action property OpensOnlyForYou is violated.' "$log"; then
+            cat "$log"
+            exit 1
+          fi
           cfg="$RUNNER_TEMP/Place-any-move.cfg"
           log="$RUNNER_TEMP/Place-any-move.log"
           sed 's/SaveOnAnyMove = FALSE/SaveOnAnyMove = TRUE/' Place.cfg > "$cfg"

@@ -4,6 +4,9 @@ pub mod ax;
 #[cfg(any(target_os = "macos", test))]
 pub mod guide;
 
+#[cfg(any(target_os = "macos", test))]
+pub mod update;
+
 #[cfg(target_os = "linux")]
 pub mod linux;
 

@@ -154,8 +154,9 @@ To run the model-backed Rust tests on macOS, build `berang-say`, fetch ONNX Runt
 
 Run `cargo run --locked -- --open` in `app/` to open the GPUI window
 during development. Once Berang is running, choose **Open Berang** from the tray or menu bar.
-The tray menu matches the Mac menu bar's: Read This Page (Pause or Resume while reading), Stop, Open Berang, and
-Quit Berang, with a line above them saying what is being read. It has no Read a Screen Area or Update items yet.
+The tray menu matches the Mac menu bar's: Read This Page (Pause or Resume while reading), Read a Screen Area (Linux
+and the Mac), Stop, Update to (the Mac, while an update waits), Open Berang, and Quit Berang, with a line above them
+saying what is being read.
 Type or paste text and choose **Read Aloud**, or open a PDF, EPUB, or text file. Opening or dropping
 a file prepares it for reading. Select **Read File** to start.
 
@@ -171,6 +172,16 @@ the front. The player's failure has an **Open Accessibility Settings** button th
 build, `--read-after SECONDS` reads the app in front after a delay, so a test can bring a window forward first.
 Chrome answers the highlight's word queries with an empty rectangle, so there it marks the paragraph instead of the
 sentence and word.
+
+On the Mac, the GPUI app updates itself through Sparkle, as the Swift app does (`app/src/platform/macos/updater.rs`).
+It loads Sparkle.framework from `Contents/Frameworks` in the app bundle, so `cargo run` has no updater and logs
+`updates off`. `app/packaging/macos/build-app.sh` builds `build/Berang.app` with Sparkle 2.10.1 embedded and signs it.
+It starts from the Swift app's `Info.plist`, so the bundle ID, `SUFeedURL`, and `SUPublicEDKey` stay the same, and a
+Berang installed from the Swift app's releases would update to this build through the same feed. The release workflow
+still publishes the Swift app. To test an update without touching your installed Berang's settings, build with
+`TEST_BUNDLE_ID`, `TEST_FEED_URL`, and `TEST_PUBLIC_ED_KEY`, and serve a feed that `generate_appcast` signed with
+that key. In a debug build, `--update-after SECONDS` chooses Update to after a delay. The packaging script doesn't
+bundle ONNX Runtime yet.
 
 Kitten and Pocket need ONNX Runtime. On Apple silicon, run
 `core/fetch-onnx-runtime.sh /tmp/berang-onnx` and set
@@ -329,7 +340,9 @@ With `CloseOnGrant = FALSE`, the guide stays after the check sees access on, and
 - an engine that looks installed is whole;
 - only an update with both signatures intact replaces the app;
 - no update installs an older build;
-- only you stop the reading.
+- only you stop the reading;
+- the menu bar icon's dot and the menu's Update to item show only while an update waits for you to look at it;
+- an update window opens over your work only when you asked for it or Berang is already the app in front.
 
 With `KittenPublishWhole = FALSE` or `PocketPublishWhole = FALSE`, TLC reports the corresponding voice as ready
 while its files are still being staged. Berang checks each file's size and SHA-256 before publishing the directory
@@ -339,6 +352,10 @@ With `PublishPhononAtomically = FALSE`, TLC finds an interrupted Phonon download
 `VerifyPhononDownload = FALSE`, it finds a corrupt Phonon checkpoint that appears installed. With
 `SerializePhononInstall = FALSE`, a second installer can replace a staged file after verification. Rust holds a lock
 while it downloads and checks the files and publishes the checkpoint with one rename.
+
+With `ClearBadge = FALSE`, TLC finds the dot still showing after you opened the update. With `GentleReminders = FALSE`,
+it finds a window opening over another app for a check Berang made on its own. Update it with any change to
+`Updater.swift` or `app/src/platform/macos/updater.rs`.
 
 ### Pocket stream model
 
