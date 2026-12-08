@@ -324,6 +324,17 @@ fn spawn_grabber(
     let (sender, queue) = std::sync::mpsc::channel::<(u64, Capture, Gate)>();
     std::thread::spawn(move || {
         #[cfg(target_os = "macos")]
+        {
+            // QOS_CLASS_USER_INITIATED from <sys/qos.h>: run Accessibility capture on performance cores.
+            unsafe extern "C" {
+                fn pthread_set_qos_class_self_np(qos_class: u32, relative_priority: i32) -> i32;
+            }
+            // SAFETY: Setting the current thread's QoS class has no pointer preconditions.
+            unsafe {
+                pthread_set_qos_class_self_np(0x19, 0);
+            }
+        }
+        #[cfg(target_os = "macos")]
         let mut asked_screen = asked_screen_recording;
         // Accessibility stays on while Berang runs, so an app started afterwards exposes its tree.
         #[cfg(target_os = "linux")]
@@ -517,7 +528,14 @@ fn mac_page(
         geometry::begin(id, grabbed.geometry);
     }
     // Jump.tla, Remember: the selection there when reading starts is the one the first press must not jump to.
-    let selection = (!recognized).then(|| geometry::selection(id)).flatten();
+    let selection = (!recognized)
+        .then_some(grabbed.selection)
+        .flatten()
+        .map(|(block, text)| berang_session::Selection {
+            page: id,
+            block,
+            text,
+        });
     Ok(Some(Page {
         title: if titled {
             grabbed.window

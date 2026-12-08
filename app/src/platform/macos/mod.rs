@@ -62,3 +62,40 @@ pub(crate) fn ns_window(window: &Window) -> Option<Retained<NSWindow>> {
     let view = unsafe { &*handle.ns_view.cast::<NSView>().as_ptr() };
     view.window()
 }
+
+/// Keeps macOS from throttling Berang under App Nap while a read is active, so capture and synthesis stay on
+/// performance cores even before the floating player window opens. Dropping the token ends the activity.
+pub(crate) struct ReadingActivity(Retained<objc2::runtime::AnyObject>);
+
+impl ReadingActivity {
+    pub(crate) fn begin() -> Option<Self> {
+        // NSActivityUserInitiatedAllowingIdleSystemSleep | NSActivityLatencyCritical from Foundation/NSProcessInfo.h.
+        const OPTIONS: u64 = (0x00FF_FFFF & !(1 << 20)) | 0xFF_0000_0000;
+        let reason = objc2_foundation::NSString::from_str("Reading text aloud");
+        let class = objc2::class!(NSProcessInfo);
+        // SAFETY: `NSProcessInfo` is a Foundation class; `beginActivityWithOptions:reason:` returns an activity
+        // token that `Drop` passes to `endActivity:`.
+        unsafe {
+            let info: *mut objc2::runtime::AnyObject = objc2::msg_send![class, processInfo];
+            if info.is_null() {
+                return None;
+            }
+            let token: Option<Retained<objc2::runtime::AnyObject>> =
+                objc2::msg_send![info, beginActivityWithOptions: OPTIONS, reason: &*reason];
+            token.map(Self)
+        }
+    }
+}
+
+impl Drop for ReadingActivity {
+    fn drop(&mut self) {
+        let class = objc2::class!(NSProcessInfo);
+        // SAFETY: `self.0` is the live token returned by `beginActivityWithOptions:reason:`.
+        unsafe {
+            let info: *mut objc2::runtime::AnyObject = objc2::msg_send![class, processInfo];
+            if !info.is_null() {
+                let _: () = objc2::msg_send![info, endActivity: &*self.0];
+            }
+        }
+    }
+}
