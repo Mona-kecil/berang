@@ -10,8 +10,10 @@ use std::path::Path;
 
 use berang_text::pdf::{PdfLine, PdfParagraph, pdf_paragraphs};
 
+#[cfg(all(test, target_os = "windows"))]
+use imp::{available, read};
 #[cfg(target_os = "windows")]
-pub use imp::{available, blocks, read, read_pixels};
+pub use imp::{blocks, read_pixels};
 
 /// Whether Berang opens this file as an image.
 pub fn supports(path: &Path) -> bool {
@@ -197,6 +199,7 @@ mod imp {
     }
 
     /// Whether Windows has a language to recognize text in.
+    #[cfg(test)]
     pub fn available() -> bool {
         engine().is_ok()
     }
