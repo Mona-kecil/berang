@@ -1,3 +1,9 @@
+// The installed Windows app is a tray app, so it has no console window. A debug build keeps one for `cargo run`.
+#![cfg_attr(
+    all(target_os = "windows", not(debug_assertions)),
+    windows_subsystem = "windows"
+)]
+
 #[cfg(target_os = "windows")]
 mod clipboard;
 mod data;
@@ -71,8 +77,8 @@ pub enum Command {
     ReadShortcut,
     #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
     ReadScreenArea,
-    /// The tray's Update to item.
-    #[cfg(target_os = "macos")]
+    /// The tray's Update to item on the Mac, and Settings' Check now.
+    #[cfg(any(target_os = "macos", target_os = "windows"))]
     Update,
     PlayPause,
     Stop,
@@ -120,8 +126,8 @@ pub fn run(command: Command, cx: &mut App) {
             learn_tip(Tip::Area, cx);
             send(SessionCommand::OpenArea, cx);
         }
-        #[cfg(target_os = "macos")]
-        Command::Update => platform::macos::updater::check(cx),
+        #[cfg(any(target_os = "macos", target_os = "windows"))]
+        Command::Update => platform::updater::check(cx),
         Command::PlayPause => send(SessionCommand::PlayPause, cx),
         Command::Stop => send(SessionCommand::Stop, cx),
         Command::ShowWindow => main_window::show(cx),
@@ -646,8 +652,8 @@ fn main() {
         tray::install(cx);
         #[cfg(target_os = "macos")]
         platform::macos::shortcuts::observe(presses, cx);
-        #[cfg(target_os = "macos")]
-        platform::macos::updater::start(cx);
+        #[cfg(any(target_os = "macos", target_os = "windows"))]
+        platform::updater::start(cx);
         #[cfg(target_os = "macos")]
         cx.spawn(async move |cx| {
             while let Ok(path) = files_opened.recv().await {

@@ -233,6 +233,49 @@ async fn settings_has_the_swift_apps_rows_in_its_order(cx: &mut TestAppContext) 
     assert!(settings.contains("Switch"), "{settings}");
 }
 
+#[cfg(target_os = "windows")]
+#[gpui::test]
+async fn settings_offers_the_daily_check_and_check_now_after_keep_ready(cx: &mut TestAppContext) {
+    let (window, _root) = open(cx).await;
+    let mut cx = VisualTestContext::from_window(window.into(), cx);
+    cx.simulate_keystrokes("tab");
+    enter(&mut cx);
+    let settings = tree(&mut cx);
+    let at = |label: &str| {
+        settings
+            .find(label)
+            .unwrap_or_else(|| panic!("{label} missing from {settings}"))
+    };
+    let order = [
+        "Keep voice ready, 5 min",
+        "Check for updates daily",
+        "Version ",
+        "Check now",
+    ];
+    for pair in order.windows(2) {
+        assert!(
+            at(pair[0]) < at(pair[1]),
+            "{pair:?} out of order in {settings}"
+        );
+    }
+    assert!(!settings.contains("Open at login"), "{settings}");
+}
+
+#[cfg(target_os = "windows")]
+#[gpui::test]
+async fn the_daily_check_choice_stays_in_the_settings_file(cx: &mut TestAppContext) {
+    use crate::platform::updater;
+
+    let (_window, root) = open(cx).await;
+    cx.update(|cx| {
+        assert!(updater::checks_daily(cx));
+        updater::set_checks_daily(false, cx);
+        assert!(!updater::checks_daily(cx));
+    });
+    let saved = std::fs::read_to_string(root.path().join("gpui-settings.json")).unwrap();
+    assert!(saved.contains(r#""check_updates_daily":false"#), "{saved}");
+}
+
 #[cfg(target_os = "macos")]
 #[gpui::test]
 async fn open_at_login_reads_as_on_and_explains_what_macos_asks_for(cx: &mut TestAppContext) {
