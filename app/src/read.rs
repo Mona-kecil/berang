@@ -330,12 +330,7 @@ fn spawn_grabber(
             #[cfg(target_os = "macos")]
             let result = mac_page(id, capture, &gate, &replies, &mut asked_screen);
             #[cfg(target_os = "windows")]
-            let result = text_page(
-                #[cfg(target_os = "windows")]
-                &mut grabber,
-                capture,
-                &gate,
-            );
+            let result = text_page(id, &mut grabber, capture, &gate);
             if !gate.stopped() {
                 let _ = replies.try_send(Reply::Captured(id, result));
             }
@@ -563,40 +558,56 @@ fn recognize(
     }
 }
 
+/// The app in front, read through UI Automation, or else the clipboard. The page of an app keeps where its blocks are
+/// drawn, for the highlight.
 #[cfg(target_os = "windows")]
 fn text_page(
+    id: u64,
     grabber: &mut Option<crate::platform::windows::grab::Grabber>,
     capture: Capture,
     gate: &Gate,
 ) -> Result<Option<Page>, Failure> {
-    let title = "Clipboard";
-    let text = capture.clipboard;
-    let (title, text) = if let Some(target) = capture.target {
+    use crate::platform::windows::{geometry, grab::Grabbed};
+
+    let clipboard = capture.clipboard;
+    let grabbed = capture.target.and_then(|target| {
         let result = (|| {
             if grabber.is_none() {
                 *grabber = Some(crate::platform::windows::grab::Grabber::connect()?);
             }
-            grabber.as_ref().unwrap().read(&target, gate, None)
+            grabber.as_ref().unwrap().read(&target, gate)
         })();
         match result {
-            Ok(captured) if !captured.trim().is_empty() => ("Current app", captured),
+            Ok(grabbed) if grabbed.blocks.iter().any(|block| !block.trim().is_empty()) => {
+                Some(grabbed)
+            }
+            Ok(_) => None,
             Err(error) => {
                 *grabber = None;
                 crate::log(&format!("couldn't read the current app: {error:#}"));
-                (title, text)
+                None
             }
-            _ => (title, text),
         }
-    } else {
-        (title, text)
-    };
+    });
     if gate.stopped() {
         return Ok(None);
     }
-    let blocks: Vec<_> = berang_text::files::plain_text_blocks(&text)
-        .into_iter()
-        .map(|block| block.text)
-        .collect();
+    let (title, blocks, start, held) = match grabbed {
+        Some(Grabbed {
+            blocks,
+            start,
+            geometry,
+        }) => ("Current app", blocks, start, geometry),
+        None => (
+            "Clipboard",
+            berang_text::files::plain_text_blocks(&clipboard)
+                .into_iter()
+                .map(|block| block.text)
+                .collect(),
+            0,
+            None,
+        ),
+    };
     if blocks.is_empty() {
         return Err("Select text in an app or copy it, then press Read again."
             .to_owned()
@@ -607,12 +618,16 @@ fn text_page(
         blocks.len(),
         capture.requested.elapsed().as_secs_f64() * 1000.0
     ));
+    // The worker holds the page before the session hears of it, so its first word finds it there.
+    if let Some(held) = held {
+        geometry::begin(id, held);
+    }
     Ok(Some(Page {
         title: title.into(),
         subtitle: None,
         key: None,
         blocks,
-        start: 0,
+        start,
         resume: false,
         selection: None,
     }))

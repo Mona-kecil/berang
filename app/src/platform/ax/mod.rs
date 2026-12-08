@@ -6,7 +6,7 @@
     not(target_os = "macos"),
     allow(
         dead_code,
-        reason = "only the Mac app reads through AX; other systems run its tests"
+        reason = "only the Mac app reads through AX; Windows lays out its pages with `layout`, and other systems run the tests"
     )
 )]
 

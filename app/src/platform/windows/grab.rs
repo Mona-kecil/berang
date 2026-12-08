@@ -11,8 +11,10 @@ use windows::Win32::UI::WindowsAndMessaging::{
     GetClassNameW, GetForegroundWindow, GetWindowThreadProcessId,
 };
 
+use super::geometry::PageGeometry;
 use super::source::Source;
-use super::uia::Automation;
+use super::uia::{Automation, Element, Piece};
+use crate::platform::ax::layout::{Layout, Run};
 
 #[derive(Clone, Copy, Debug)]
 pub struct Target {
@@ -38,6 +40,19 @@ pub fn frontmost() -> Option<Target> {
 
 pub struct Grabber(Automation);
 
+/// What a read found: the blocks of the page, where reading starts, and where the blocks are drawn.
+pub struct Grabbed {
+    pub blocks: Vec<String>,
+    pub start: u32,
+    pub geometry: Option<PageGeometry>,
+}
+
+struct Loaded {
+    source: Source<Element>,
+    reading: page::Reading,
+    chromium: bool,
+}
+
 impl Grabber {
     pub fn connect() -> Result<Self> {
         Ok(Self(
@@ -45,8 +60,7 @@ impl Grabber {
         ))
     }
 
-    pub fn read(&self, target: &Target, gate: &Gate, save: Option<&Path>) -> Result<String> {
-        let started = Instant::now();
+    fn load(&self, target: &Target, gate: &Gate) -> Result<Loaded> {
         let hwnd = HWND(target.hwnd as _);
         ensure!(
             window_pid(hwnd) == target.pid,
@@ -79,26 +93,47 @@ impl Grabber {
             std::thread::sleep(Duration::from_millis(40));
             (source, reading) = load()?;
         }
-        if let Some(path) = save {
-            let snapshot = page::snapshot(&source, 0, source.focused);
-            std::fs::write(path, snapshot).context("Couldn't write the saved page")?;
-            if !path
-                .extension()
-                .is_some_and(|ext| ext.eq_ignore_ascii_case("md"))
-            {
-                std::fs::write(path.with_extension("md"), page::markdown(&reading.blocks))?;
-            }
-            return Ok(String::new());
+        Ok(Loaded {
+            source,
+            reading,
+            chromium,
+        })
+    }
+
+    /// Writes the page as the reader saw it, for a test page.
+    pub fn save(&self, target: &Target, gate: &Gate, path: &Path) -> Result<()> {
+        let Loaded {
+            source, reading, ..
+        } = self.load(target, gate)?;
+        let snapshot = page::snapshot(&source, 0, source.focused);
+        std::fs::write(path, snapshot).context("Couldn't write the saved page")?;
+        if !path
+            .extension()
+            .is_some_and(|ext| ext.eq_ignore_ascii_case("md"))
+        {
+            std::fs::write(path.with_extension("md"), page::markdown(&reading.blocks))?;
         }
+        Ok(())
+    }
+
+    pub fn read(&self, target: &Target, gate: &Gate) -> Result<Grabbed> {
+        let started = Instant::now();
+        let loaded = self.load(target, gate)?;
+        let Loaded {
+            source,
+            reading,
+            chromium,
+        } = &loaded;
         ensure!(
             !reading.blocks.is_empty(),
             "The active app has no readable content"
         );
         ensure!(
-            !chromium || browser_ready(&reading),
+            !chromium
+                || (reading.viewport_kind != ViewportKind::Window && !reading.blocks.is_empty()),
             "Chromium exposed no readable document after two requests"
         );
-        let at = source.start(&reading);
+        let at = source.start(reading);
         ensure!(!gate.stopped(), "Read was cancelled");
         crate::log(&format!(
             "UI Automation pid={} tree {:.1} ms, {} blocks, start={} {:?}",
@@ -108,10 +143,55 @@ impl Grabber {
             at.block,
             at.point,
         ));
-        Ok(reading.blocks[at.block as usize..]
-            .iter()
-            .map(|block| block.text.as_str())
-            .collect::<Vec<_>>()
-            .join("\n\n"))
+        Ok(Grabbed {
+            blocks: reading
+                .blocks
+                .iter()
+                .map(|block| block.text.clone())
+                .collect(),
+            start: at.block,
+            geometry: geometry(target, source, reading),
+        })
     }
+}
+
+/// Where each block's runs are drawn, asked of the app when the highlight needs it.
+fn geometry(
+    target: &Target,
+    source: &Source<Element>,
+    reading: &page::Reading,
+) -> Option<PageGeometry> {
+    let viewport = source.element(reading.viewport)?;
+    let window = source.element(0)?;
+    // A document has a text range for each of its children. An editor has one for all of its text. A window with
+    // neither can say only where its elements are.
+    let pattern = match reading.viewport_kind {
+        ViewportKind::Window => None,
+        _ => viewport.text_pattern(),
+    };
+    let whole = reading.viewport_kind == ViewportKind::TextArea;
+    let layout = Layout::new(
+        reading
+            .blocks
+            .iter()
+            .map(|block| {
+                block
+                    .runs
+                    .iter()
+                    .map(|run| Run {
+                        element: Piece::new(source.element(run.node), pattern.as_ref(), whole),
+                        start: run.start,
+                        end: run.end,
+                        offset: run.offset,
+                    })
+                    .collect()
+            })
+            .collect(),
+    );
+    Some(PageGeometry::new(
+        target.hwnd,
+        layout,
+        viewport.clone(),
+        window.clone(),
+    ))
 }

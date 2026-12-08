@@ -184,3 +184,23 @@ fn starts_at_the_visible_editor_line_using_utf16_offsets() {
     assert_eq!(source.start(&reading).block, 1);
     assert!(!page::snapshot(&source, 0, source.focused).contains("Private text"));
 }
+
+#[test]
+fn a_heading_made_into_text_is_shown_by_its_own_element() {
+    let mut heading = node(Control::Text, vec![]);
+    heading.props.heading = true;
+    heading.props.name = "Otters".into();
+    let root = node(
+        Control::Window,
+        vec![node(
+            Control::Document,
+            vec![heading, paragraph("Body", Some(1.0))],
+        )],
+    );
+    let source = Source::new(root, &Gate::default()).unwrap();
+    let reading = page::read(&source, 0, source.focused);
+    assert_eq!(reading.blocks[0].text, "Otters");
+    let run = &reading.blocks[0].runs[0];
+    assert_eq!(source.element(run.node).unwrap().props.name, "Otters");
+    assert!(source.element(reading.viewport).is_some());
+}

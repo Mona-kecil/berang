@@ -1,12 +1,14 @@
 //! Where the text of a page is drawn, asked of the app as it is needed. Mirrors `Geometry.swift`.
 //!
-//! Rects are in screen points with the origin at the top left of the main display, y down.
+//! Rects are in the platform's screen units with the origin at the top left of the main display, y down: points on
+//! the Mac, physical pixels on Windows.
 
 use std::ops::Range;
 
 use berang_text::page::start::{BlockExtents, Rect};
 
 use crate::highlight::shape::{line_shape, union};
+use crate::highlight::{Marks, Spot};
 
 /// An element that can say where its text is drawn.
 pub trait Measure {
@@ -113,6 +115,74 @@ impl<M: Measure> BlockExtents for Layout<M> {
     }
 }
 
+/// What was drawn last, so that each tick asks only where the sentence's first letter is.
+struct Located {
+    spot: Spot,
+    /// Where the sentence's first letter was drawn; when it moves, the page or its window moved.
+    anchor: Option<Rect>,
+    marks: Option<Marks>,
+}
+
+/// Where the sentence and word being heard are on screen, asked again for each new word and then each tick while
+/// it is heard. Each tick asks only where the sentence's first letter is; the rest is asked again when that moves,
+/// as it does when the page scrolls or its window moves.
+#[derive(Default)]
+pub struct Tracker {
+    last: Option<Located>,
+}
+
+impl Tracker {
+    /// Forgets what was drawn, for a page that is gone or is out of sight.
+    pub fn reset(&mut self) {
+        self.last = None;
+    }
+
+    /// `viewport` says which part of the page is on screen, and is asked only when the sentence is asked again.
+    /// None when the spot isn't known or can't be seen.
+    pub fn locate<M: Measure>(
+        &mut self,
+        layout: &Layout<M>,
+        spot: &Spot,
+        viewport: impl FnOnce() -> Option<Rect>,
+    ) -> Option<Marks> {
+        let block = spot.block as usize;
+        let sentence = spot.sentence.start..spot.sentence.end;
+        let first = layout.anchor(block, &sentence);
+        let previous = self
+            .last
+            .take()
+            .filter(|last| last.anchor == first && same_sentence(&last.spot, spot));
+        let marks = match previous {
+            // Nothing marked is asked again, because the page may have come into view.
+            Some(last) if last.spot.word == spot.word && last.marks.is_some() => last.marks,
+            changed => {
+                let word = spot
+                    .word
+                    .and_then(|word| layout.frame_of(block, word.start..word.end));
+                match changed.and_then(|last| last.marks) {
+                    // The sentence stayed where it was, and only the word moved on.
+                    Some(marks) => Some(Marks { word, ..marks }),
+                    None => viewport().map(|viewport| Marks {
+                        viewport,
+                        sentence: layout.sentence(block, &sentence, first),
+                        word,
+                    }),
+                }
+            }
+        };
+        self.last = Some(Located {
+            spot: *spot,
+            anchor: first,
+            marks: marks.clone(),
+        });
+        marks
+    }
+}
+
+fn same_sentence(a: &Spot, b: &Spot) -> bool {
+    a.page == b.page && a.block == b.block && a.sentence == b.sentence
+}
+
 /// The part of `frame` inside `bounds`, or `frame` when the clip has no frame. None when they don't meet.
 pub fn visible(frame: Option<Rect>, bounds: Option<Rect>) -> Option<Rect> {
     let (Some(frame), Some(bounds)) = (frame, bounds) else {
@@ -132,6 +202,8 @@ pub fn visible(frame: Option<Rect>, bounds: Option<Rect>) -> Option<Rect> {
 #[cfg(test)]
 mod tests {
     use std::rc::Rc;
+
+    use berang_text::speakable::SourceSpan;
 
     use super::*;
 
@@ -346,6 +418,98 @@ mod tests {
             })
         );
         assert_eq!((a.asked.get(), b.asked.get(), c.asked.get()), (1, 0, 1));
+    }
+
+    fn spot(sentence: Range<u32>, word: Option<Range<u32>>) -> Spot {
+        let span = |range: Range<u32>| SourceSpan {
+            start: range.start,
+            end: range.end,
+        };
+        Spot {
+            page: 1,
+            block: 0,
+            sentence: span(sentence),
+            word: word.map(span),
+        }
+    }
+
+    const SCREEN: Rect = Rect {
+        x: 0.0,
+        y: 0.0,
+        width: 800.0,
+        height: 600.0,
+    };
+
+    #[test]
+    fn a_tick_asks_only_where_the_sentence_starts() {
+        let layout = one_run(60);
+        let element = layout.runs(0)[0].element.clone();
+        let mut tracker = Tracker::default();
+        let heard = spot(8..42, Some(12..15));
+        let first = tracker.locate(&layout, &heard, || Some(SCREEN)).unwrap();
+        assert_eq!(first.sentence.len(), 3);
+        element.asked.set(0);
+        let again = tracker.locate(&layout, &heard, || unreachable!("the page didn't move"));
+        assert_eq!(again, Some(first));
+        assert_eq!(element.asked.get(), 1);
+    }
+
+    #[test]
+    fn the_next_word_of_a_sentence_asks_only_for_the_word() {
+        let layout = one_run(60);
+        let mut tracker = Tracker::default();
+        let before = tracker
+            .locate(&layout, &spot(8..42, Some(12..15)), || Some(SCREEN))
+            .unwrap();
+        let after = tracker
+            .locate(&layout, &spot(8..42, Some(16..19)), || {
+                unreachable!("the sentence didn't move")
+            })
+            .unwrap();
+        assert_eq!(after.sentence, before.sentence);
+        assert_eq!(after.viewport, before.viewport);
+        assert_ne!(after.word, before.word);
+    }
+
+    #[test]
+    fn a_page_that_scrolls_moves_the_sentence_with_it() {
+        let heard = spot(8..42, Some(12..15));
+        let mut tracker = Tracker::default();
+        let before = tracker
+            .locate(&one_run(60), &heard, || Some(SCREEN))
+            .unwrap();
+        let scrolled = Layout::new(vec![vec![run(Grid::new(100.0, 150.0, 60), 0, 60, 0)]]);
+        let after = tracker.locate(&scrolled, &heard, || Some(SCREEN)).unwrap();
+        assert_eq!(after.word.unwrap().y, before.word.unwrap().y - 50.0);
+        assert_eq!(after.sentence[0].y, before.sentence[0].y - 50.0);
+    }
+
+    #[test]
+    fn a_sentence_off_screen_is_not_marked_until_it_is_seen() {
+        let layout = one_run(60);
+        let mut tracker = Tracker::default();
+        assert_eq!(tracker.locate(&layout, &spot(8..42, None), || None), None);
+        // The viewport is asked again, because nothing was marked.
+        assert!(
+            tracker
+                .locate(&layout, &spot(8..42, None), || Some(SCREEN))
+                .is_some()
+        );
+    }
+
+    #[test]
+    fn a_reset_asks_everything_again() {
+        let layout = one_run(60);
+        let mut tracker = Tracker::default();
+        let heard = spot(8..42, Some(12..15));
+        tracker.locate(&layout, &heard, || Some(SCREEN));
+        tracker.reset();
+        let mut asked = false;
+        tracker.locate(&layout, &heard, || {
+            asked = true;
+            Some(SCREEN)
+        });
+        assert!(asked);
     }
 
     #[test]
