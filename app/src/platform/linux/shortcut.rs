@@ -9,7 +9,7 @@ use zbus::Connection;
 use crate::{Command, log, run};
 
 use super::RegisteredReadShortcut;
-use super::instance::Instance;
+use super::instance::{Instance, Request};
 use super::notice::{self, APP_ID};
 
 const READ: &str = "read";
@@ -43,11 +43,18 @@ pub fn install(cx: &mut App, instance: Instance, trigger: String) {
     .detach();
     cx.spawn(async move |cx| {
         loop {
-            if let Err(error) = instance.read_request().await {
-                log(&format!("Read socket unavailable: {error}"));
-                break;
-            }
-            cx.update(|cx| run(Command::ReadShortcut, cx));
+            let request = match instance.request().await {
+                Ok(request) => request,
+                Err(error) => {
+                    log(&format!("Command socket unavailable: {error}"));
+                    break;
+                }
+            };
+            let command = match request {
+                Request::Read => Command::ReadShortcut,
+                Request::Open => Command::ShowWindow,
+            };
+            cx.update(|cx| run(command, cx));
         }
         // Keep the instance lock even if the socket fails.
         std::future::pending::<()>().await;

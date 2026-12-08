@@ -122,6 +122,8 @@ For a Hyprland installation that uses `hyprland.conf`, the portal binding is
 
 `berang-app --read` sends the same request to the running app. If Berang is closed, it prints an error and exits.
 
+Starting `berang-app` again while Berang runs opens its window.
+
 ## Read a screen area or image
 
 Choose **Read Screen Area** in the tray, then drag over the text. Press Escape to cancel the pick. On

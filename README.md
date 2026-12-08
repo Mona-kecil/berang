@@ -224,7 +224,9 @@ The check runs with read the page, read an area, and one speed shortcut, as the 
 [ReadShortcut.tla](model/ReadShortcut.tla) models the Omarchy shortcut and command socket. With
 `Exclusive` off, two launches can listen at once. With `ReclaimStale` off, Berang cannot restart after a crash
 leaves its socket on disk. With `FilterPortal` off, an unrelated portal action starts or stops reading.
-With `StopOnSecondPress` off, a second press leaves reading active. CI checks the model with all four safeguards on.
+With `StopOnSecondPress` off, a second press leaves reading active. A second launch sends an open request that shows
+the main window; with `KeepReadingOnOpen` off, that request also starts or stops reading. CI checks the model with all
+five safeguards on.
 See [the Omarchy shortcut setup](docs/linux-reading.md#read-shortcut-on-omarchy).
 
 ### Read model

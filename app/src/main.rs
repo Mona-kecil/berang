@@ -392,6 +392,8 @@ fn initialize(data: Data, reader: Reader, cx: &mut App) {
 
 fn main() {
     let mut args = std::env::args().skip(1);
+    #[cfg(target_os = "linux")]
+    let plain_launch = std::env::args().len() == 1;
     let mut log_file = None;
     let mut open_window = false;
     #[cfg(all(target_os = "macos", debug_assertions))]
@@ -491,10 +493,24 @@ fn main() {
         return;
     }
     #[cfg(target_os = "linux")]
-    let instance = platform::linux::instance::Instance::claim().unwrap_or_else(|error| {
-        log(&format!("{error:#}"));
-        std::process::exit(1);
-    });
+    let instance = match platform::linux::instance::Instance::claim() {
+        Ok(Some(instance)) => instance,
+        Ok(None) if plain_launch || open_window => {
+            if let Err(error) = platform::linux::instance::send_open() {
+                log(&format!("{error:#}"));
+                std::process::exit(1);
+            }
+            return;
+        }
+        Ok(None) => {
+            log("Berang is already running.");
+            std::process::exit(1);
+        }
+        Err(error) => {
+            log(&format!("{error:#}"));
+            std::process::exit(1);
+        }
+    };
     log(&format!("start pid={}", std::process::id()));
 
     application()
