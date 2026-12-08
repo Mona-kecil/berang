@@ -99,28 +99,30 @@ struct Handoff(PageGeometry);
 // the worker both enter, so any thread in it can use them. The grabber keeps none of them after the handoff.
 unsafe impl Send for Handoff {}
 
-static WORKER: OnceLock<Sender<Command>> = OnceLock::new();
+/// The worker's command queue and where its answers come from. There is one worker per process, so every
+/// `init`, such as one per view test, listens to the same worker.
+static WORKER: OnceLock<(Sender<Command>, async_channel::Receiver<Found>)> = OnceLock::new();
 
 fn send(command: Command) {
-    if let Some(worker) = WORKER.get() {
+    if let Some((worker, _)) = WORKER.get() {
         let _ = worker.send(command);
     }
 }
 
-/// Starts the worker, and returns where its answers come from.
+/// Starts the worker the first time, and returns where its answers come from.
 pub fn start() -> async_channel::Receiver<Found> {
-    let (answers, found) = async_channel::unbounded();
-    let (commands, queue) = mpsc::channel();
-    if WORKER.set(commands).is_err() {
-        crate::log("the highlight worker was started twice");
-    }
-    if let Err(error) = std::thread::Builder::new()
-        .name("highlight".into())
-        .spawn(move || work(&queue, &answers))
-    {
-        crate::log(&format!("couldn't start the highlight worker: {error}"));
-    }
-    found
+    let (_, found) = WORKER.get_or_init(|| {
+        let (answers, found) = async_channel::unbounded();
+        let (commands, queue) = mpsc::channel();
+        if let Err(error) = std::thread::Builder::new()
+            .name("highlight".into())
+            .spawn(move || work(&queue, &answers))
+        {
+            crate::log(&format!("couldn't start the highlight worker: {error}"));
+        }
+        (commands, found)
+    });
+    found.clone()
 }
 
 /// The grabber hands over the page it read for the session's request `id`. Called before the session hears of the
