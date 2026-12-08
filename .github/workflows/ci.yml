@@ -276,24 +276,41 @@ jobs:
           if ($parseErrors) { $parseErrors | ForEach-Object { $_.Message }; throw "install.ps1 doesn't parse" }
           $winsparkle = ./app/packaging/windows/fetch-winsparkle.ps1 -Destination $env:RUNNER_TEMP/winsparkle
           $dll = "$winsparkle/x64/Release/WinSparkle.dll"
-          $unmarked = "$env:RUNNER_TEMP/unmarked.xml"
-          $marked = "$env:RUNNER_TEMP/marked.xml"
-          $both = "$env:RUNNER_TEMP/both.xml"
-          Copy-Item app/packaging/fixtures/mac-appcast.xml $unmarked
-          Copy-Item $unmarked $marked
-          python app/packaging/appcast.py mark-macos $marked
-          Copy-Item $marked $both
-          python app/packaging/appcast.py add-windows $both --version 0.2.0 --url https://example.test/Berang-Setup.exe --signature c2ln --length 1
-          # Without a name for the Mac, WinSparkle takes the Mac's zip for its own. That is why the feed names it.
-          pwsh -File app/packaging/windows/check-feed.ps1 -Dll $dll -Feed $unmarked -Version 0.0.0rc1 -Expect found
-          if ($LASTEXITCODE -ne 0) { throw "WinSparkle didn't take an unmarked item" }
-          pwsh -File app/packaging/windows/check-feed.ps1 -Dll $dll -Feed $marked -Version 0.0.0rc1 -Expect none
-          if ($LASTEXITCODE -ne 0) { throw "WinSparkle took the Mac's item" }
-          pwsh -File app/packaging/windows/check-feed.ps1 -Dll $dll -Feed $both -Version 0.0.0rc1 -Expect found
-          if ($LASTEXITCODE -ne 0) { throw "WinSparkle didn't take Windows' item" }
+          $fixture = "app/packaging/fixtures/mac-appcast.xml"
+          # Two sets of feeds. The Mac's item says `sparkle:minimumSystemVersion` 15.0, which WinSparkle holds against
+          # Windows' 10.0 and so skips the item whatever its `sparkle:os` says. The "bare" feeds have that line
+          # removed, so that `sparkle:os` is the only thing that tells the systems apart.
+          foreach ($set in "real", "bare") {
+              $unmarked = "$env:RUNNER_TEMP/$set-unmarked.xml"
+              $marked = "$env:RUNNER_TEMP/$set-marked.xml"
+              $both = "$env:RUNNER_TEMP/$set-both.xml"
+              Copy-Item $fixture $unmarked
+              if ($set -eq "bare") {
+                  (Get-Content -Raw $unmarked) -replace '\s*<sparkle:minimumSystemVersion>[^<]*</sparkle:minimumSystemVersion>', '' | Set-Content -NoNewline $unmarked
+                  if ((Get-Content -Raw $unmarked) -match "minimumSystemVersion") { throw "the minimum system version is still in the bare feed" }
+              }
+              Copy-Item $unmarked $marked
+              python app/packaging/appcast.py mark-macos $marked
+              Copy-Item $marked $both
+              python app/packaging/appcast.py add-windows $both --version 0.2.0 --url https://example.test/Berang-Setup.exe --signature c2ln --length 1
+          }
+          function Ask($feed, $version, $expect, $failure) {
+              pwsh -File app/packaging/windows/check-feed.ps1 -Dll $dll -Feed $feed -Version $version -Expect $expect
+              if ($LASTEXITCODE -ne 0) { throw $failure }
+          }
+          $temp = $env:RUNNER_TEMP
+          # With nothing but `sparkle:os` to go by, WinSparkle takes the Mac's unmarked zip for its own. This is also
+          # the one case that has WinSparkle answer found without Windows' item, which proves the check can find an update.
+          Ask "$temp/bare-unmarked.xml" 0.0.0rc1 found "WinSparkle didn't take an unmarked item"
+          Ask "$temp/bare-marked.xml" 0.0.0rc1 none "WinSparkle took the Mac's marked item"
           # The Mac's build number, 123, is higher than 9.9.9, so a Windows build would be offered the zip if it took it.
-          pwsh -File app/packaging/windows/check-feed.ps1 -Dll $dll -Feed $both -Version 9.9.9 -Expect none
-          if ($LASTEXITCODE -ne 0) { throw "WinSparkle took the Mac's item beside Windows'" }
+          Ask "$temp/bare-both.xml" 0.0.0rc1 found "WinSparkle didn't take Windows' item"
+          Ask "$temp/bare-both.xml" 9.9.9 none "WinSparkle took the Mac's item beside Windows'"
+          # The feeds as the Mac builds them: the minimum system version alone already keeps the Mac's item out.
+          Ask "$temp/real-unmarked.xml" 0.0.0rc1 none "WinSparkle took the Mac's item for Windows"
+          Ask "$temp/real-marked.xml" 0.0.0rc1 none "WinSparkle took the Mac's item"
+          Ask "$temp/real-both.xml" 0.0.0rc1 found "WinSparkle didn't take Windows' item in the real feed"
+          Ask "$temp/real-both.xml" 9.9.9 none "WinSparkle took the Mac's item in the real feed"
 
   cleanup:
     needs: changes

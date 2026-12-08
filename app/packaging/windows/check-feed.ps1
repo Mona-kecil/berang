@@ -96,7 +96,7 @@ try {
         Start-Sleep -Milliseconds 200
     }
     $answer = if ([WinSparkleProbe]::Failed -gt 0) { "failed" } elseif ([WinSparkleProbe]::Found -gt 0) { "found" } elseif ([WinSparkleProbe]::NotFound -gt 0) { "none" } else { "timed out" }
-    Write-Host "WinSparkle at version $Version asked $(Split-Path $Feed -Leaf): $answer (expected $Expect)"
+    Write-Host "WinSparkle at version $Version asked $(Split-Path $Feed -Leaf): $answer (expected $Expect; callbacks: found $([WinSparkleProbe]::Found), none $([WinSparkleProbe]::NotFound), failed $([WinSparkleProbe]::Failed))"
     $ok = $answer -eq $Expect
 } finally {
     Stop-Process -Id $server.Id -Force -ErrorAction SilentlyContinue

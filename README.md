@@ -222,8 +222,9 @@ once an hour and asks the feed when the last check was more than a day ago, so C
 once. The setting lives in `gpui-settings.json`. WinSparkle's window shows what a check finds, and Install runs the
 installer with `/SILENT /LAUNCH=1`, which opens Berang again afterward. The feed's items are told apart by
 `sparkle:os`: Sparkle on the Mac skips an item for `windows-x64`, and WinSparkle takes an item with no `sparkle:os` for
-its own, so `app/packaging/appcast.py mark-macos` names the Mac's. `app/packaging/test_appcast.py` checks which item each
-system picks. In CI, `ci.yml`'s `updates` job asks the real Sparkle and the real WinSparkle, and the release workflow
+its own, so `app/packaging/appcast.py mark-macos` names the Mac's. (WinSparkle also skips an item whose
+`sparkle:minimumSystemVersion` is above Windows' 10.0, which the Mac's item always has, so the name is a second guard.)
+`app/packaging/test_appcast.py` checks which item each system picks. In CI, `ci.yml`'s `updates` job asks the real Sparkle and the real WinSparkle, and the release workflow
 asks them again about the real feed before it publishes. `BERANG_VERSION` sets the version a build reports. To try an
 update without publishing, run the release workflow by hand twice (Actions > Release > Run workflow, with version
 `0.0.1` and then `0.0.2`), install the first installer, serve the second one's `appcast.xml` and `Berang-Setup.exe`
