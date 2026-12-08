@@ -51,14 +51,15 @@ Proof(e) ==
 VARIABLES running, reading, written, fetching, version, feed, updater, archive, installedFrom, automatic, staged, published, reminder
 vars == <<running, reading, written, fetching, version, feed, updater, archive, installedFrom, automatic, staged, published, reminder>>
 
-Installed(e) == IF e = "phonon" THEN published # "none" ELSE written[e] >= Proof(e)
+\* "legacy" is a Core ML bundle the Swift app left, which the GPUI app hasn't looked at yet.
+Installed(e) == IF e = "phonon" THEN published \notin {"none", "legacy"} ELSE written[e] >= Proof(e)
 Whole(e) == IF e = "phonon" THEN published = "verified" ELSE written[e] = Len(Steps(e))
 
 Init ==
     /\ running = TRUE /\ reading = FALSE /\ fetching = "none"
     /\ written \in [Engines \ {"phonon"} -> {0}]
     /\ staged = "none"
-    /\ published \in IF CheckLegacyBundle THEN {"none", "verified"} ELSE {"none", "verified", "partial"}
+    /\ published \in {"none", "verified", "legacy"}
     /\ version = 1 /\ feed \in 1..2
     /\ updater = "idle" /\ archive = "none" /\ installedFrom = "release" /\ automatic = FALSE
     /\ reminder \in [window : {FALSE}, badge : {FALSE}, asked : {FALSE}, front : BOOLEAN]
@@ -193,6 +194,13 @@ YouQuit ==
             /\ reminder' = [reminder EXCEPT !.window = FALSE, !.badge = FALSE, !.asked = FALSE]
     /\ UNCHANGED <<written, feed, automatic, staged, published>>
 
+\* The first look at the Swift app's bundle. Each file's size is checked, so a short one is held back and its download
+\* is offered again.
+FindLegacyBundle ==
+    /\ published = "legacy"
+    /\ published' = IF CheckLegacyBundle THEN "none" ELSE "partial"
+    /\ UNCHANGED <<running, reading, written, fetching, version, feed, updater, archive, installedFrom, automatic, staged, reminder>>
+
 YouOpen ==
     /\ ~running /\ running' = TRUE
     /\ UNCHANGED <<reading, written, fetching, version, feed, updater, archive, installedFrom, automatic, staged, published, reminder>>
@@ -201,7 +209,7 @@ Next ==
     \/ YouRead \/ YouStop \/ YouDownload \/ FileArrives \/ NewRelease \/ Check \/ YouCheck \/ FeedAnswers \/ YouSayLater
     \/ YouSwitchApps \/ YouOpenUpdate
     \/ PhononStartsWriting \/ PhononFinishesWriting \/ AnotherPhononWriter \/ PhononPublishes
-    \/ YouInstall \/ ArchiveArrives \/ Verify \/ YouRelaunch \/ YouQuit \/ YouOpen
+    \/ YouInstall \/ ArchiveArrives \/ Verify \/ YouRelaunch \/ YouQuit \/ YouOpen \/ FindLegacyBundle
 
 \* Once its download stops, an engine that looks installed is whole, so it reads. One that isn't whole offers its
 \* download again.
