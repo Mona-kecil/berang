@@ -35,6 +35,12 @@ LoadFinishes ==
     /\ ui = "loading" /\ ui' = "playing" /\ loaded' = TRUE
     /\ UNCHANGED <<keep, sampling, gen, timer, unloadedWhileAlways>>
 
+\* A background preload finishes while idle, and arms the timer when Keep voice ready is timed.
+PreloadFinishes ==
+    /\ ui = "idle" /\ ~loaded /\ ~sampling
+    /\ loaded' = TRUE /\ (timer' = IF keep = "timed" THEN gen ELSE 0)
+    /\ UNCHANGED <<ui, keep, sampling, gen, unloadedWhileAlways>>
+
 \* Choosing a voice with no recorded clip loads it, then speaks a sample while the player stays idle.
 YouHearSample ==
     /\ ui = "idle" /\ loaded
@@ -74,7 +80,7 @@ TimerFires ==
        ELSE UNCHANGED <<loaded, unloadedWhileAlways>>
     /\ UNCHANGED <<ui, keep, sampling, gen>>
 
-Next == YouRequest \/ LoadFinishes \/ YouHearSample \/ SampleEnds \/ GoesIdle \/ YouPause \/ YouResume
+Next == YouRequest \/ LoadFinishes \/ PreloadFinishes \/ YouHearSample \/ SampleEnds \/ GoesIdle \/ YouPause \/ YouResume
         \/ YouChangeKeep \/ TimerFires
 
 Spec == Init /\ [][Next]_vars

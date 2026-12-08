@@ -1,5 +1,5 @@
 //! The reader shared by native frontends. The UI sends commands, fulfills platform requests, and renders events.
-//! See model/Player.tla, model/Warm.tla and model/Jump.tla.
+//! See model/Player.tla, model/Warm.tla, model/Preload.tla and model/Jump.tla.
 
 mod machine;
 mod runtime;
@@ -197,6 +197,8 @@ pub enum Command {
         result: Result<Option<Page>, Failure>,
     },
     AccessibilityGranted,
+    /// Load the chosen engine in the background while idle (model/Preload.tla).
+    Preload,
 }
 
 /// Events are delivered in order on the session thread. A frontend dispatches them to its UI executor.

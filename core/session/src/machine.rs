@@ -1,4 +1,4 @@
-//! The transitions in model/Player.tla, model/Warm.tla and model/Jump.tla.
+//! The transitions in model/Player.tla, model/Warm.tla, model/Preload.tla and model/Jump.tla.
 
 use std::sync::Arc;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
@@ -28,13 +28,31 @@ enum Request {
     },
 }
 
+struct BackgroundLoad {
+    id: u64,
+    voice: Voice,
+}
+
+enum ParallelCapture {
+    None,
+    Running { recognizing: bool },
+    Ready(Page),
+}
+
 enum Work {
     Authorizing(Source),
     Downloading(Request),
-    Loading(Request),
+    Loading {
+        request: Request,
+        load_id: u64,
+        requested_voice: String,
+        capture: ParallelCapture,
+    },
     Capturing(Source),
     WaitingForClip(u64),
-    Playing { drained: bool },
+    Playing {
+        drained: bool,
+    },
     Sampling,
 }
 
@@ -58,6 +76,7 @@ pub(crate) enum Effect {
         id: u64,
         voice: Voice,
     },
+    CancelLoad,
     Release,
     Play {
         id: u64,
@@ -81,6 +100,7 @@ pub(crate) struct Machine {
     id: u64,
     warm_id: u64,
     work: Option<Work>,
+    preloading: Option<BackgroundLoad>,
     pending: Option<Request>,
     loaded: Option<Engine>,
     reading: Option<ReadingPage>,
@@ -121,6 +141,7 @@ impl Machine {
             id: 0,
             warm_id: 0,
             work: None,
+            preloading: None,
             pending: None,
             loaded: None,
             reading: None,
@@ -246,17 +267,33 @@ impl Machine {
             Command::Recognizing { id } if id == self.id => {
                 if matches!(self.work, Some(Work::Capturing(_))) {
                     self.snapshot.status = Status::Recognizing;
+                } else if let Some(Work::Loading {
+                    capture: ParallelCapture::Running { recognizing },
+                    ..
+                }) = &mut self.work
+                {
+                    *recognizing = true;
                 }
             }
-            Command::Captured { id, result } if id == self.id => {
-                if matches!(self.work, Some(Work::Capturing(_))) {
+            Command::Captured { id, result } if id == self.id => match &mut self.work {
+                Some(Work::Capturing(source)) => {
+                    let app = matches!(source, Source::Window);
                     match result {
-                        Ok(Some(page)) => self.set_page(page.into(), false, false, false),
+                        Ok(Some(page)) => self.set_page(page.into(), false, false, false, app),
                         Ok(None) => self.stop(),
                         Err(error) => self.fail(error),
                     }
                 }
-            }
+                Some(Work::Loading {
+                    capture: capture @ ParallelCapture::Running { .. },
+                    ..
+                }) => match result {
+                    Ok(Some(page)) => *capture = ParallelCapture::Ready(page),
+                    Ok(None) => self.stop(),
+                    Err(error) => self.fail(error),
+                },
+                _ => {}
+            },
             Command::AccessibilityGranted
                 if self
                     .snapshot
@@ -266,6 +303,25 @@ impl Machine {
                     == Some(Permission::Accessibility) =>
             {
                 self.stop();
+            }
+            // Preload.tla, StartPreload and PreloadKeepsIdle: load in the background without leaving Idle.
+            Command::Preload => {
+                let engine = self.snapshot.voice.engine;
+                if self.snapshot.status == Status::Idle
+                    && self.work.is_none()
+                    && self.preloading.is_none()
+                    && self.loaded != Some(engine)
+                    && installed(engine)
+                {
+                    self.release();
+                    let id = self.ticket();
+                    let voice = self.snapshot.voice.clone();
+                    self.preloading = Some(BackgroundLoad {
+                        id,
+                        voice: voice.clone(),
+                    });
+                    self.effects.push(Effect::Load { id, voice });
+                }
             }
             _ => {}
         }
@@ -288,7 +344,19 @@ impl Machine {
     /// Player.tla, Live and Cancelled. Change the ticket before cancelling platform work or audio.
     fn cancel(&mut self, hide: bool) {
         self.id = self.ticket();
+        let had_loading = matches!(self.work, Some(Work::Loading { .. }));
         self.work = None;
+        if had_loading {
+            self.effects.push(Effect::CancelLoad);
+        }
+        if self
+            .preloading
+            .as_ref()
+            .is_some_and(|load| load.voice.engine != self.snapshot.voice.engine)
+        {
+            self.preloading = None;
+            self.effects.push(Effect::CancelLoad);
+        }
         self.failure_deadline = None;
         self.snapshot.download = None;
         self.snapshot.downloading = None;
@@ -375,11 +443,37 @@ impl Machine {
             });
         } else if self.loaded != Some(engine) {
             self.snapshot.status = Status::Loading;
-            self.release();
-            self.work = Some(Work::Loading(request));
-            self.effects.push(Effect::Load {
-                id: self.id,
-                voice: self.snapshot.voice.clone(),
+            // Preload.tla: adopt an in-flight preload for the same engine instead of restarting it.
+            let (load_id, requested_voice) = if let Some(preload) =
+                self.preloading.take_if(|load| load.voice.engine == engine)
+            {
+                (preload.id, preload.voice.name)
+            } else {
+                if self.preloading.take().is_some() {
+                    self.effects.push(Effect::CancelLoad);
+                }
+                self.release();
+                let voice = self.snapshot.voice.clone();
+                let name = voice.name.clone();
+                self.effects.push(Effect::Load { id: self.id, voice });
+                (self.id, name)
+            };
+            // Preload.tla: capture window text in parallel with voice loading.
+            let capture = if let Some(source) = window_capture_source(&request) {
+                self.stop_clip();
+                self.emit(Event::Capture {
+                    id: self.id,
+                    source,
+                });
+                ParallelCapture::Running { recognizing: false }
+            } else {
+                ParallelCapture::None
+            };
+            self.work = Some(Work::Loading {
+                request,
+                load_id,
+                requested_voice,
+                capture,
             });
         } else {
             self.ready(request);
@@ -436,29 +530,78 @@ impl Machine {
         self.update_warm(before);
     }
 
-    /// Player.tla, LoadFinishesOf. A replaced load cannot publish its voice or resume a request.
+    /// Player.tla, LoadFinishesOf; Preload.tla, LoadFinishes. A replaced load cannot publish its voice or resume a request.
     pub fn loaded(
         &mut self,
         id: u64,
         voice: Result<Voice, String>,
         installed: &impl Fn(Engine) -> bool,
     ) -> bool {
-        if id != self.id {
+        if self.preloading.as_ref().is_some_and(|load| load.id == id) {
+            let preload = self.preloading.take().unwrap();
+            let before = self.warm_key();
+            let accepted = match voice {
+                Ok(voice)
+                    if voice.engine == self.snapshot.voice.engine
+                        && voice.engine == preload.voice.engine =>
+                {
+                    self.loaded = Some(voice.engine);
+                    if self.snapshot.voice.name == preload.voice.name {
+                        self.snapshot.voice = voice;
+                    }
+                    true
+                }
+                _ => false,
+            };
+            self.update_warm(before);
+            return accepted;
+        }
+        if !matches!(self.work, Some(Work::Loading { load_id, .. }) if load_id == id) {
             return false;
         }
-        let Some(Work::Loading(request)) = self.work.take() else {
+        let Some(Work::Loading {
+            request,
+            requested_voice,
+            capture,
+            ..
+        }) = self.work.take()
+        else {
             return false;
         };
         let before = self.warm_key();
         let accepted = match voice {
             Ok(voice) if voice.engine == self.snapshot.voice.engine => {
                 self.loaded = Some(voice.engine);
-                self.snapshot.voice = voice;
+                if self.snapshot.voice.name == requested_voice {
+                    self.snapshot.voice = voice;
+                }
                 if let Some(latest) = self.pending.take() {
+                    if !matches!(capture, ParallelCapture::None) {
+                        self.id = self.ticket();
+                        self.emit(Event::CancelCapture);
+                        if matches!(capture, ParallelCapture::Ready(_)) {
+                            self.emit(Event::DiscardPage);
+                        }
+                    }
                     self.stop_clip();
                     self.begin(latest, installed);
                 } else {
-                    self.ready(request);
+                    match (request, capture) {
+                        (Request::Capture(source), ParallelCapture::Ready(page)) => {
+                            let app = matches!(source, Source::Window);
+                            self.set_page(page.into(), false, false, false, app);
+                        }
+                        (Request::Capture(source), ParallelCapture::Running { recognizing }) => {
+                            self.stop_clip();
+                            self.snapshot.status = if recognizing {
+                                Status::Recognizing
+                            } else {
+                                Status::Idle
+                            };
+                            self.work = Some(Work::Capturing(source));
+                        }
+                        (request, _) => self.ready(request),
+                    }
                 }
                 true
             }
@@ -495,7 +638,7 @@ impl Machine {
                 page,
                 from_start,
             } => {
-                self.set_page(page, true, false, from_start);
+                self.set_page(page, true, false, from_start, false);
                 if self.stage_id == id && self.snapshot.status == Status::Playing {
                     self.clear_staged();
                 }
@@ -518,6 +661,7 @@ impl Machine {
                     .into(),
                     false,
                     true,
+                    false,
                     false,
                 );
             }
@@ -557,7 +701,10 @@ impl Machine {
                 }
             }
             _ => {
-                let waiting = if let Some(Work::Loading(active)) = &self.work {
+                let waiting = if let Some(Work::Loading {
+                    request: active, ..
+                }) = &self.work
+                {
                     self.pending.take().or_else(|| {
                         (!matches!(active, Request::Audition { .. })).then(|| active.clone())
                     })
@@ -666,7 +813,7 @@ impl Machine {
             )
     }
 
-    fn set_page(&mut self, page: Arc<Page>, file: bool, typed: bool, from_start: bool) {
+    fn set_page(&mut self, page: Arc<Page>, file: bool, typed: bool, from_start: bool, app: bool) {
         if page.blocks.is_empty() {
             let message = if typed {
                 "Type something to read."
@@ -676,7 +823,6 @@ impl Machine {
             self.fail(message.to_string().into());
             return;
         }
-        let app = matches!(self.work, Some(Work::Capturing(Source::Window)));
         let start = page.start.min(page.blocks.len() as u32 - 1);
         let block = if page.resume && !from_start {
             self.saved_start(&page)
@@ -948,6 +1094,13 @@ impl Machine {
             Ok(()) => {}
         }
         self.update_warm(before);
+    }
+}
+
+fn window_capture_source(request: &Request) -> Option<Source> {
+    match *request {
+        Request::Capture(source @ (Source::Window | Source::WindowRequest(_))) => Some(source),
+        _ => None,
     }
 }
 

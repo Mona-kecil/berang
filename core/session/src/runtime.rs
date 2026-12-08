@@ -46,6 +46,8 @@ impl Session {
         thread::Builder::new()
             .name("berang-speech".into())
             .spawn(move || {
+                #[cfg(target_os = "macos")]
+                prefer_performance_cores();
                 for job in work {
                     job();
                 }
@@ -66,6 +68,7 @@ impl Session {
             observe,
             model: None,
             preparation: Gate::default(),
+            load_gate: Gate::default(),
             playback: None,
             clip_active: None,
             delayed_play: None,
@@ -74,6 +77,8 @@ impl Session {
         thread::Builder::new()
             .name("berang-session".into())
             .spawn(move || {
+                #[cfg(target_os = "macos")]
+                prefer_performance_cores();
                 runtime.run(queue);
             })
             .expect("start session worker");
@@ -99,6 +104,7 @@ struct Runtime<Observer> {
     observe: Observer,
     model: Option<Arc<Mutex<Box<Model>>>>,
     preparation: Gate,
+    load_gate: Gate,
     playback: Option<Arc<Playback>>,
     clip_active: Option<u64>,
     delayed_play: Option<Effect>,
@@ -151,6 +157,7 @@ impl<Observer: FnMut(Event)> Runtime<Observer> {
             self.flush();
         }
         self.stop_sound();
+        std::mem::take(&mut self.load_gate).stop();
     }
 
     fn handle(&mut self, message: Message) {
@@ -225,7 +232,8 @@ impl<Observer: FnMut(Event)> Runtime<Observer> {
             }
             Effect::Load { id, voice } => {
                 let paths = self.paths.clone();
-                let gate = self.preparation.clone();
+                std::mem::take(&mut self.load_gate).stop();
+                let gate = self.load_gate.clone();
                 self.run_job(move |send| {
                     if gate.stopped() {
                         return;
@@ -239,6 +247,7 @@ impl<Observer: FnMut(Event)> Runtime<Observer> {
                     }
                 });
             }
+            Effect::CancelLoad => std::mem::take(&mut self.load_gate).stop(),
             Effect::Release => {
                 let model = self.model.take();
                 self.run_job(move |_| {
@@ -337,6 +346,17 @@ fn readable(error: anyhow::Error) -> String {
 }
 
 #[cfg(target_os = "macos")]
+fn prefer_performance_cores() {
+    // QOS_CLASS_USER_INITIATED from <sys/qos.h>: keep shortcut-triggered speech on performance cores.
+    const QOS_CLASS_USER_INITIATED: u32 = 0x19;
+    // SAFETY: Setting the current thread's QoS class has no pointer preconditions.
+    unsafe {
+        pthread_set_qos_class_self_np(QOS_CLASS_USER_INITIATED, 0);
+    }
+}
+
+#[cfg(target_os = "macos")]
 unsafe extern "C" {
     fn malloc_zone_pressure_relief(zone: *mut std::ffi::c_void, goal: usize) -> usize;
+    fn pthread_set_qos_class_self_np(qos_class: u32, relative_priority: i32) -> i32;
 }
