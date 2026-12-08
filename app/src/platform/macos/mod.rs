@@ -63,7 +63,17 @@ pub(crate) fn ns_window(window: &Window) -> Option<Retained<NSWindow>> {
     view.window()
 }
 
-/// Keeps macOS from throttling Berang under App Nap while a read is active, so capture and synthesis stay on
+/// Holds `slot` while the session is working and empties it the moment the session stops, so every way a read can
+/// end releases the token.
+pub(crate) fn hold<T>(slot: &mut Option<T>, working: bool, begin: impl FnOnce() -> Option<T>) {
+    if !working {
+        *slot = None;
+    } else if slot.is_none() {
+        *slot = begin();
+    }
+}
+
+/// Keeps macOS from throttling Berang under App Nap while the session is working, so capture and synthesis stay on
 /// performance cores even before the floating player window opens. Dropping the token ends the activity.
 pub(crate) struct ReadingActivity(Retained<objc2::runtime::AnyObject>);
 
@@ -97,5 +107,29 @@ impl Drop for ReadingActivity {
                 let _: () = objc2::msg_send![info, endActivity: &*self.0];
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::hold;
+
+    #[test]
+    fn the_token_is_held_only_while_the_session_works() {
+        let mut slot = None;
+        let mut began = 0;
+        let mut begin = || {
+            began += 1;
+            Some(began)
+        };
+        hold(&mut slot, false, &mut begin);
+        assert_eq!(slot, None);
+        hold(&mut slot, true, &mut begin);
+        hold(&mut slot, true, &mut begin);
+        assert_eq!(slot, Some(1));
+        hold(&mut slot, false, &mut begin);
+        assert_eq!(slot, None);
+        hold(&mut slot, true, &mut begin);
+        assert_eq!(slot, Some(2));
     }
 }

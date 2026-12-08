@@ -123,6 +123,9 @@ pub struct Snapshot {
     pub staged: Option<Staged>,
     pub file_error: Option<String>,
     pub reading: Option<Reading>,
+    /// The session is authorizing, capturing, loading, installing, or speaking. A paused read, a failure, and a
+    /// background preload are not work. The runtime refreshes this before each snapshot it publishes.
+    pub working: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

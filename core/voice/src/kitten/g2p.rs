@@ -12,8 +12,11 @@ use std::time::{SystemTime, UNIX_EPOCH};
 /// Kitten's training text was cut at 350 phonemes.
 pub const LONGEST: usize = 350;
 const LEADING_CLAUSE_LIMIT: usize = 72;
-const MIN_CLAUSE: usize = 16;
-const PATCH_CACHE_FILE: &str = ".lexicon-patch-v1.json";
+const MIN_CLAUSE: usize = 24;
+const PATCH_CACHE_FILE: &str = ".lexicon-patch-v2.json";
+/// The version of the `misaki-rs` pin in Cargo.toml. The cached patch is a difference from that crate's embedded
+/// lexicons, so a new version has to rebuild it. A test keeps this equal to the pin.
+const MISAKI_RS_VERSION: &str = "0.11.0";
 
 pub struct Phonemizer {
     g2p: G2P,
@@ -21,8 +24,8 @@ pub struct Phonemizer {
 
 #[derive(Deserialize, Serialize)]
 struct LexiconPatch {
-    gold_len: u64,
-    silver_len: u64,
+    /// A hash of the lexicon files and the `misaki-rs` version the patch was made from.
+    source: String,
     emb_gold_count: usize,
     emb_silver_count: usize,
     gold_set: HashMap<String, PhonemeEntry>,
@@ -68,9 +71,76 @@ fn apply_diff(
     target.extend(set);
 }
 
-fn lexicon(path: &Path) -> Result<HashMap<String, PhonemeEntry>> {
-    serde_json::from_slice(&fs::read(path).with_context(|| path.display().to_string())?)
-        .with_context(|| path.display().to_string())
+/// A hash of everything the patch depends on: both lexicon files, byte for byte, and the `misaki-rs` version.
+fn patch_source(gold: &[u8], silver: &[u8]) -> String {
+    use sha2::{Digest, Sha256};
+    let mut hash = Sha256::new();
+    hash.update(MISAKI_RS_VERSION.as_bytes());
+    for file in [gold, silver] {
+        hash.update((file.len() as u64).to_le_bytes());
+        hash.update(file);
+    }
+    hex::encode(hash.finalize())
+}
+
+fn parse_lexicon(bytes: &[u8], path: &Path) -> Result<HashMap<String, PhonemeEntry>> {
+    serde_json::from_slice(bytes).with_context(|| path.display().to_string())
+}
+
+/// Replaces `golds` and `silvers`, which hold `misaki-rs`'s embedded lexicons, with the ones in `dir`. A cached
+/// delta (~800 entries) stands in for parsing 6 MB of JSON on every voice load. The cache is used only when its
+/// source hash matches the files as they are now.
+fn load_lexicons(
+    dir: &Path,
+    golds: &mut HashMap<String, PhonemeEntry>,
+    silvers: &mut HashMap<String, PhonemeEntry>,
+) -> Result<()> {
+    let gold_path = dir.join("us_gold.json");
+    let silver_path = dir.join("us_silver.json");
+    let gold_bytes = fs::read(&gold_path).with_context(|| gold_path.display().to_string())?;
+    let silver_bytes = fs::read(&silver_path).with_context(|| silver_path.display().to_string())?;
+    let source = patch_source(&gold_bytes, &silver_bytes);
+
+    let cache_path = dir.join(PATCH_CACHE_FILE);
+    if let Ok(bytes) = fs::read(&cache_path)
+        && let Ok(patch) = serde_json::from_slice::<LexiconPatch>(&bytes)
+        && patch.source == source
+        && patch.emb_gold_count == golds.len()
+        && patch.emb_silver_count == silvers.len()
+    {
+        apply_diff(golds, patch.gold_set, patch.gold_remove);
+        apply_diff(silvers, patch.silver_set, patch.silver_remove);
+        return Ok(());
+    }
+
+    let disk_golds = parse_lexicon(&gold_bytes, &gold_path)?;
+    let disk_silvers = parse_lexicon(&silver_bytes, &silver_path)?;
+    let (gold_set, gold_remove) = diff_lexicon(golds, &disk_golds);
+    let (silver_set, silver_remove) = diff_lexicon(silvers, &disk_silvers);
+    let patch = LexiconPatch {
+        source,
+        emb_gold_count: golds.len(),
+        emb_silver_count: silvers.len(),
+        gold_set,
+        gold_remove,
+        silver_set,
+        silver_remove,
+    };
+    if let Ok(bytes) = serde_json::to_vec(&patch) {
+        let stamp = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map_or(0, |d| d.as_nanos());
+        let tmp = dir.join(format!(
+            ".{PATCH_CACHE_FILE}.{}.{stamp}.tmp",
+            std::process::id()
+        ));
+        if fs::write(&tmp, &bytes).is_ok() && fs::rename(&tmp, &cache_path).is_err() {
+            let _ = fs::remove_file(&tmp);
+        }
+    }
+    *golds = disk_golds;
+    *silvers = disk_silvers;
+    Ok(())
 }
 
 impl Phonemizer {
@@ -82,62 +152,7 @@ impl Phonemizer {
     pub(super) fn load(dir: &Path) -> Result<Self> {
         let bart = LazyBart::new(dir)?;
         let mut g2p = G2P::with_fallback(Language::EnglishUS, Some(Box::new(bart)));
-        let gold_path = dir.join("us_gold.json");
-        let silver_path = dir.join("us_silver.json");
-        let gold_len = fs::metadata(&gold_path)
-            .with_context(|| gold_path.display().to_string())?
-            .len();
-        let silver_len = fs::metadata(&silver_path)
-            .with_context(|| silver_path.display().to_string())?
-            .len();
-
-        // `G2P::with_fallback` already parsed misaki-rs's embedded lexicons. Apply a cached delta (~800 entries)
-        // instead of re-parsing 6 MB of JSON from disk on every voice load.
-        let cache_path = dir.join(PATCH_CACHE_FILE);
-        if let Ok(bytes) = fs::read(&cache_path)
-            && let Ok(patch) = serde_json::from_slice::<LexiconPatch>(&bytes)
-            && patch.gold_len == gold_len
-            && patch.silver_len == silver_len
-            && patch.emb_gold_count == g2p.lexicon.golds.len()
-            && patch.emb_silver_count == g2p.lexicon.silvers.len()
-        {
-            apply_diff(&mut g2p.lexicon.golds, patch.gold_set, patch.gold_remove);
-            apply_diff(
-                &mut g2p.lexicon.silvers,
-                patch.silver_set,
-                patch.silver_remove,
-            );
-            return Ok(Phonemizer { g2p });
-        }
-
-        let golds = lexicon(&gold_path)?;
-        let silvers = lexicon(&silver_path)?;
-        let (gold_set, gold_remove) = diff_lexicon(&g2p.lexicon.golds, &golds);
-        let (silver_set, silver_remove) = diff_lexicon(&g2p.lexicon.silvers, &silvers);
-        let patch = LexiconPatch {
-            gold_len,
-            silver_len,
-            emb_gold_count: g2p.lexicon.golds.len(),
-            emb_silver_count: g2p.lexicon.silvers.len(),
-            gold_set,
-            gold_remove,
-            silver_set,
-            silver_remove,
-        };
-        if let Ok(bytes) = serde_json::to_vec(&patch) {
-            let stamp = SystemTime::now()
-                .duration_since(UNIX_EPOCH)
-                .map_or(0, |d| d.as_nanos());
-            let tmp = dir.join(format!(
-                ".{PATCH_CACHE_FILE}.{}.{stamp}.tmp",
-                std::process::id()
-            ));
-            if fs::write(&tmp, &bytes).is_ok() && fs::rename(&tmp, &cache_path).is_err() {
-                let _ = fs::remove_file(&tmp);
-            }
-        }
-        g2p.lexicon.golds = golds;
-        g2p.lexicon.silvers = silvers;
+        load_lexicons(dir, &mut g2p.lexicon.golds, &mut g2p.lexicon.silvers)?;
         Ok(Phonemizer { g2p })
     }
 
@@ -268,5 +283,105 @@ mod tests {
         for (k, v) in &disk {
             assert!(entry_eq(&patched[k], v), "mismatch for {k}");
         }
+    }
+
+    fn simple(phonemes: &str) -> PhonemeEntry {
+        PhonemeEntry::Simple(phonemes.into())
+    }
+
+    fn embedded() -> HashMap<String, PhonemeEntry> {
+        HashMap::from([
+            ("a".to_owned(), simple("e")),
+            ("b".to_owned(), simple("bi")),
+        ])
+    }
+
+    fn write_lexicons(dir: &Path, gold: &str, silver: &str) {
+        fs::write(dir.join("us_gold.json"), gold).unwrap();
+        fs::write(dir.join("us_silver.json"), silver).unwrap();
+    }
+
+    fn load(dir: &Path) -> (HashMap<String, PhonemeEntry>, HashMap<String, PhonemeEntry>) {
+        let (mut golds, mut silvers) = (embedded(), embedded());
+        load_lexicons(dir, &mut golds, &mut silvers).unwrap();
+        (golds, silvers)
+    }
+
+    #[test]
+    fn an_edit_that_keeps_the_file_size_rebuilds_the_patch() {
+        let dir = tempfile::tempdir().unwrap();
+        write_lexicons(
+            dir.path(),
+            r#"{"a":"x1","b":"bi"}"#,
+            r#"{"a":"e","b":"bi"}"#,
+        );
+        let (golds, _) = load(dir.path());
+        assert!(entry_eq(&golds["a"], &simple("x1")));
+        assert!(dir.path().join(PATCH_CACHE_FILE).is_file());
+
+        let size = fs::metadata(dir.path().join("us_gold.json")).unwrap().len();
+        write_lexicons(
+            dir.path(),
+            r#"{"a":"y2","b":"bi"}"#,
+            r#"{"a":"e","b":"bi"}"#,
+        );
+        assert_eq!(
+            fs::metadata(dir.path().join("us_gold.json")).unwrap().len(),
+            size
+        );
+        let (golds, _) = load(dir.path());
+        assert!(entry_eq(&golds["a"], &simple("y2")));
+    }
+
+    #[test]
+    fn unchanged_files_use_the_cached_patch() {
+        let dir = tempfile::tempdir().unwrap();
+        write_lexicons(
+            dir.path(),
+            r#"{"a":"x1","b":"bi"}"#,
+            r#"{"a":"e","b":"bi"}"#,
+        );
+        load(dir.path());
+        let cache = dir.path().join(PATCH_CACHE_FILE);
+        let mut patch: LexiconPatch = serde_json::from_slice(&fs::read(&cache).unwrap()).unwrap();
+        patch.gold_set.insert("a".into(), simple("from the cache"));
+        fs::write(&cache, serde_json::to_vec(&patch).unwrap()).unwrap();
+        let (golds, _) = load(dir.path());
+        assert!(entry_eq(&golds["a"], &simple("from the cache")));
+    }
+
+    #[test]
+    fn a_patch_made_for_another_misaki_version_is_rebuilt() {
+        let dir = tempfile::tempdir().unwrap();
+        let (gold, silver) = (r#"{"a":"x1","b":"bi"}"#, r#"{"a":"e","b":"bi"}"#);
+        write_lexicons(dir.path(), gold, silver);
+        load(dir.path());
+        let cache = dir.path().join(PATCH_CACHE_FILE);
+        let mut patch: LexiconPatch = serde_json::from_slice(&fs::read(&cache).unwrap()).unwrap();
+        patch.source = {
+            use sha2::{Digest, Sha256};
+            let mut hash = Sha256::new();
+            hash.update(b"0.0.0");
+            for file in [gold.as_bytes(), silver.as_bytes()] {
+                hash.update((file.len() as u64).to_le_bytes());
+                hash.update(file);
+            }
+            hex::encode(hash.finalize())
+        };
+        patch.gold_set.insert("a".into(), simple("stale"));
+        fs::write(&cache, serde_json::to_vec(&patch).unwrap()).unwrap();
+        let (golds, _) = load(dir.path());
+        assert!(entry_eq(&golds["a"], &simple("x1")));
+    }
+
+    #[test]
+    fn the_misaki_version_matches_the_cargo_pin() {
+        let manifest = include_str!("../../Cargo.toml");
+        assert!(
+            manifest.contains(&format!(
+                "misaki-rs = {{ version = \"={MISAKI_RS_VERSION}\""
+            )),
+            "MISAKI_RS_VERSION and the misaki-rs pin in Cargo.toml disagree"
+        );
     }
 }

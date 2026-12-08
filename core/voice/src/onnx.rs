@@ -36,6 +36,49 @@ pub(crate) fn environment(runtime: Option<&Path>, engine: &str) -> Result<Enviro
     Ok(cache.entry(path).or_insert(env).clone())
 }
 
+/// Names the ONNX Runtime build and the CPU an optimized graph is made for. Level 3 optimization picks fused kernels
+/// and layouts by what the CPU can do, so a graph saved for one build or CPU must not be reopened on another. Call it
+/// after `environment`, which loads the library.
+pub(crate) fn graph_cache_key() -> String {
+    cache_key(&[
+        ort::info(),
+        std::env::consts::OS,
+        std::env::consts::ARCH,
+        &cpu_features(),
+    ])
+}
+
+fn cache_key(parts: &[&str]) -> String {
+    use sha2::{Digest, Sha256};
+    let mut hash = Sha256::new();
+    for part in parts {
+        hash.update((part.len() as u64).to_le_bytes());
+        hash.update(part.as_bytes());
+    }
+    hex::encode(hash.finalize())[..16].to_owned()
+}
+
+fn cpu_features() -> String {
+    #[allow(unused_mut)]
+    let mut names: Vec<&str> = Vec::new();
+    #[allow(unused_macros)]
+    macro_rules! detect {
+        ($detect:ident: $($name:tt),+) => {
+            $(if std::arch::$detect!($name) {
+                names.push($name);
+            })+
+        };
+    }
+    #[cfg(target_arch = "aarch64")]
+    detect!(is_aarch64_feature_detected: "neon", "dotprod", "i8mm", "bf16", "fp16", "sve", "sve2");
+    #[cfg(target_arch = "x86_64")]
+    detect!(
+        is_x86_feature_detected: "sse4.2", "avx", "avx2", "fma", "avx512f", "avx512bw", "avx512vl", "avx512vnni",
+        "avxvnni"
+    );
+    names.join(",")
+}
+
 pub(crate) fn open(environment: &Environment, path: &Path, threads: usize) -> ort::Result<Session> {
     Session::builder(environment)?
         .with_intra_threads(threads)?
@@ -44,7 +87,9 @@ pub(crate) fn open(environment: &Environment, path: &Path, threads: usize) -> or
         .commit_from_file(path)
 }
 
-/// Opens a pre-optimized model with minimal startup cost: skips redundant graph passes and eager weight prepacking.
+/// Opens a pre-optimized model with minimal startup cost by skipping the graph passes it already went through.
+/// Weight prepacking stays on: without it, `MatMulNBits` falls back to an FP32 path and the audio no longer matches
+/// what ONNX Runtime produces from the original model.
 pub(crate) fn open_preoptimized(
     environment: &Environment,
     path: &Path,
@@ -55,7 +100,6 @@ pub(crate) fn open_preoptimized(
         .with_intra_op_spinning(false)?
         .with_inter_threads(1)?
         .with_optimization_level(GraphOptimizationLevel::Disable)?
-        .with_prepacking(false)?
         .commit_from_file(path)
 }
 
@@ -72,6 +116,31 @@ pub(crate) fn optimize_from_memory(
         .with_inter_threads(1)?
         .with_optimization_level(GraphOptimizationLevel::Level3)?
         .with_optimized_model_path(optimized_path)?
-        .with_prepacking(false)?
         .commit_from_memory(model_bytes)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::cache_key;
+
+    #[test]
+    fn the_graph_cache_key_follows_the_runtime_build_and_the_cpu() {
+        let key = cache_key(&["rel-1.32.0", "macos", "aarch64", "neon,dotprod"]);
+        assert_eq!(
+            key,
+            cache_key(&["rel-1.32.0", "macos", "aarch64", "neon,dotprod"])
+        );
+        assert_ne!(
+            key,
+            cache_key(&["rel-1.33.0", "macos", "aarch64", "neon,dotprod"])
+        );
+        assert_ne!(
+            key,
+            cache_key(&["rel-1.32.0", "macos", "aarch64", "neon,dotprod,i8mm"])
+        );
+        assert_ne!(
+            key,
+            cache_key(&["rel-1.32.0macos", "", "aarch64", "neon,dotprod"])
+        );
+    }
 }

@@ -200,6 +200,7 @@ impl<Observer: FnMut(Event)> Runtime<Observer> {
                 self.effect(effect);
             }
         }
+        self.machine.snapshot.working = self.machine.working();
         if self.painted.as_ref() != Some(&self.machine.snapshot) {
             let snapshot = self.machine.snapshot.clone();
             self.painted = Some(snapshot.clone());
