@@ -11,6 +11,13 @@
 \* GentleReminders holds the window back. ClearBadge takes the dot away once you look at the update or the offer
 \* ends.
 \*
+\* The feed is shared: the Mac's item and the Windows item sit in one appcast.xml. Each item says which system it is
+\* for (`sparkle:os`), and Sparkle and WinSparkle both skip the other system's. WinSparkle takes an item with no
+\* `sparkle:os` for its own, so the feed marks the Mac's item. SkipOtherOs holds the skipping back. Windows has no
+\* gentle reminders: WinSparkle opens its window for a check it made on its own, so UpdateWindows.cfg sets
+\* GentleReminders to FALSE and leaves out OpensOnlyForYou. Windows also installs only when you choose Install,
+\* never on quit, which is a subset of what YouQuit allows.
+\*
 \* Quitting or relaunching cuts any engine download short. An engine that appears installed must be whole, so
 \* it can read and the Voices window can still offer the download after an interruption.
 \*
@@ -19,9 +26,10 @@
 \* partial bytes. VerifyPhononDownload requires the pinned size and digest before publication.
 \* SerializePhononInstall holds the staging lock from the first write through publication.
 \* Check: java -cp tla2tools.jar tlc2.TLC -config Update.cfg Update.tla
+\*        java -cp tla2tools.jar tlc2.TLC -config UpdateWindows.cfg Update.tla
 EXTENDS Naturals, Sequences
 CONSTANTS KittenPublishWhole, PocketPublishWhole, PublishPhononAtomically, VerifyPhononDownload, SerializePhononInstall,
-          GentleReminders, ClearBadge
+          GentleReminders, ClearBadge, SkipOtherOs
 
 Engines == {"kitten", "pocket", "phonon"}
 \* What an engine's install writes, in order.
@@ -144,18 +152,20 @@ YouInstall ==
     /\ updater = "offered" /\ reminder.window /\ updater' = "downloading" /\ automatic' \in BOOLEAN
     /\ UNCHANGED <<running, reading, written, fetching, version, feed, archive, installedFrom, staged, published, reminder>>
 
-\* Whoever serves the download may serve a changed one.
+\* Whoever serves the download may serve a changed one. Without SkipOtherOs, the feed can also offer the other system's
+\* build, which is genuinely signed.
 ArchiveArrives ==
     /\ updater = "downloading" /\ updater' = "verifying"
-    /\ archive' \in {"signed", "tampered"}
+    /\ archive' \in {"signed", "tampered"} \cup (IF SkipOtherOs THEN {} ELSE {"otherOs"})
     /\ UNCHANGED <<running, reading, written, fetching, version, feed, installedFrom, automatic, staged, published, reminder>>
 
-\* Sparkle keeps an update only if both signatures check out, and otherwise shows an error.
+\* Sparkle keeps an update only if both signatures check out, and otherwise shows an error. The other system's build
+\* passes: its signature is genuine.
 Verify ==
     /\ updater = "verifying"
-    /\ updater' = IF archive = "signed" THEN "ready" ELSE "idle"
-    /\ archive' = IF archive = "signed" THEN archive ELSE "none"
-    /\ reminder' = IF archive = "signed" THEN reminder ELSE [reminder EXCEPT !.window = FALSE]
+    /\ updater' = IF archive \in {"signed", "otherOs"} THEN "ready" ELSE "idle"
+    /\ archive' = IF archive \in {"signed", "otherOs"} THEN archive ELSE "none"
+    /\ reminder' = IF archive \in {"signed", "otherOs"} THEN reminder ELSE [reminder EXCEPT !.window = FALSE]
     /\ UNCHANGED <<running, reading, written, fetching, version, feed, installedFrom, automatic, staged, published>>
 
 Install ==
@@ -194,6 +204,8 @@ KittenVisibleMeansWhole == Installed("kitten") => Whole("kitten")
 PocketVisibleMeansWhole == Installed("pocket") => Whole("pocket")
 \* Only a build with both signatures intact replaces the app.
 OnlySignedBuilds == installedFrom \in {"release", "signed"}
+\* An update is always a build for the system it runs on.
+OnlyThisOs == installedFrom # "otherOs"
 \* An update never goes back to an older build.
 NeverOlder == [][version' >= version]_version
 \* The dot and menu item show only while an update waits for you to look at it.
