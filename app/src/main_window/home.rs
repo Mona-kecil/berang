@@ -1,7 +1,9 @@
+use std::sync::{Arc, LazyLock};
+
 use berang_session::{Command, Permission, Snapshot, Status, Voice};
 use gpui::{
-    Context, FontWeight, InteractiveElement, IntoElement, ParentElement,
-    StatefulInteractiveElement, Styled, div, prelude::FluentBuilder as _, px,
+    Context, FontWeight, Image, ImageFormat, InteractiveElement, IntoElement, ParentElement,
+    StatefulInteractiveElement, Styled, div, img, prelude::FluentBuilder as _, px,
 };
 
 use super::theme::edge;
@@ -9,6 +11,27 @@ use super::{ButtonPress, MainWindow, Page, Theme};
 #[cfg(target_os = "macos")]
 use crate::shortcuts::Action;
 use crate::{send, voices};
+
+/// The Mac app's otter, which peeks over the voice card.
+static OTTER: LazyLock<Arc<Image>> = LazyLock::new(|| {
+    Arc::new(Image::from_bytes(
+        ImageFormat::Png,
+        include_bytes!("../../../mac/App/Brand/otter-peeking.png").to_vec(),
+    ))
+});
+
+/// Its head and paws over the card's top edge. The crop leaves out the sheet the paws hold, which would show as a
+/// light line on a dark card.
+fn peeking_otter() -> impl IntoElement {
+    div()
+        .absolute()
+        .top(px(-64.0))
+        .left(px(28.0))
+        .w(px(120.0))
+        .h(px(64.0))
+        .overflow_hidden()
+        .child(img(OTTER.clone()).size(px(120.0)))
+}
 
 impl MainWindow {
     pub(super) fn home(
@@ -18,11 +41,9 @@ impl MainWindow {
         t: Theme,
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
-        let text = self.draft.read(cx).text();
         let busy =
             snapshot.is_some_and(|s| matches!(s.status, Status::Downloading | Status::Loading));
         let ready = self.has_engine(current.engine);
-        let can_read = !text.trim().is_empty() && ready && !busy;
         let instruction = read_instruction(cx);
         let broken = shortcut_broken(cx);
         let attention = needs_attention(cx);
@@ -90,21 +111,6 @@ impl MainWindow {
                                 )
                             }),
                     )
-                    .child(
-                        div()
-                            .w_full()
-                            .mt_4()
-                            .child(t.card(12.0, 3.0).child(self.draft.clone())),
-                    )
-                    .child(t.chunky("read-text", "Read Aloud", true, can_read).when(
-                        can_read,
-                        |button| {
-                            button.on_press(cx.listener(|this, _, _, cx| {
-                                let text = this.draft.read(cx).text().to_owned();
-                                send(Command::ReadText(text), cx);
-                            }))
-                        },
-                    ))
                     .when_some(
                         snapshot.and_then(|s| s.failure.as_ref()),
                         |area, failure| {
@@ -117,7 +123,9 @@ impl MainWindow {
             )
             .child(
                 t.button("voice-card", voice_label, true)
+                    .relative()
                     .w_full()
+                    .mt(px(66.0))
                     .mb(px(14.0))
                     .rounded(px(22.0))
                     .p(px(22.0))
@@ -153,7 +161,8 @@ impl MainWindow {
                                 )
                             }),
                     )
-                    .child(div().text_size(px(18.0)).text_color(t.soft).child("›")),
+                    .child(div().text_size(px(18.0)).text_color(t.soft).child("›"))
+                    .child(peeking_otter()),
             )
     }
 
@@ -208,7 +217,7 @@ impl MainWindow {
                         .child(
                             t.chunky(
                                 "read-file",
-                                if file.resumed { "Resume" } else { "Read File" },
+                                if file.resumed { "Resume" } else { "Read aloud" },
                                 true,
                                 enabled,
                             )

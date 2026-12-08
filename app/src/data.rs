@@ -6,6 +6,11 @@ use serde::{Deserialize, Serialize};
 
 use crate::voices::{ENGINES, default_voice, installed};
 
+#[cfg(target_os = "macos")]
+mod carry_over;
+
+const SETTINGS: &str = "gpui-settings.json";
+
 pub struct Data {
     root: PathBuf,
     pub paths: VoicePaths,
@@ -27,6 +32,8 @@ pub struct Preferences {
     pub player_spots: crate::player::Memory,
     /// The shortcuts that differ from the standard ones, by action.
     pub shortcuts: std::collections::BTreeMap<String, crate::shortcuts::Saved>,
+    /// The Mac app has taken what the Swift app saved, once (`carry_over`).
+    pub carried_over: bool,
 }
 
 impl Default for Preferences {
@@ -35,12 +42,13 @@ impl Default for Preferences {
             engine: String::new(),
             voice: String::new(),
             speed: 1.0,
-            keep_seconds: 60,
+            keep_seconds: 300,
             has_read: false,
             asked_screen_recording: false,
             tips: Default::default(),
             player_spots: Default::default(),
             shortcuts: Default::default(),
+            carried_over: false,
         }
     }
 }
@@ -57,7 +65,11 @@ impl Data {
         } else {
             root.join("Phonon")
         };
-        Self::at(root, phonon)
+        #[cfg_attr(not(target_os = "macos"), allow(unused_mut))]
+        let mut data = Self::at(root, phonon);
+        #[cfg(target_os = "macos")]
+        data.carry_over();
+        data
     }
 
     pub(crate) fn at(root: PathBuf, phonon: PathBuf) -> Self {
@@ -68,7 +80,7 @@ impl Data {
             runtime: None,
             ocr: cfg!(target_os = "linux").then(|| root.join("OCR")),
         };
-        let preferences = std::fs::read(root.join("gpui-settings.json"))
+        let preferences = std::fs::read(root.join(SETTINGS))
             .ok()
             .and_then(|bytes| serde_json::from_slice(&bytes).ok())
             .unwrap_or_default();
@@ -129,7 +141,7 @@ impl Data {
 
     pub fn store_preferences(&self) {
         if let Ok(bytes) = serde_json::to_vec(&self.preferences) {
-            self.store("gpui-settings.json", &bytes);
+            self.store(SETTINGS, &bytes);
         }
     }
 

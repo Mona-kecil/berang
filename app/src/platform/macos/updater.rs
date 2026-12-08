@@ -161,3 +161,32 @@ pub fn check(cx: &App) {
     NSApplication::sharedApplication(main).activate();
     let _: () = unsafe { msg_send![&*sparkle.controller, checkForUpdates: None::<&AnyObject>] };
 }
+
+/// Whether Sparkle checks once a day. Sparkle keeps this in the app's defaults, as it did for the Swift app.
+pub fn checks_daily(cx: &App) -> bool {
+    let Some(sparkle) = cx.try_global::<Sparkle>() else {
+        return true;
+    };
+    let updater: Retained<AnyObject> = unsafe { msg_send![&*sparkle.controller, updater] };
+    let daily: Bool = unsafe { msg_send![&*updater, automaticallyChecksForUpdates] };
+    daily.as_bool()
+}
+
+pub fn set_checks_daily(daily: bool, cx: &App) {
+    let Some(sparkle) = cx.try_global::<Sparkle>() else {
+        return;
+    };
+    let updater: Retained<AnyObject> = unsafe { msg_send![&*sparkle.controller, updater] };
+    let _: () = unsafe { msg_send![&*updater, setAutomaticallyChecksForUpdates: Bool::new(daily)] };
+}
+
+/// The version in the app's Info.plist, such as `0.1.15`. Outside a bundle, the version this was built as.
+pub fn app_version() -> String {
+    NSBundle::mainBundle()
+        .objectForInfoDictionaryKey(&NSString::from_str("CFBundleShortVersionString"))
+        .and_then(|value| value.downcast::<NSString>().ok())
+        .map_or_else(
+            || env!("CARGO_PKG_VERSION").to_owned(),
+            |text| text.to_string(),
+        )
+}

@@ -12,7 +12,6 @@ pub(crate) enum Tip {
     More,
     Playback,
     StartOver,
-    Text,
     File,
     Area,
     Image,
@@ -21,7 +20,7 @@ pub(crate) enum Tip {
 }
 
 impl Tip {
-    const ALL: [Self; 13] = [
+    const ALL: [Self; 12] = [
         Self::Jump,
         Self::Speed,
         Self::Move,
@@ -29,7 +28,6 @@ impl Tip {
         Self::SpeedPanel,
         Self::Playback,
         Self::StartOver,
-        Self::Text,
         Self::File,
         Self::Area,
         Self::Image,
@@ -46,7 +44,6 @@ impl Tip {
             Self::More => "more",
             Self::Playback => "playback",
             Self::StartOver => "start-over",
-            Self::Text => "type",
             Self::File => "file",
             Self::Area => "area",
             Self::Image => "image",
@@ -88,7 +85,6 @@ impl Tip {
             Self::More => "Point at the player to skip or stop",
             Self::Playback => "Click the orange button to pause or keep reading",
             Self::StartOver => "Point at the player to start the file over",
-            Self::Text => "Type or paste text, then choose Read Aloud.",
             Self::File => "Drop a file in Berang to open it.",
             Self::Area if cfg!(target_os = "macos") => {
                 "Choose Read a Screen Area in the menu bar, then drag over text."
@@ -97,7 +93,7 @@ impl Tip {
             Self::Image if cfg!(target_os = "macos") => {
                 "Drop a picture of text in Berang to hear it."
             }
-            Self::Image => "Open an image, then press Read File to hear its text.",
+            Self::Image => "Open an image, then press Read aloud to hear its text.",
             Self::Voice => "Press Play in Voices to hear a preview.",
             Self::Keep => "Keep a voice ready longer in Settings.",
         }

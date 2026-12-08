@@ -56,17 +56,38 @@ pub(crate) fn file_page(path: &Path, blocks: Vec<String>, start: u32) -> Result<
     Ok(Page {
         title: title(path),
         subtitle: None,
-        key: Some(
-            path.canonicalize()
-                .unwrap_or_else(|_| path.to_owned())
-                .to_string_lossy()
-                .into_owned(),
-        ),
+        key: Some(page_key(path)),
         blocks,
         start,
         resume: true,
         selection: None,
     })
+}
+
+/// What a file's reading position is saved under. The Mac app has always used the file's URL, so the key stays one
+/// and positions saved before carry over (`data::carry_over`).
+fn page_key(path: &Path) -> String {
+    #[cfg(target_os = "macos")]
+    return file_url(&std::path::absolute(path).unwrap_or_else(|_| path.to_owned()));
+    #[cfg(not(target_os = "macos"))]
+    path.canonicalize()
+        .unwrap_or_else(|_| path.to_owned())
+        .to_string_lossy()
+        .into_owned()
+}
+
+/// The file's `file://` URL as Foundation spells it: a space, `#`, `%`, `?`, and every non-ASCII byte as `%XX`.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+fn file_url(path: &Path) -> String {
+    let mut url = String::from("file://");
+    for byte in path.to_string_lossy().bytes() {
+        if byte.is_ascii_alphanumeric() || b"-._~!$&'()*+,/:;=@".contains(&byte) {
+            url.push(char::from(byte));
+        } else {
+            url.push_str(&format!("%{byte:02X}"));
+        }
+    }
+    url
 }
 
 fn pdf_blocks(path: &Path) -> Result<Vec<String>> {
@@ -200,6 +221,41 @@ mod tests {
         assert_eq!(title(Path::new("/books/River.final.pdf")), "River.final");
         assert_eq!(title(Path::new("/books/River")), "River");
         assert_eq!(title(Path::new("/books/.notes")), ".notes");
+    }
+
+    /// The Swift app's `url.absoluteString`, which its saved reading positions are keyed by.
+    #[test]
+    fn a_files_key_is_its_url() {
+        assert_eq!(
+            file_url(Path::new("/Users/me/Books/Otters.epub")),
+            "file:///Users/me/Books/Otters.epub"
+        );
+        assert_eq!(
+            file_url(Path::new("/Users/me/My Book #2 (100%) ?.pdf")),
+            "file:///Users/me/My%20Book%20%232%20(100%25)%20%3F.pdf"
+        );
+        assert_eq!(
+            file_url(Path::new("/tmp/café.txt")),
+            "file:///tmp/caf%C3%A9.txt"
+        );
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn a_saved_position_finds_its_file_again() {
+        let folder = tempfile::tempdir().unwrap();
+        let path = folder.path().join("My Book.txt");
+        std::fs::write(&path, "First.\n\nSecond.").unwrap();
+        let page = parse(&path).unwrap();
+        let key = page.key.unwrap();
+        assert!(
+            key.starts_with("file:///") && key.ends_with("/My%20Book.txt"),
+            "{key}"
+        );
+        assert_eq!(
+            page_key(Path::new("My Book.txt")),
+            file_url(&std::path::absolute("My Book.txt").unwrap())
+        );
     }
 
     /// Dropping a book on the window opens it after its cover and contents, the way the core reads it.

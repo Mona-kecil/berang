@@ -101,3 +101,22 @@ below leave out that folder. Result column: **pass**, **fail**, **blocked** (nee
    text box on home that Swift does not have.
 10. **Not checked on either app, so not gaps yet**: Screen Recording features (rows 3, 29), Apple Books, Google Docs,
     drop onto the window, Keep voice ready timing, and the tips' text.
+
+## After the follow-up (`app/mac-parity-settings`)
+
+Gaps 1 and 5 are closed, and the smaller differences in gap 9 are fixed, except those listed here. The checks are unit
+and view tests on GPUI's test platform; nothing was clicked or typed on a real Mac.
+
+- **1. Nothing carries over**: the first launch takes the Swift app's voice, speed, Keep voice ready time, shortcuts,
+  tips, player place, Screen Recording flag, and reading positions from the shared defaults domain
+  (`app/src/data/carry_over.rs`, tested with a `defaults export` fixture). Files now save their position under their
+  `file://` URL, as the Swift app does, so files and pages read before resume.
+- **5. Settings**: Open at login, Check for updates daily, and Version with Check now (Update to X while one waits), in
+  the Swift app's order.
+- **9. Smaller differences**: "Read aloud" replaces "Read File"; speeds use the system's decimal separator; the window is
+  380 × 672; the text box is gone from Home, and the otter peeks over the voice card. The tray menu now lists Stop before
+  Read a Screen Area. The table above said the Swift app lists Area first; `MenuBar.swift` adds Read This Page, Stop,
+  then Read a Screen Area, which is what GPUI now does. Keep voice ready starts at 5 minutes, as in the Swift app.
+
+Still different: the Swift app speaks its sample line on the Voices page when you play your own voice, where GPUI plays
+the voice's preview clip; Home has no setup checklist yet; gaps 2, 3, 4, 6, 7, and 8 are untouched.

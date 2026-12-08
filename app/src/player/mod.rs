@@ -440,9 +440,19 @@ fn icon(
         .child(glyph)
 }
 
+/// The speed as "1×" or "2.3×", with the system's decimal separator on the Mac, as the Swift app shows it.
 fn speed_label(speed: f32) -> String {
+    #[cfg(target_os = "macos")]
+    let separator = crate::platform::macos::decimal_separator();
+    #[cfg(not(target_os = "macos"))]
+    let separator = ".".to_owned();
+    speed_label_with(speed, &separator)
+}
+
+fn speed_label_with(speed: f32, separator: &str) -> String {
     let label = format!("{speed:.1}");
-    format!("{}×", label.strip_suffix(".0").unwrap_or(&label))
+    let label = label.strip_suffix(".0").unwrap_or(&label);
+    format!("{}×", label.replace('.', separator))
 }
 
 pub(crate) fn options(cx: &App) -> WindowOptions {
@@ -484,5 +494,19 @@ pub(crate) fn options(cx: &App) -> WindowOptions {
         window_background: WindowBackgroundAppearance::Transparent,
         app_id: Some("berang".into()),
         ..Default::default()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::speed_label_with;
+
+    #[test]
+    fn the_speed_keeps_one_decimal_with_the_systems_separator() {
+        assert_eq!(speed_label_with(1.0, "."), "1×");
+        assert_eq!(speed_label_with(1.5, "."), "1.5×");
+        assert_eq!(speed_label_with(1.5, ","), "1,5×");
+        assert_eq!(speed_label_with(3.0, ","), "3×");
+        assert_eq!(speed_label_with(0.5, ","), "0,5×");
     }
 }
