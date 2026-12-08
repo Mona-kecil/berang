@@ -112,7 +112,10 @@ async fn settings_picker_opens_and_closes_from_the_keyboard(cx: &mut TestAppCont
     assert_eq!(root.read_with(&cx, |view, _| view.page), Page::Settings);
     let settings = tree(&mut cx);
     assert!(settings.contains("Keep voice ready, 5 min"));
-    assert_eq!(settings.contains("Version"), cfg!(target_os = "macos"));
+    assert_eq!(
+        settings.contains("Version"),
+        cfg!(any(target_os = "macos", target_os = "windows"))
+    );
     // The Mac's four shortcuts and Open at login come before it, after Back.
     cx.simulate_keystrokes(if cfg!(target_os = "macos") {
         "tab tab tab tab tab tab tab"
